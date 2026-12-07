@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
 
@@ -35,8 +35,13 @@ export async function startServer(folder = 'dist', port = 0, base = '/') {
           response.writeHead(404).end();
           return;
         }
-        if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html');
-        const content = await readFile(file);
+        let content: Buffer;
+        try {
+          content = await readFile(file);
+        } catch {
+          file = resolve(file, 'index.html');
+          content = await readFile(file);
+        }
         const contentType = mime[extname(file)] ?? 'application/octet-stream';
         const canCompress = /^(?:text\/|application\/javascript)/.test(contentType);
         const acceptsGzip = request.headers['accept-encoding']

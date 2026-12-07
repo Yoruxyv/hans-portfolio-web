@@ -1,10 +1,11 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { canonicalSpecifier, importsIn, normalize } from '../../scripts/imports';
 import { evaluateAudits } from '../../scripts/lighthouse-budget';
 import { brokenLinks } from '../../scripts/check-links';
+import { startServer } from '../../scripts/static-server';
 import ts from 'typescript';
 
 const localUrl = 'http://127.0.0.1:4173/';
@@ -137,5 +138,35 @@ it('rejects broken anchors, unsafe URLs, mismatched asset case and wrong hosting
     ]);
   } finally {
     await rm(place, { recursive: true, force: true });
+  }
+});
+
+it('serves static files and directory indexes under the hosting base', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'portfolio-server-test-'));
+  try {
+    await mkdir(join(directory, 'work'));
+    await writeFile(join(directory, 'work', 'index.html'), '<main>Work</main>');
+    await writeFile(join(directory, 'index.html'), '<main>Home</main>');
+    const server = await startServer(directory, 0, '/portfolio/');
+    try {
+      for (const [path, label] of [
+        ['', 'Home'],
+        ['work', 'Work'],
+        ['work/', 'Work'],
+        ['work/index.html', 'Work'],
+      ]) {
+        const response = await fetch(new URL(path, server.url));
+        expect(response.status).toBe(200);
+        await expect(response.text()).resolves.toBe(`<main>${label}</main>`);
+      }
+      for (const path of ['missing', '/work/']) {
+        const response = await fetch(new URL(path, server.url));
+        expect(response.status).toBe(404);
+      }
+    } finally {
+      await server.close();
+    }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });
