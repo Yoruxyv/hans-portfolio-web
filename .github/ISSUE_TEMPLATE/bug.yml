@@ -1,0 +1,15 @@
+name: Portfolio bug
+description: Report unexpected behavior or inaccurate portfolio evidence.
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+      description: Include the page or section, reproduction steps, browser, and viewport.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Supporting evidence
+      description: Attach screenshots or public source links. Remove credentials and private information.

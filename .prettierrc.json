@@ -1,0 +1,7 @@
+{
+  "endOfLine": "lf",
+  "printWidth": 88,
+  "singleQuote": true,
+  "plugins": ["prettier-plugin-astro"],
+  "overrides": [{ "files": "*.astro", "options": { "parser": "astro" } }]
+}

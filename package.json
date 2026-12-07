@@ -1,0 +1,61 @@
+{
+  "name": "hans-portfolio-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "sync": "tsx scripts/sync.ts",
+    "typecheck": "astro check",
+    "lint": "eslint . --max-warnings 0",
+    "style": "stylelint \"src/**/*.css\" --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "imports:preview": "tsx scripts/imports.ts --preview",
+    "imports:fix": "tsx scripts/imports.ts --fix",
+    "imports:check": "tsx scripts/imports.ts --check",
+    "boundaries:check": "depcruise src scripts --config dependency-cruiser.config.mjs",
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "links:check": "tsx scripts/check-links.ts",
+    "assets:check": "tsx scripts/check-assets.ts",
+    "lighthouse:check": "tsx scripts/lighthouse.ts",
+    "quality": "npm run format:check && npm run imports:check && npm run boundaries:check && npm run lint && npm run style && npm run typecheck && npm test && npm run build && npm run links:check && npm run assets:check && npm run test:e2e && npm run lighthouse:check"
+  },
+  "dependencies": {
+    "astro": "^7.4.14",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/compiler": "^4.0.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24",
+    "@vitest/coverage-v8": "^5.1.2",
+    "chrome-launcher": "^1.2.3",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "globals": "^17.15.0",
+    "lighthouse": "^13.7.0",
+    "parse5": "^8.1.1",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "stylelint": "^18.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  }
+}

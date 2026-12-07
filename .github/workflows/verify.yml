@@ -1,0 +1,70 @@
+name: Verify static portfolio
+on:
+  workflow_call:
+    inputs:
+      production:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  site:
+    name: Static site
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      PORTFOLIO_BASE: /hans-portfolio-web/
+      PORTFOLIO_REQUIRE_LIVE: ${{ inputs.production && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Synchronize and reconcile public GitHub contributions
+        if: inputs.production
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run sync
+      - run: npx --no-install playwright install --with-deps chromium firefox webkit
+      - run: npm run quality
+      - name: Preserve validation diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: portfolio-validation
+          include-hidden-files: true
+          path: |
+            .quality/
+            coverage/coverage-summary.json
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Prepare GitHub Pages artifact
+        if: inputs.production
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: dist
+  security:
+    name: Security verification
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: ./.github/workflows/security.yml
+  required:
+    name: Required verification
+    if: ${{ always() }}
+    needs: [site, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify every required job succeeded
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        shell: bash
+        run: jq -e 'length == 2 and all(.[]; .result == "success")' <<< "$JOBS"

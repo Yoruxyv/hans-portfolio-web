@@ -1,0 +1,21 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  test: {
+    include: ['tests/unit/**/*.test.ts'],
+    coverage: {
+      include: ['src/contributions/*.ts', 'src/evidence/*.ts', 'scripts/github/*.ts'],
+      reporter: ['text', 'json-summary', 'html'],
+      thresholds: {
+        statements: 90,
+        functions: 90,
+        lines: 90,
+        branches: 90,
+        'scripts/github/{search,synchronize}.ts': { branches: 95 },
+        'src/contributions/model.ts': { branches: 95 },
+      },
+    },
+  },
+});

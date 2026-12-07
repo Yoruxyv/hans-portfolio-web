@@ -1,0 +1,153 @@
+{
+  "v14Sha256": "0b76d9c474f57ae9b52e98ce2ee19e94bffa4d80d57d358a29f358169b52a05c",
+  "artwork": {
+    "title": "The Starry Night",
+    "artist": "Vincent van Gogh",
+    "year": 1889,
+    "work": "https://www.moma.org/collection/works/79802",
+    "reproduction": "https://commons.wikimedia.org/wiki/File:VanGogh-starry_night.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/c/cd/VanGogh-starry_night.jpg",
+    "license": "Public domain; faithful reproduction of a public-domain two-dimensional work",
+    "pixelDimensions": [1879, 1500],
+    "sha256": "6aff8a369d3b52d4844cf8b8b1ed2946dab1311340706fb8b048e72724c97425",
+    "changes": "Original JPEG bytes. The portfolio applies a reversible WebGL or Canvas 2D effect over the reproduction.",
+    "file": "starry-night.jpg",
+    "renditions": [
+      {
+        "file": "starry-night-640.avif",
+        "width": 640,
+        "height": 511,
+        "bytes": 80776,
+        "sha256": "ebafce78a6b5aeda382c16d7af87f5919a2aef59240812b431fb0ef85d5f44f3",
+        "quality": 54
+      },
+      {
+        "file": "starry-night-768.avif",
+        "width": 768,
+        "height": 613,
+        "bytes": 109055,
+        "sha256": "e0f08d501222867ac4e608e7c6243e068319c808511b44558b7a1018d65dd1b9",
+        "quality": 54
+      },
+      {
+        "file": "starry-night-960.avif",
+        "width": 960,
+        "height": 766,
+        "bytes": 206971,
+        "sha256": "a06daec045192643770f118b119053796fded2c1591903cf2133fb7a3a7a4f5c",
+        "quality": 62
+      },
+      {
+        "file": "starry-night-1440.avif",
+        "width": 1440,
+        "height": 1150,
+        "bytes": 388673,
+        "sha256": "4601c62e45d1c84c80751b63c601cc7ea917ca9b0ba65e234e4b738104cc6caf",
+        "quality": 62
+      }
+    ],
+    "renditionMethod": "Pillow 12.1.1, Lanczos resampling and AVIF encoding. Quality is recorded for each rendition. Original JPEG remains available."
+  },
+  "project_screenshots": [
+    {
+      "name": "tachyron",
+      "file": "tachyron.png",
+      "source_url": "https://github.com/Yoruxyv/tachyron/blob/main/docs/images/performance-overview.png",
+      "source_repository": "Yoruxyv/tachyron",
+      "source_path": "docs/images/performance-overview.png",
+      "source_git_blob_sha": "9e16540739efccc2532482a40585eb3318620697",
+      "sha256": "1041329d94c687afb773dcf075b246ee7883100a4b1c645e86ac8c85aed36a1a",
+      "format": "PNG",
+      "mode": "RGB",
+      "width": 1440,
+      "height": 640,
+      "bytes": 98099,
+      "unchanged_source_bytes": true
+    },
+    {
+      "name": "semantix",
+      "file": "semantix.png",
+      "source_url": "https://github.com/Yoruxyv/semantix/blob/main/docs/assets/screenshots/monitor-decision.png",
+      "source_repository": "Yoruxyv/semantix",
+      "source_path": "docs/assets/screenshots/monitor-decision.png",
+      "source_git_blob_sha": "58496d30d6279e0245ac59a526f602a742cd718c",
+      "sha256": "403efccdeb436b15a853f9f26cb6274706c8635f338f64c148be51ea0413a42b",
+      "format": "PNG",
+      "mode": "RGB",
+      "width": 1440,
+      "height": 960,
+      "bytes": 76529,
+      "unchanged_source_bytes": true
+    },
+    {
+      "name": "repoditor",
+      "file": "repoditor.png",
+      "source_url": "https://github.com/Yoruxyv/RepoDitor/blob/main/docs/screenshots/repoditor-overview.png",
+      "source_repository": "Yoruxyv/RepoDitor",
+      "source_path": "docs/screenshots/repoditor-overview.png",
+      "source_git_blob_sha": "8d7105db01cde8e81f6b49573d2cadd74753f9ba",
+      "sha256": "69358878358ebfeb676c94b4c3f32edaea3a6c9dd6aa3a9f5f445439858ced5a",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1918,
+      "height": 1015,
+      "bytes": 83076,
+      "unchanged_source_bytes": true
+    },
+    {
+      "name": "pangankita",
+      "file": "pangankita.png",
+      "source_url": "https://github.com/PanganKita-Labs/android/blob/main/docs/screenshots/home-page/homepage-widget-render.png",
+      "source_repository": "PanganKita-Labs/android",
+      "source_path": "docs/screenshots/home-page/homepage-widget-render.png",
+      "source_git_blob_sha": "44240005c02a988d697a159a2d53ae6892dc88fa",
+      "sha256": "970241f3267f9ec034fbe9d4e6c8d1a8d54d1af808bdd853f4620448757a63cd",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1080,
+      "height": 2338,
+      "bytes": 733316,
+      "unchanged_source_bytes": true
+    }
+  ],
+  "project_screenshots_fetched_at": "2026-12-07T02:55:06.859475+00:00",
+  "profile_avatar": {
+    "file": "hans-github-avatar.png",
+    "source_url": "https://avatars.githubusercontent.com/u/224712928?v=4",
+    "source_profile": "https://github.com/Yoruxyv",
+    "sha256": "5211b31049ba26d064b957b0a485a7e960b525c9a0f6091a1c7366134bd41cbc",
+    "format": "PNG",
+    "width": 460,
+    "height": 460,
+    "bytes": 351325,
+    "unchanged_source_bytes": true,
+    "retrieved_on": "2026-12-07"
+  },
+  "typography": [
+    {
+      "family": "Manrope",
+      "file": "manrope-variable.ttf",
+      "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf",
+      "source_repository": "google/fonts",
+      "source_path": "ofl/manrope/Manrope[wght].ttf",
+      "format": "TrueType variable font",
+      "weight_range": [200, 800],
+      "bytes": 164700,
+      "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
+      "unchanged_source_bytes": true,
+      "retrieved_on": "2026-12-07",
+      "license": {
+        "name": "SIL Open Font License 1.1",
+        "file": "manrope-OFL.txt",
+        "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      "webfont": {
+        "file": "manrope-variable.woff2",
+        "sha256": "72347c2d781f8d832e09d864767d371f247f19f48435feb343acb729d48c5546",
+        "bytes": 53640
+      }
+    }
+  ]
+}

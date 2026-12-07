@@ -1,0 +1,679 @@
+type Patch = {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  angle: number;
+  speed: number;
+  phase: number;
+  image: HTMLCanvasElement;
+};
+type Uniforms = Record<
+  'time' | 'pointer' | 'pulse' | 'motion',
+  WebGLUniformLocation | null
+>;
+
+export function mountPainting(
+  reduced: MediaQueryList,
+  signal: AbortSignal,
+  launchFromNight: () => boolean,
+) {
+  const hero = document.getElementById('top');
+  const scene = hero?.querySelector('.painted-scene');
+  const surface = hero?.querySelector('.painting-surface');
+  const image = hero?.querySelector('.night-painting');
+  if (
+    !hero ||
+    !(scene instanceof HTMLElement) ||
+    !surface ||
+    !(image instanceof HTMLImageElement)
+  )
+    return;
+  return createPainting(hero, scene, surface, image, reduced, signal, launchFromNight);
+}
+
+function createPainting(
+  hero: HTMLElement,
+  scene: HTMLElement,
+  surface: Element,
+  image: HTMLImageElement,
+  reduced: MediaQueryList,
+  signal: AbortSignal,
+  launchFromNight: () => boolean,
+) {
+  let canvas = document.createElement('canvas');
+  canvas.className = 'living-painting';
+  canvas.id = 'living-painting';
+  canvas.setAttribute('aria-hidden', 'true');
+  surface.appendChild(canvas);
+  scene.dataset.paintingRenderer = 'static';
+  canvas.dataset.motion = 'waiting';
+  canvas.dataset.pointerActive = 'false';
+  canvas.dataset.interactions = '0';
+  canvas.dataset.renderedFrames = '0';
+  canvas.dataset.activeShots = '0';
+
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let enabled = !reduced.matches;
+  let visible = true;
+  let ready = false;
+  let lost = false;
+  let raf = 0;
+  let lastFrame = 0;
+  let time = 0;
+  let lastReport = -1;
+  let drawnFrames = 0;
+  let interactions = 0;
+  let gl: WebGLRenderingContext | null = null;
+  let context2d: CanvasRenderingContext2D | null = null;
+  let patches: Patch[] = [];
+  let renderer = 'static';
+  let program: WebGLProgram | null = null;
+  let texture: WebGLTexture | null = null;
+  let buffer: WebGLBuffer | null = null;
+  let uniforms: Uniforms | null = null;
+  const target = { x: 0.55, y: 0.32, active: 0 };
+  const pointer = { x: 0.55, y: 0.32, active: 0 };
+  const pulse = { x: 0.55, y: 0.32, started: -10 };
+  const meteors = new Set<HTMLElement>();
+
+  const vertex = `
+  attribute vec2 a_position;
+  varying vec2 v_uv;
+  void main(){
+   v_uv = vec2(a_position.x * .5 + .5, .5 - a_position.y * .5);
+   gl_Position = vec4(a_position, 0.0, 1.0);
+  }`;
+  const fragment = `
+  precision mediump float;
+  varying vec2 v_uv;
+  uniform sampler2D u_image;
+  uniform float u_time;
+  uniform vec3 u_pointer;
+  uniform vec3 u_pulse;
+  uniform float u_motion;
+  vec2 bend(vec2 uv, vec2 centre, float radius, float angle){
+   vec2 aspect = vec2(1.253, 1.0);
+   vec2 d = (uv - centre) * aspect;
+   float weight = 1.0 - smoothstep(radius * .15, radius, length(d));
+   float a = angle * weight * weight;
+   mat2 rotation = mat2(cos(a), -sin(a), sin(a), cos(a));
+   return (rotation * d - d) / aspect;
+  }
+  void main(){
+   vec2 uv = v_uv;
+   vec3 original = texture2D(u_image, uv).rgb;
+   float sky = 1.0 - smoothstep(.61, .77, uv.y);
+   float treeCentre = .205 + .105 * uv.y;
+   float treeWidth = .009 + .135 * uv.y;
+   float tree = (1.0 - smoothstep(treeWidth, treeWidth + .035, abs(uv.x - treeCentre))) * smoothstep(.065, .16, uv.y);
+   float moon = 1.0 - smoothstep(.075, .135, length((uv - vec2(.897,.182)) * vec2(1.253,1.0)));
+   float blue = smoothstep(.015, .17, original.b - max(original.r,original.g) * .88);
+   float mask = sky * (1.0 - tree) * (1.0 - moon) * (.3 + .7 * blue);
+
+   // The two fields follow the painting's existing large and small sky curls.
+   vec2 flow = bend(uv, vec2(.476,.355), .285, sin(u_time * .28) * .065);
+   flow += bend(uv, vec2(.675,.485), .18, sin(u_time * .33 + 1.7) * -.085);
+   flow += vec2(sin(uv.y * 17.0 + u_time * .38), cos(uv.x * 14.0 - u_time * .3)) * .0013;
+   vec2 d = (uv - u_pointer.xy) * vec2(1.253, 1.0);
+   float proximity = exp(-dot(d,d) * 84.0);
+   flow += vec2(-d.y, d.x) * proximity * u_pointer.z * .22;
+
+   float age = u_time - u_pulse.z;
+   vec2 fromPulse = (uv - u_pulse.xy) * vec2(1.253,1.0);
+   float distanceFromPulse = length(fromPulse);
+   float ring = exp(-pow((distanceFromPulse - age * .115) * 34.0, 2.0));
+   float pulseLife = (1.0 - smoothstep(1.3, 3.3, age)) * step(0.0, age);
+   flow += normalize(fromPulse + vec2(.00001)) * ring * pulseLife * .012;
+
+   vec2 displaced = clamp(uv + flow * mask * u_motion, vec2(.002), vec2(.998));
+   vec3 colour = texture2D(u_image, displaced).rgb;
+   colour += vec3(.035,.026,.008) * ring * pulseLife * mask * u_motion;
+   gl_FragColor = vec4(colour, 1.0);
+  }`;
+
+  function active() {
+    return enabled && !reduced.matches && visible && !document.hidden;
+  }
+  function compile(gl: WebGLRenderingContext, type: number, code: string) {
+    const shader = gl.createShader(type);
+    if (!shader) throw new Error('Painting shader unavailable');
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const detail = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(detail || 'Shader unavailable');
+    }
+    return shader;
+  }
+  function resize() {
+    if (!ready || lost) return;
+    const width = surface.clientWidth;
+    const height = surface.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(
+      window.devicePixelRatio,
+      width < 700 ? 1 : 1.25,
+      1600 / width,
+      1280 / height,
+    );
+    const w = Math.max(1, Math.round(width * ratio));
+    const h = Math.max(1, Math.round(height * ratio));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      if (renderer === 'webgl') gl?.viewport(0, 0, w, h);
+    }
+    if (!active()) draw();
+  }
+  function draw() {
+    if (!ready || lost) return;
+    if (renderer === 'webgl' && gl && uniforms) {
+      gl.useProgram(program);
+      gl.uniform1f(uniforms.time, time);
+      gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.active);
+      gl.uniform3f(uniforms.pulse, pulse.x, pulse.y, pulse.started);
+      gl.uniform1f(uniforms.motion, reduced.matches ? 0 : 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    } else if (context2d) {
+      const w = canvas.width,
+        h = canvas.height;
+      context2d.setTransform(1, 0, 0, 1, 0, 0);
+      context2d.globalAlpha = 1;
+      context2d.drawImage(image, 0, 0, w, h);
+      if (!reduced.matches) drawPatches(context2d, w, h);
+    }
+    drawnFrames++;
+    if (Math.floor(time) !== lastReport) {
+      lastReport = Math.floor(time);
+      canvas.dataset.renderedFrames = String(drawnFrames);
+      canvas.dataset.skyTime = time.toFixed(2);
+    }
+  }
+  function drawPatches(context2d: CanvasRenderingContext2D, w: number, h: number) {
+    for (const patch of patches) {
+      const dx = (pointer.x - patch.x) * 1.253;
+      const dy = pointer.y - patch.y;
+      const nearby = Math.exp(-(dx * dx + dy * dy) * 34) * pointer.active;
+      const pulseDistance = Math.hypot((pulse.x - patch.x) * 1.253, pulse.y - patch.y);
+      const age = time - pulse.started;
+      const ripple =
+        age >= 0 && age < 3.3
+          ? Math.sin(age * 4.4) * Math.exp(-age * 1.25 - pulseDistance * 5)
+          : 0;
+      const angle =
+        Math.sin(time * patch.speed + patch.phase) * patch.angle +
+        nearby * (dx + dy) * 0.2 +
+        ripple * 0.017;
+      const scale = 1 + nearby * 0.012 + Math.sin(time * 0.27 + patch.phase) * 0.0015;
+      context2d.save();
+      context2d.translate(patch.x * w, patch.y * h);
+      context2d.rotate(angle);
+      context2d.scale(scale, scale);
+      context2d.drawImage(
+        patch.image,
+        -patch.rx * w,
+        -patch.ry * h,
+        patch.rx * w * 2,
+        patch.ry * h * 2,
+      );
+      context2d.restore();
+    }
+  }
+  function tick(now: number) {
+    raf = 0;
+    if (!active() || !ready || lost) return;
+    const interval = target.active > 0 ? 1000 / 45 : 1000 / 30;
+    if (!lastFrame || now - lastFrame >= interval - 0.4) {
+      const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.08) : 1 / 30;
+      lastFrame = now;
+      time += dt;
+      const smoothing = 1 - Math.exp(-dt * 7);
+      pointer.x += (target.x - pointer.x) * smoothing;
+      pointer.y += (target.y - pointer.y) * smoothing;
+      pointer.active += (target.active - pointer.active) * smoothing;
+      draw();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function stopMeteors() {
+    for (const meteor of meteors) meteor.remove();
+    meteors.clear();
+    canvas.dataset.activeShots = '0';
+  }
+  function sync() {
+    const running = active();
+    hero.dataset.artMotion = running ? 'playing' : 'paused';
+    canvas.dataset.motion = !ready
+      ? 'fallback'
+      : running && !lost
+        ? 'running'
+        : 'paused';
+    if (!running) {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      lastFrame = 0;
+      target.active = 0;
+      canvas.dataset.pointerActive = 'false';
+      stopMeteors();
+      if (reduced.matches && ready) draw();
+    } else if (ready && !lost && !raf) {
+      lastFrame = 0;
+      raf = requestAnimationFrame(tick);
+    }
+  }
+  function staticFallback() {
+    ready = false;
+    renderer = 'static';
+    canvas.hidden = true;
+    scene.dataset.paintingRenderer = 'static';
+    canvas.dataset.motion = 'fallback';
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  function makePatch(
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    angle: number,
+    speed: number,
+    phase: number,
+  ) {
+    const iw = image.naturalWidth,
+      ih = image.naturalHeight;
+    const tile = document.createElement('canvas');
+    tile.width = Math.ceil(rx * 2 * iw);
+    tile.height = Math.ceil(ry * 2 * ih);
+    const paint = tile.getContext('2d');
+    if (!paint) return null;
+    paint.drawImage(
+      image,
+      (x - rx) * iw,
+      (y - ry) * ih,
+      rx * 2 * iw,
+      ry * 2 * ih,
+      0,
+      0,
+      tile.width,
+      tile.height,
+    );
+    paint.globalCompositeOperation = 'destination-in';
+    paint.save();
+    paint.translate(tile.width / 2, tile.height / 2);
+    paint.scale(tile.width / 2, tile.height / 2);
+    const edge = paint.createRadialGradient(0, 0, 0.25, 0, 0, 1);
+    edge.addColorStop(0, 'rgba(0,0,0,1)');
+    edge.addColorStop(0.45, 'rgba(0,0,0,1)');
+    edge.addColorStop(0.75, 'rgba(0,0,0,.6)');
+    edge.addColorStop(1, 'rgba(0,0,0,0)');
+    paint.fillStyle = edge;
+    paint.fillRect(-1, -1, 2, 2);
+    paint.restore();
+    return { x, y, rx, ry, angle, speed, phase, image: tile };
+  }
+  function releaseWebGL() {
+    if (gl) {
+      gl.deleteTexture(texture);
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    }
+    gl = null;
+    program = texture = buffer = uniforms = null;
+  }
+  function boot2d() {
+    releaseWebGL();
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    lastFrame = 0;
+    ready = false;
+    try {
+      context2d = canvas.getContext('2d', { alpha: false });
+      if (!context2d) {
+        const replacement = document.createElement('canvas');
+        replacement.className = canvas.className;
+        replacement.id = canvas.id;
+        replacement.setAttribute('aria-hidden', 'true');
+        Object.assign(replacement.dataset, canvas.dataset);
+        canvas.replaceWith(replacement);
+        canvas = replacement;
+        context2d = canvas.getContext('2d', { alpha: false });
+      }
+      if (!context2d) {
+        staticFallback();
+        return;
+      }
+      patches = [
+        makePatch(0.48, 0.355, 0.195, 0.205, 0.022, 0.28, 0),
+        makePatch(0.675, 0.485, 0.125, 0.125, -0.031, 0.33, 1.7),
+      ].filter((patch) => patch !== null);
+      renderer = 'canvas2d';
+      ready = true;
+      lost = false;
+      resize();
+      draw();
+      scene.dataset.paintingRenderer = 'canvas2d';
+      sync();
+    } catch {
+      staticFallback();
+    }
+  }
+  async function nextBootTask(context: WebGLRenderingContext) {
+    await new Promise<void>((done) => {
+      window.setTimeout(done, 0);
+    });
+    if (signal.aborted || context !== gl)
+      throw new Error('Painting initialization cancelled.');
+  }
+
+  function configureVertices(context: WebGLRenderingContext, linked: WebGLProgram) {
+    context.useProgram(linked);
+    buffer = context.createBuffer();
+    context.bindBuffer(context.ARRAY_BUFFER, buffer);
+    context.bufferData(
+      context.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      context.STATIC_DRAW,
+    );
+    const position = context.getAttribLocation(linked, 'a_position');
+    context.enableVertexAttribArray(position);
+    context.vertexAttribPointer(position, 2, context.FLOAT, false, 0, 0);
+  }
+
+  function uploadPainting(context: WebGLRenderingContext, linked: WebGLProgram) {
+    texture = context.createTexture();
+    context.activeTexture(context.TEXTURE0);
+    context.bindTexture(context.TEXTURE_2D, texture);
+    context.texParameteri(
+      context.TEXTURE_2D,
+      context.TEXTURE_WRAP_S,
+      context.CLAMP_TO_EDGE,
+    );
+    context.texParameteri(
+      context.TEXTURE_2D,
+      context.TEXTURE_WRAP_T,
+      context.CLAMP_TO_EDGE,
+    );
+    context.texParameteri(
+      context.TEXTURE_2D,
+      context.TEXTURE_MIN_FILTER,
+      context.LINEAR,
+    );
+    context.texParameteri(
+      context.TEXTURE_2D,
+      context.TEXTURE_MAG_FILTER,
+      context.LINEAR,
+    );
+    context.pixelStorei(context.UNPACK_FLIP_Y_WEBGL, false);
+    context.texImage2D(
+      context.TEXTURE_2D,
+      0,
+      context.RGB,
+      context.RGB,
+      context.UNSIGNED_BYTE,
+      image,
+    );
+    context.uniform1i(context.getUniformLocation(linked, 'u_image'), 0);
+    uniforms = {
+      time: context.getUniformLocation(linked, 'u_time'),
+      pointer: context.getUniformLocation(linked, 'u_pointer'),
+      pulse: context.getUniformLocation(linked, 'u_pulse'),
+      motion: context.getUniformLocation(linked, 'u_motion'),
+    };
+  }
+
+  async function initializeProgram(context: WebGLRenderingContext) {
+    await nextBootTask(context);
+    const vs = compile(context, context.VERTEX_SHADER, vertex);
+    let fs: WebGLShader | null = null;
+    try {
+      // Shader compilation can block on a software GPU. Yield between each stage.
+      await nextBootTask(context);
+      fs = compile(context, context.FRAGMENT_SHADER, fragment);
+      const linked = context.createProgram();
+      program = linked;
+      context.attachShader(linked, vs);
+      context.attachShader(linked, fs);
+      context.linkProgram(linked);
+      await nextBootTask(context);
+      if (!context.getProgramParameter(linked, context.LINK_STATUS)) {
+        throw new Error('Painting program unavailable');
+      }
+      return linked;
+    } finally {
+      context.deleteShader(vs);
+      context.deleteShader(fs);
+    }
+  }
+
+  async function boot() {
+    const context = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: false,
+      powerPreference: 'low-power',
+    });
+    if (!context) {
+      boot2d();
+      return;
+    }
+    gl = context;
+    try {
+      const linked = await initializeProgram(context);
+      configureVertices(context, linked);
+      await nextBootTask(context);
+      uploadPainting(context, linked);
+      renderer = 'webgl';
+      ready = true;
+      lost = false;
+      resize();
+      draw();
+      scene.dataset.paintingRenderer = 'webgl';
+      sync();
+    } catch {
+      if (!signal.aborted && context === gl) boot2d();
+    }
+  }
+  function uvAt(clientX: number, clientY: number) {
+    const box = surface.getBoundingClientRect();
+    return { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height };
+  }
+  function isSky(point: { x: number; y: number }) {
+    return point.x > 0.02 && point.x < 0.98 && point.y > 0.025 && point.y < 0.7;
+  }
+  function recordInteraction(kind: string) {
+    interactions++;
+    canvas.dataset.interactions = String(interactions);
+    canvas.dataset.lastInteraction = kind;
+  }
+  function pulseAt(x: number, y: number) {
+    if (!active()) return;
+    pulse.x = x;
+    pulse.y = y;
+    pulse.started = time;
+  }
+  function launchStar(clientX?: number, clientY?: number) {
+    if (!active()) return false;
+    const art = surface.getBoundingClientRect();
+    const bounds = hero.getBoundingClientRect();
+    let x = clientX !== undefined ? clientX : art.left + art.width * 0.84;
+    let y = clientY !== undefined ? clientY : art.top + art.height * 0.25;
+    x = Math.max(bounds.left + 45, Math.min(bounds.right - 25, x));
+    const headerBottom =
+      document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0;
+    const minimumY = Math.max(bounds.top + 100, headerBottom + 60);
+    const maximumY = Math.min(bounds.bottom - 100, window.innerHeight - 90);
+    if (minimumY > maximumY) return launchFromNight();
+    y = Math.max(minimumY, Math.min(maximumY, y));
+    const point = uvAt(x, y);
+    pulseAt(point.x, Math.min(0.65, point.y));
+    if (meteors.size >= 2) {
+      const first = meteors.values().next().value;
+      if (first) {
+        first.remove();
+        meteors.delete(first);
+      }
+    }
+    const direction = x - bounds.left > bounds.width * 0.4 ? -1 : 1;
+    const dx = Math.min(350, bounds.width * 0.38) * direction;
+    const dy = Math.min(150, bounds.height * 0.15);
+    const length = Math.min(190, bounds.width * 0.28);
+    const meteor = document.createElement('span');
+    meteor.className = 'painted-meteor';
+    meteor.setAttribute('aria-hidden', 'true');
+    meteor.style.left = `${x - bounds.left - length}px`;
+    meteor.style.top = `${y - bounds.top}px`;
+    meteor.style.setProperty('--meteor-length', `${length}px`);
+    meteor.style.setProperty('--meteor-dx', `${dx}px`);
+    meteor.style.setProperty('--meteor-dy', `${dy}px`);
+    meteor.style.setProperty(
+      '--meteor-angle',
+      `${(Math.atan2(dy, dx) * 180) / Math.PI}deg`,
+    );
+    hero.appendChild(meteor);
+    meteors.add(meteor);
+    canvas.dataset.activeShots = String(meteors.size);
+    recordInteraction('shooting-star');
+    meteor.addEventListener(
+      'animationend',
+      () => {
+        meteor.remove();
+        meteors.delete(meteor);
+        canvas.dataset.activeShots = String(meteors.size);
+      },
+      { once: true, signal },
+    );
+    return true;
+  }
+
+  const controls = {
+    setMotion(value: boolean) {
+      enabled = value;
+      sync();
+    },
+    launchStar,
+    stir(x = 0.55, y = 0.34) {
+      if (active()) {
+        pulseAt(x, y);
+        recordInteraction('paint-ripple');
+      }
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      stopMeteors();
+      releaseWebGL();
+      context2d = null;
+      patches = [];
+      canvas.remove();
+    },
+  };
+  hero.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!active() || !fine.matches || event.pointerType === 'touch') return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('a,button,input,select,textarea,summary,.hero-copy')
+      ) {
+        target.active = 0;
+        canvas.dataset.pointerActive = 'false';
+        return;
+      }
+      const point = uvAt(event.clientX, event.clientY);
+      const inside = isSky(point);
+      target.active = inside ? 1 : 0;
+      if (inside) {
+        target.x = point.x;
+        target.y = point.y;
+      }
+      canvas.dataset.pointerActive = String(inside);
+      if (inside) canvas.dataset.lastInteraction = 'paint-flow';
+    },
+    { passive: true, signal },
+  );
+  hero.addEventListener(
+    'pointerleave',
+    () => {
+      target.active = 0;
+      canvas.dataset.pointerActive = 'false';
+    },
+    { passive: true, signal },
+  );
+  hero.addEventListener('click', (event) => {
+    if (
+      !active() ||
+      (event.target instanceof Element &&
+        event.target.closest('a,button,input,select,textarea,summary,.hero-copy'))
+    )
+      return;
+    const point = uvAt(event.clientX, event.clientY);
+    if (isSky(point)) launchStar(event.clientX, event.clientY);
+  });
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault();
+      lost = true;
+      boot2d();
+    },
+    { signal },
+  );
+  document.addEventListener('visibilitychange', sync, { signal });
+  reduced.addEventListener('change', sync, { signal });
+  fine.addEventListener(
+    'change',
+    () => {
+      target.active = 0;
+    },
+    { signal },
+  );
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? false;
+      sync();
+    });
+    observer.observe(hero);
+    signal.addEventListener(
+      'abort',
+      () => {
+        observer.disconnect();
+      },
+      { once: true },
+    );
+  }
+  const size = new ResizeObserver(resize);
+  size.observe(surface);
+  signal.addEventListener(
+    'abort',
+    () => {
+      size.disconnect();
+    },
+    { once: true },
+  );
+  // Let the browser present the original image before compiling the effect and uploading its texture.
+  let initialFrame = 0;
+  let initialTask = 0;
+  const scheduleBoot = () => {
+    initialFrame = requestAnimationFrame(() => {
+      initialTask = window.setTimeout(() => {
+        boot().catch(() => {
+          if (!signal.aborted) boot2d();
+        });
+      }, 0);
+    });
+  };
+  if (image.complete && image.naturalWidth > 0) scheduleBoot();
+  else image.addEventListener('load', scheduleBoot, { once: true, signal });
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(initialFrame);
+      clearTimeout(initialTask);
+    },
+    { once: true },
+  );
+  return controls;
+}
