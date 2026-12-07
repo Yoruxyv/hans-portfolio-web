@@ -164,7 +164,7 @@ function hardware(device: (typeof devices)[number]) {
             <p>
               Mean {entry.mean.toFixed(3)} s · sample standard deviation{' '}
               {entry.deviation.toFixed(3)} s. Warm-up excluded. Memory is the reported
-              sampled peak for this configuration.
+              sampled peak for this configuration, not an allocation guarantee.
             </p>
           </div>
         ))}
@@ -178,8 +178,8 @@ function hardware(device: (typeof devices)[number]) {
       {record.parity.verifiedOutputsPerBatch} images · one warm-up + five measured
       batches · one session per device.
     </strong>{' '}
-    {record.method.workload}. Timing includes pool startup and shutdown. The OS cache
-    was uncontrolled.
+    Synthetic JPEG and PNG inputs resized to 128 × 128 grayscale PNGs. Timing includes
+    pool startup and shutdown; the OS cache was uncontrolled.
   </p>
   <p>
     All {record.method.totalBatchesIncludingWarmups} recorded batches, including

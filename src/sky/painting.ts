@@ -152,12 +152,7 @@ function createPainting(
     const width = surface.clientWidth;
     const height = surface.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(
-      window.devicePixelRatio,
-      width < 700 ? 1 : 1.25,
-      1600 / width,
-      1280 / height,
-    );
+    const ratio = Math.min(window.devicePixelRatio, 1.25, 1600 / width, 1280 / height);
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== w || canvas.height !== h) {

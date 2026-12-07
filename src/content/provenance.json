@@ -11,42 +11,7 @@
     "pixelDimensions": [1879, 1500],
     "sha256": "6aff8a369d3b52d4844cf8b8b1ed2946dab1311340706fb8b048e72724c97425",
     "changes": "Original JPEG bytes. The portfolio applies a reversible WebGL or Canvas 2D effect over the reproduction.",
-    "file": "starry-night.jpg",
-    "renditions": [
-      {
-        "file": "starry-night-640.avif",
-        "width": 640,
-        "height": 511,
-        "bytes": 80776,
-        "sha256": "ebafce78a6b5aeda382c16d7af87f5919a2aef59240812b431fb0ef85d5f44f3",
-        "quality": 54
-      },
-      {
-        "file": "starry-night-768.avif",
-        "width": 768,
-        "height": 613,
-        "bytes": 109055,
-        "sha256": "e0f08d501222867ac4e608e7c6243e068319c808511b44558b7a1018d65dd1b9",
-        "quality": 54
-      },
-      {
-        "file": "starry-night-960.avif",
-        "width": 960,
-        "height": 766,
-        "bytes": 206971,
-        "sha256": "a06daec045192643770f118b119053796fded2c1591903cf2133fb7a3a7a4f5c",
-        "quality": 62
-      },
-      {
-        "file": "starry-night-1440.avif",
-        "width": 1440,
-        "height": 1150,
-        "bytes": 388673,
-        "sha256": "4601c62e45d1c84c80751b63c601cc7ea917ca9b0ba65e234e4b738104cc6caf",
-        "quality": 62
-      }
-    ],
-    "renditionMethod": "Pillow 12.1.1, Lanczos resampling and AVIF encoding. Quality is recorded for each rendition. Original JPEG remains available."
+    "file": "starry-night.jpg"
   },
   "project_screenshots": [
     {

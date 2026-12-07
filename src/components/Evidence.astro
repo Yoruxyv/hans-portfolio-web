@@ -156,7 +156,7 @@ import Spark from './Spark.astro';
           </h3>
           <p class="studio-summary">
             {benchmark
-              ? 'The explorer uses the committed cross-device benchmark records. These links identify the exact version of its evidence.'
+              ? 'The explorer uses the committed cross-device benchmark records. The links below identify the experiment and the exact version of its evidence.'
               : 'Source material for the project overview and its current scope.'}
           </p>
           <div class="studio-source-list">
@@ -175,15 +175,15 @@ import Spark from './Spark.astro';
           {benchmark ? (
             <>
               <p class="studio-source-note">
-                Recorded {formatDate(record.reportDate)}. Experiment code{' '}
-                <code>{record.executionCommit.slice(0, 10)}</code>, evidence snapshot{' '}
+                Recorded {formatDate(record.reportDate, 'long')}. Experiment code{' '}
+                <code>{record.executionCommit.slice(0, 10)}</code>; evidence snapshot{' '}
                 <code>{record.evidenceCommit.slice(0, 10)}</code>.
               </p>
-              <ul class="studio-source-note">
-                {record.caveats.map((note) => (
-                  <li>{note}</li>
-                ))}
-              </ul>
+              <p class="studio-source-note">
+                Decoded-output agreement checks consistency across these runs. It does
+                not independently prove the shared image algorithm is correct. The
+                portfolio reads the recorded evidence; it does not rerun the benchmark.
+              </p>
             </>
           ) : (
             <p class="studio-source-note">{project.scope}</p>

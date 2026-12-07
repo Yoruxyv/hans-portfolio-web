@@ -156,4 +156,6 @@ export const formatDate = (date: string, month: 'long' | 'short' = 'short') =>
     month,
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(date));
+  })
+    .format(new Date(date))
+    .replace(/\bSept\b/, 'Sep');

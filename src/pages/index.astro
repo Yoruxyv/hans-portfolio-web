@@ -13,7 +13,7 @@ import NightLayer from '@/components/NightLayer.astro';
 import Projects from '@/components/Projects.astro';
 import projects from '@/content/projects.json';
 import { loadSnapshot } from '@/contributions/load';
-import { formatDate, summarize } from '@/contributions/model';
+import { formatDate, minimumStars, summarize } from '@/contributions/model';
 const snapshot = await loadSnapshot(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const { total, repositoryCount } = summarize(snapshot.repositories);
 ---
@@ -62,15 +62,12 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
             <span>
               repositories
               <br />
-              with &gt;100 stars
+              with &gt;{minimumStars - 1} stars
             </span>
           </a>
           <p class="proof-note">
             <strong>Code, documentation &amp; localization.</strong>
-            <span>
-              {snapshot.source === 'v14' ? 'Snapshot' : 'GitHub refresh'} ·{' '}
-              {formatDate(snapshot.observedAt, 'long')}
-            </span>
+            <span>Snapshot · {formatDate(snapshot.observedAt, 'long')}</span>
           </p>
         </div>
         <Projects />

@@ -12,8 +12,6 @@ const budgets = {
   stylesheetGzip: 20 * kib,
   font: 74 * kib,
   hero: 770 * kib,
-  heroMobile: 138 * kib,
-  heroLargestRendition: 485 * kib,
   lazyImages: 1360 * kib,
 };
 
@@ -43,8 +41,6 @@ const measured = {
   stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
   font: await total('dist/_astro', assets, /\.woff2$/),
   hero: await total('dist/media', media, /\.jpg$/),
-  heroMobile: await total('dist/media', media, /starry-night-640\.avif$/),
-  heroLargestRendition: await total('dist/media', media, /starry-night-1440\.avif$/),
   lazyImages: await total('dist/media', media, /\.png$/),
 };
 for (const key of Object.keys(measured)) {
@@ -59,7 +55,6 @@ for (const key of Object.keys(measured)) {
 
 const images = [
   provenance.artwork,
-  ...provenance.artwork.renditions,
   ...provenance.project_screenshots,
   provenance.profile_avatar,
 ];

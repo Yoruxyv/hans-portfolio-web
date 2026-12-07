@@ -191,11 +191,11 @@ svg {
   transition: transform 0.25s;
 }
 .nav a:hover,
-.nav a[aria-current='true'] {
+.nav a[aria-current='location'] {
   color: var(--text);
 }
 .nav a:hover::after,
-.nav a[aria-current='true']::after {
+.nav a[aria-current='location']::after {
   transform: scaleX(1);
 }
 .header-right {
@@ -2641,6 +2641,10 @@ body.motion-off .painting-parallax {
 .painted-scene[data-painting-renderer='webgl'] .living-painting,
 .painted-scene[data-painting-renderer='canvas2d'] .living-painting {
   opacity: 1;
+}
+.painted-scene[data-painting-renderer='webgl'] .night-painting,
+.painted-scene[data-painting-renderer='canvas2d'] .night-painting {
+  opacity: 0;
 }
 
 .sky-play {

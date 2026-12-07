@@ -29,8 +29,6 @@ const filters = [
   ...categories.map((key) => [key, categoryNames[key]] as const),
 ];
 const archiveDate = formatDate(snapshot.observedAt);
-const archiveOrigin =
-  snapshot.source === 'v14' ? 'historical snapshot' : 'GitHub refresh';
 ---
 
 <section
@@ -86,9 +84,7 @@ const archiveOrigin =
       <strong>Full qualifying archive</strong> · External repositories with{' '}
       <strong>more than {minimumStars - 1} stars</strong>
     </span>
-    <span>
-      Repository stars, highest first · {archiveDate} {archiveOrigin}
-    </span>
+    <span>Repository stars, highest first · {archiveDate} snapshot</span>
   </div>
   <div class="archive-controls">
     <div
@@ -188,14 +184,14 @@ const archiveOrigin =
     ))}
     <div class="empty-results" id="empty-results" hidden>
       <h3>No matching contributions</h3>
-      <p>Choose another category or clear the filter.</p>
+      <p>Try a repository name, a different term, or clear the filters.</p>
     </div>
   </div>
   <p class="archive-note">
     This view includes public merged PRs authored by {author} in external repositories
-    with &gt;{minimumStars - 1} stars. Yoruxyv-owned and PanganKita-Labs repositories
-    are excluded. Stars belong to each destination repository. Category labels can
-    overlap.
+    with &gt;{minimumStars - 1} stars. Yoruxyv-owned repositories and the PanganKita
+    team repository are excluded. Stars belong to each destination repository. Category
+    labels can overlap. The dated snapshot is embedded in this file.
   </p>
   <div class="archive-bottom">
     <span id="archive-end">All {total} qualifying PRs are shown above.</span>

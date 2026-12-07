@@ -15,37 +15,7 @@ export function mountNight(reduce: MediaQueryList) {
   const layer = document.getElementById('portfolio-night');
   const canvas = document.getElementById('portfolio-night-canvas');
   if (!layer || !(canvas instanceof HTMLCanvasElement)) return;
-  const lowerSections = document.querySelectorAll(
-    '.hero-proof, #projects, #contributions, #about, .closing-note, .site-footer',
-  );
-  const state: { engine?: ReturnType<typeof createEngine>; enabled: boolean } = {
-    enabled: !reduce.matches,
-  };
-  const connect = () => {
-    observer.disconnect();
-    state.engine ??= createEngine(layer, canvas, reduce, state.enabled);
-    return state.engine;
-  };
-  // The original SVG covers the first paint. Allocate the lower canvas once it approaches the viewport.
-  const observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) connect();
-  });
-
-  if (lowerSections.length === 0) connect();
-  for (const section of lowerSections) observer.observe(section);
-  return {
-    setMotion(value: boolean) {
-      state.enabled = value;
-      state.engine?.setMotion(value);
-    },
-    launchStar() {
-      return connect().launchStar();
-    },
-    dispose() {
-      observer.disconnect();
-      state.engine?.dispose();
-    },
-  };
+  return createEngine(layer, canvas, reduce, !reduce.matches);
 }
 
 function createEngine(

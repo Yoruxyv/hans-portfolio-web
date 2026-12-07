@@ -32,6 +32,12 @@ The Pages job is configured for the `/hans-portfolio-web/` project site. A maint
 
 The supplied GitHub rulesets are in `.github/rulesets/`. Import them after GitHub has registered the **Quality gate** check. Both target the default branch and preserve the exported maintainer’s always-bypass setting. Verify the bypass identity and repository ruleset availability before enabling them. Keep dependency advisories at moderate severity or higher blocking, resolve findings before release, and review CodeQL alerts in GitHub Security.
 
+## V14 parity
+
+The dated V14 fixture is the visual baseline. Compare both sites with the same contribution rows, browser, viewport, loaded fonts, and reduced-motion setting. A refreshed archive can change counts, dates, and the height of the contribution list. Sections below the list follow its natural height.
+
+The painting uses the original V14 JPEG. Manrope is served as lossless WOFF2 with the original glyph outlines and metrics. Current navigation links use the accessible `aria-current="location"` state with the V14 underline. The story teasers use valid phrasing markup inside their buttons. Native dialogs restore keyboard focus to the trigger, and a drag from inside a dialog to its backdrop leaves it open.
+
 ## Attribution
 
-_The Starry Night_, Vincent van Gogh, 1889. The original public-domain JPEG is preserved, with smaller responsive AVIF renditions for delivery. Artwork and screenshot provenance, original checksums, and the Manrope license are recorded in the repository. [MoMA](https://www.moma.org/collection/works/79802) · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:VanGogh-starry_night.jpg) · [Manrope OFL](public/media/manrope-OFL.txt)
+_The Starry Night_, Vincent van Gogh, 1889. The hero delivers the original public-domain JPEG used in V14. Artwork and screenshot provenance, original checksums, and the Manrope license are recorded in the repository. [MoMA](https://www.moma.org/collection/works/79802) · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:VanGogh-starry_night.jpg) · [Manrope OFL](public/media/manrope-OFL.txt)

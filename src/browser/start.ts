@@ -8,6 +8,20 @@ import { mountLightbox } from './dialogs';
 import { mountEvidence } from './evidence';
 import { mountNavigation } from './navigation';
 
+function motionTitle(playing: boolean, reduced: boolean) {
+  if (reduced) return 'Your system prefers reduced motion. The sky is still.';
+  return playing
+    ? 'Pause the painted sky and stars'
+    : 'Resume the painted sky and stars';
+}
+
+function starTitle(playing: boolean, reduced: boolean) {
+  if (playing) return 'Send a shooting star across the sky';
+  return reduced
+    ? 'The sky is still while reduced motion is enabled'
+    : 'Turn on motion to send a shooting star';
+}
+
 function mountPage() {
   const lifetime = new AbortController();
   const { signal } = lifetime;
@@ -39,8 +53,12 @@ function mountPage() {
           : title,
       );
       label.textContent = reduced.matches ? 'Animation off' : title;
+      toggle.title = motionTitle(playing, reduced.matches);
     }
-    for (const button of starButtons) button.disabled = !playing;
+    for (const button of starButtons) {
+      button.disabled = !playing;
+      button.title = starTitle(playing, reduced.matches);
+    }
     painting?.setMotion(playing && !modal);
     night?.setMotion(playing && !modal);
   };

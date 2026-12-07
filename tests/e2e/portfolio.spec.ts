@@ -52,16 +52,51 @@ test('benchmark evidence, story comparison, and modal keyboard control', async (
   await expect(story).toBeFocused();
 });
 
+test('benchmark remembers the device and workers while switching devices and reopening', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const opener = page.getByRole('button', { name: /View benchmark results/ }).first();
+  await opener.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Device B', exact: true }).click();
+  await dialog.getByRole('button', { name: /8 workers:/ }).click();
+  await dialog
+    .getByText('Inspect the five measurements', { exact: true })
+    .filter({ visible: true })
+    .click();
+  await dialog.getByRole('button', { name: 'Device C', exact: true }).click();
+  const activePanel = dialog.locator('[data-device-panel="Device C"]');
+  const workers = activePanel.getByRole('button', { name: /8 workers:/ });
+  await expect(workers).toHaveAttribute('aria-pressed', 'true');
+  await expect(activePanel.locator('details')).toHaveAttribute('open');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(activePanel).toBeVisible();
+  await expect(workers).toHaveAttribute('aria-pressed', 'true');
+  await expect(activePanel.locator('details')).not.toHaveAttribute('open');
+});
+
 test('responsive anchors, copy feedback, and axe checks', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await page
+  const aboutLink = page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'About' })
-    .click();
+    .getByRole('link', { name: 'About' });
+  await aboutLink.click();
   await expect(page).toHaveURL(/#about$/);
+  await page.mouse.move(0, 0);
+  await expect(aboutLink).toHaveAttribute('aria-current', 'location');
+  await expect
+    .poll(() =>
+      aboutLink.evaluate((link) => getComputedStyle(link, '::after').transform),
+    )
+    .toBe('matrix(1, 0, 0, 1, 0, 0)');
   const copy = page.getByRole('button', { name: 'Copy email' });
   await copy.scrollIntoViewIfNeeded();
   const before = await copy.boundingBox();
@@ -184,6 +219,15 @@ test('capture representative layouts with deterministic reduced motion', async (
       .poll(async () => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width);
     await expect(page.locator('#hero-title')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.locator('.night-painting').evaluate((image) => {
+          if (!(image instanceof HTMLImageElement))
+            throw new Error('Painting image missing');
+          return [image.naturalWidth, image.naturalHeight];
+        }),
+      )
+      .toEqual([1879, 1500]);
     await page.evaluate(async () => {
       await document.fonts.ready;
     });

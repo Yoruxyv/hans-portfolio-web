@@ -92,6 +92,9 @@ describe('snapshot contract', () => {
     );
     expect(formatDate('2026-12-07', 'long')).toBe('7 December 2026');
   });
+  it('prints V14 short date labels in UTC', () => {
+    expect(formatDate('2026-09-02T01:00:00+02:00')).toBe('1 Sep 2026');
+  });
   it('rejects duplicated repositories, pull identities, categories, alien URLs and malformed metadata', () => {
     const repo = sample.repositories[0];
     const pull = repo?.pulls[0];
