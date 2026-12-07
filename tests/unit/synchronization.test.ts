@@ -136,6 +136,49 @@ describe('GitHub response handling', () => {
     expect(sleep.mock.calls).toEqual([[5000]]);
   });
 
+  it('backs off for secondary limits without server timing', async () => {
+    const sleep = vi.fn(emptyDelay);
+    const response = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(
+          { message: 'You have exceeded a secondary rate limit.' },
+          {
+            status: 403,
+            headers: { 'x-ratelimit-remaining': '17' },
+          },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { message: 'You have exceeded a secondary rate limit.' },
+          {
+            status: 429,
+          },
+        ),
+      )
+      .mockResolvedValueOnce(Response.json({ value: 2 }));
+    await expect(
+      createClient({ fetch: response, sleep })('/test', get, 'Read'),
+    ).resolves.toEqual({ value: 2 });
+    expect(sleep.mock.calls).toEqual([[60_000], [120_000]]);
+  });
+
+  it.each([JSON.stringify({ message: 'private permission details' }), '<html>'])(
+    'fails ordinary permission errors immediately with response %s',
+    async (body) => {
+      const sleep = vi.fn(emptyDelay);
+      const response = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response(body, { status: 403 }));
+      await expect(
+        createClient({ fetch: response, sleep })('/test', get, 'Read'),
+      ).rejects.toThrow('Read: GitHub HTTP 403. Check access and quota, then retry.');
+      expect(sleep).not.toHaveBeenCalled();
+      expect(response).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('does not reflect headers, untrusted redirect locations or response contents', async () => {
     const fetcher = vi.fn<typeof fetch>().mockImplementation(
       replyWith(

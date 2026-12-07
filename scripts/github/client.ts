@@ -19,11 +19,7 @@ type Options = {
   now?: () => number;
 };
 
-function retryDelay(
-  response: Response,
-  fallback: number,
-  now: number,
-): number | undefined {
+function advertisedRetryDelay(response: Response, now: number): number | undefined {
   const retry = response.headers.get('retry-after');
   const reset = response.headers.get('x-ratelimit-reset');
   if (retry !== null) {
@@ -35,6 +31,30 @@ function retryDelay(
   }
   if (response.headers.get('x-ratelimit-remaining') === '0' && reset !== null) {
     return Math.max(0, Number(reset) * 1000 - now + 1000);
+  }
+  return undefined;
+}
+
+async function retryDelay(response: Response, fallback: number, now: number) {
+  const advertised = advertisedRetryDelay(response, now);
+  if (advertised !== undefined) {
+    return advertised <= 65_000 ? advertised : undefined;
+  }
+  if (response.status === 403 || response.status === 429) {
+    const body: unknown = await response
+      .clone()
+      .json()
+      .catch(() => null);
+    if (
+      body &&
+      typeof body === 'object' &&
+      'message' in body &&
+      typeof body.message === 'string' &&
+      /secondary rate limit/i.test(body.message)
+    ) {
+      // Without server timing, GitHub requires at least one minute of backoff.
+      return fallback * 60;
+    }
   }
   if (response.status === 429 || response.status >= 500) return fallback;
   return undefined;
@@ -95,14 +115,9 @@ export function createClient(options: Options = {}) {
           AbortSignal.timeout(options.timeoutMs ?? 15_000),
         );
         if (response.ok) return await validatedBody(response, schema, phase);
-        const retry = retryDelay(response, backoff, now());
+        const retry = await retryDelay(response, backoff, now());
         await response.body?.cancel();
-        if (
-          retry === undefined ||
-          !Number.isFinite(retry) ||
-          retry > 65_000 ||
-          attempt === 2
-        ) {
+        if (retry === undefined || !Number.isFinite(retry) || attempt === 2) {
           throw new GitHubError(
             `${phase}: GitHub HTTP ${response.status}. Check access and quota, then retry.`,
           );
