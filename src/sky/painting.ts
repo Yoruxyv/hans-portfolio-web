@@ -276,23 +276,22 @@ function createPainting(
     speed: number,
     phase: number,
   ) {
-    const iw = image.naturalWidth,
-      ih = image.naturalHeight;
+    const iw = Number(image.getAttribute('width')) || image.naturalWidth;
+    const ih = Number(image.getAttribute('height')) || image.naturalHeight;
     const tile = document.createElement('canvas');
     tile.width = Math.ceil(rx * 2 * iw);
     tile.height = Math.ceil(ry * 2 * ih);
     const paint = tile.getContext('2d');
     if (!paint) return null;
+    // Clip a scaled full image so responsive density cannot shift the source crop.
+    const drawWidth = tile.width / (rx * 2);
+    const drawHeight = tile.height / (ry * 2);
     paint.drawImage(
       image,
-      (x - rx) * iw,
-      (y - ry) * ih,
-      rx * 2 * iw,
-      ry * 2 * ih,
-      0,
-      0,
-      tile.width,
-      tile.height,
+      (rx - x) * drawWidth,
+      (ry - y) * drawHeight,
+      drawWidth,
+      drawHeight,
     );
     paint.globalCompositeOperation = 'destination-in';
     paint.save();
@@ -317,6 +316,12 @@ function createPainting(
     gl = null;
     program = texture = buffer = uniforms = null;
   }
+  function makePatches() {
+    return [
+      makePatch(0.48, 0.355, 0.195, 0.205, 0.022, 0.28, 0),
+      makePatch(0.675, 0.485, 0.125, 0.125, -0.031, 0.33, 1.7),
+    ].filter((patch) => patch !== null);
+  }
   function boot2d() {
     releaseWebGL();
     if (raf) cancelAnimationFrame(raf);
@@ -339,10 +344,7 @@ function createPainting(
         staticFallback();
         return;
       }
-      patches = [
-        makePatch(0.48, 0.355, 0.195, 0.205, 0.022, 0.28, 0),
-        makePatch(0.675, 0.485, 0.125, 0.125, -0.031, 0.33, 1.7),
-      ].filter((patch) => patch !== null);
+      patches = makePatches();
       renderer = 'canvas2d';
       ready = true;
       lost = false;
@@ -401,6 +403,16 @@ function createPainting(
       context.LINEAR,
     );
     context.pixelStorei(context.UNPACK_FLIP_Y_WEBGL, false);
+    uploadSelectedImage(context);
+    context.uniform1i(context.getUniformLocation(linked, 'u_image'), 0);
+    uniforms = {
+      time: context.getUniformLocation(linked, 'u_time'),
+      pointer: context.getUniformLocation(linked, 'u_pointer'),
+      pulse: context.getUniformLocation(linked, 'u_pulse'),
+      motion: context.getUniformLocation(linked, 'u_motion'),
+    };
+  }
+  function uploadSelectedImage(context: WebGLRenderingContext) {
     context.texImage2D(
       context.TEXTURE_2D,
       0,
@@ -409,13 +421,18 @@ function createPainting(
       context.UNSIGNED_BYTE,
       image,
     );
-    context.uniform1i(context.getUniformLocation(linked, 'u_image'), 0);
-    uniforms = {
-      time: context.getUniformLocation(linked, 'u_time'),
-      pointer: context.getUniformLocation(linked, 'u_pointer'),
-      pulse: context.getUniformLocation(linked, 'u_pulse'),
-      motion: context.getUniformLocation(linked, 'u_motion'),
-    };
+  }
+
+  function refreshPainting() {
+    if (!ready) return;
+    try {
+      if (gl) uploadSelectedImage(gl);
+      else patches = makePatches();
+      draw();
+    } catch {
+      if (gl) boot2d();
+      else staticFallback();
+    }
   }
 
   async function initializeProgram(context: WebGLRenderingContext) {
@@ -662,6 +679,7 @@ function createPainting(
   };
   if (image.complete && image.naturalWidth > 0) scheduleBoot();
   else image.addEventListener('load', scheduleBoot, { once: true, signal });
+  image.addEventListener('load', refreshPainting, { signal });
   signal.addEventListener(
     'abort',
     () => {

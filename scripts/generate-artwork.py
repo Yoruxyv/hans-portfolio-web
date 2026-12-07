@@ -1,0 +1,60 @@
+"""Reproduce the checked-in responsive artwork from the canonical JPEG."""
+
+import hashlib
+import io
+import json
+from pathlib import Path
+
+from PIL import Image, __version__, _avif, features
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    data = json.loads((root / "src/content/provenance.json").read_text(encoding="utf-8"))
+    artwork = data["artwork"]
+    delivery = artwork["delivery"]
+    media = root / "public/media"
+    source = (media / artwork["file"]).read_bytes()
+    if sha256(source) != artwork["sha256"]:
+        raise ValueError("The canonical artwork checksum does not match.")
+    if (
+        __version__ != delivery["pillow"]
+        or features.version(delivery["format"]) != delivery["library"]
+        or _avif.codec_versions() != delivery["codecVersions"]
+    ):
+        raise RuntimeError("Use the Pillow and codec versions recorded in provenance.json.")
+
+    outputs = {}
+    with Image.open(io.BytesIO(source)) as original:
+        icc = original.info["icc_profile"]
+        if list(original.size) != artwork["pixelDimensions"]:
+            raise ValueError("The canonical artwork dimensions do not match.")
+        if sha256(icc) != delivery["sourceIccSha256"]:
+            raise ValueError("The canonical artwork color profile does not match.")
+        resampling = Image.Resampling[delivery["resampling"].upper()]
+        for rendition in delivery["renditions"]:
+            size = (rendition["width"], rendition["height"])
+            with original.resize(size, resampling) as resized:
+                output = io.BytesIO()
+                resized.save(
+                    output,
+                    format=delivery["format"].upper(),
+                    quality=rendition["quality"],
+                    icc_profile=icc,
+                    **delivery["options"],
+                )
+            asset = output.getvalue()
+            if len(asset) != rendition["bytes"] or sha256(asset) != rendition["sha256"]:
+                raise ValueError(f"Encoder output differs for {rendition['file']}.")
+            outputs[rendition["file"]] = asset
+    for name, asset in outputs.items():
+        (media / name).write_bytes(asset)
+        print(f"{name}  {len(asset)} bytes  {sha256(asset)}")
+
+
+if __name__ == "__main__":
+    main()

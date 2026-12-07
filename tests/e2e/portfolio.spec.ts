@@ -178,6 +178,86 @@ for (const mode of ['canvas2d', 'static'] as const) {
   });
 }
 
+for (const mode of ['webgl', 'canvas2d'] as const) {
+  test(`responsive artwork follows the poster in ${mode}`, async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes('/media/starry-night')) requests.push(path);
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((renderer) => {
+      const noteSource = (input: unknown) => {
+        if (input instanceof HTMLImageElement && input.matches('.night-painting'))
+          input.dataset.renderedSrc = input.currentSrc;
+      };
+      function observeCall(
+        prototype: object,
+        method: string,
+        observe: (element: object, args: unknown[]) => boolean,
+      ) {
+        const original: unknown = Object.getOwnPropertyDescriptor(
+          prototype,
+          method,
+        )?.value;
+        if (typeof original !== 'function')
+          throw new Error(`Missing canvas method ${method}`);
+        Object.defineProperty(prototype, method, {
+          value(this: object, ...args: unknown[]): unknown {
+            return !observe(this, args) ? null : Reflect.apply(original, this, args);
+          },
+        });
+      }
+      if (renderer === 'webgl') {
+        observeCall(WebGLRenderingContext.prototype, 'texImage2D', (_, args) => {
+          noteSource(args.at(-1));
+          return true;
+        });
+      } else {
+        observeCall(
+          HTMLCanvasElement.prototype,
+          'getContext',
+          (element, args) =>
+            !(
+              element instanceof HTMLCanvasElement &&
+              element.id === 'living-painting' &&
+              args[0] === 'webgl'
+            ),
+        );
+        observeCall(
+          CanvasRenderingContext2D.prototype,
+          'drawImage',
+          (context, args) => {
+            if (context instanceof CanvasRenderingContext2D && !context.canvas.id)
+              noteSource(args[0]);
+            return true;
+          },
+        );
+      }
+    }, mode);
+    await page.goto('./');
+    const poster = page.locator('.night-painting');
+    const scene = page.locator('.painted-scene');
+    await expect(scene).toHaveAttribute('data-painting-renderer', mode);
+    const initial = await poster.evaluate(
+      (image: HTMLImageElement) => image.currentSrc,
+    );
+    await expect(poster).toHaveAttribute('data-rendered-src', initial);
+    expect(initial).toMatch(/starry-night-\d+\.avif$/);
+    expect(requests).toEqual([new URL(initial).pathname]);
+
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await expect
+      .poll(() => poster.evaluate((image: HTMLImageElement) => image.currentSrc))
+      .not.toBe(initial);
+    const resized = await poster.evaluate(
+      (image: HTMLImageElement) => image.currentSrc,
+    );
+    await expect(poster).toHaveAttribute('data-rendered-src', resized);
+    expect(requests).toEqual([new URL(initial).pathname, new URL(resized).pathname]);
+  });
+}
+
 test('the moon and window discoveries preserve keyboard access', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('./');
@@ -219,15 +299,19 @@ test('capture representative layouts with deterministic reduced motion', async (
       .poll(async () => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width);
     await expect(page.locator('#hero-title')).toBeVisible();
+    const poster = page.locator('.night-painting');
+    await expect(poster).toHaveAttribute('width', '1879');
+    await expect(poster).toHaveAttribute('height', '1500');
     await expect
       .poll(() =>
-        page.locator('.night-painting').evaluate((image) => {
+        poster.evaluate((image) => {
           if (!(image instanceof HTMLImageElement))
             throw new Error('Painting image missing');
-          return [image.naturalWidth, image.naturalHeight];
+          if (!image.naturalWidth) return Number.POSITIVE_INFINITY;
+          return Math.abs(image.naturalHeight - (image.naturalWidth * 1500) / 1879);
         }),
       )
-      .toEqual([1879, 1500]);
+      .toBeLessThanOrEqual(1);
     await page.evaluate(async () => {
       await document.fonts.ready;
     });

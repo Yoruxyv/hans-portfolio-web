@@ -55,12 +55,18 @@ for (const key of Object.keys(measured)) {
 
 const images = [
   provenance.artwork,
+  ...provenance.artwork.delivery.renditions,
   ...provenance.project_screenshots,
   provenance.profile_avatar,
 ];
 for (const item of images) {
   if (sha256(await readFile(join('dist/media', basename(item.file)))) !== item.sha256)
     throw new Error(`Asset integrity failure: ${item.file}`);
+}
+for (const rendition of provenance.artwork.delivery.renditions) {
+  const { length } = await readFile(join('dist/media', basename(rendition.file)));
+  if (length !== rendition.bytes || length > budgets.hero)
+    throw new Error(`Unexpected hero asset size: ${rendition.file} (${length} bytes).`);
 }
 for (const font of provenance.typography) {
   if (sha256(await readFile(join('src/assets', font.file))) !== font.sha256)

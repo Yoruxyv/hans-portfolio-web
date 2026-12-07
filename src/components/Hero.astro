@@ -1,11 +1,10 @@
 ---
-import provenance from '@/content/provenance.json';
+import { painting, paintingSrcset } from '@/shared/artwork';
 import { media } from '@/shared/media';
 interface Props {
   total: number;
 }
 const { total } = Astro.props;
-const painting = provenance.artwork;
 ---
 
 <section
@@ -17,15 +16,22 @@ const painting = provenance.artwork;
   <div class="painted-scene" aria-hidden="true">
     <div class="painting-parallax">
       <div class="painting-surface">
-        <img
-          class="night-painting"
-          src={media(painting.file)}
-          width={painting.pixelDimensions[0]}
-          height={painting.pixelDimensions[1]}
-          alt=""
-          fetchpriority="high"
-          draggable="false"
-        />
+        <picture>
+          <source
+            type={`image/${painting.delivery.format}`}
+            sizes={painting.delivery.sizes}
+            srcset={paintingSrcset}
+          />
+          <img
+            class="night-painting"
+            src={media(painting.file)}
+            width={painting.pixelDimensions[0]}
+            height={painting.pixelDimensions[1]}
+            alt=""
+            fetchpriority="high"
+            draggable="false"
+          />
+        </picture>
       </div>
     </div>
   </div>
