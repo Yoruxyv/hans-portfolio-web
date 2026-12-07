@@ -1,4 +1,5 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { canonicalSpecifier, importsIn, normalize } from '../../scripts/imports';
@@ -123,7 +124,7 @@ it('previews without edits, rejects noncanonical imports and writes idempotently
 });
 
 it('rejects broken anchors, unsafe URLs, mismatched asset case and wrong hosting base', async () => {
-  const place = await mkdtemp(join(process.cwd(), '.quality/link-test-'));
+  const place = await mkdtemp(join(tmpdir(), 'portfolio-link-test-'));
   try {
     await writeFile(join(place, 'Hero.png'), 'asset');
     const page =

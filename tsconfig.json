@@ -11,6 +11,7 @@
   ],
   "exclude": ["dist", "node_modules", "src/evidence/tachyron/*.json"],
   "compilerOptions": {
+    "types": ["astro/client", "node"],
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]
