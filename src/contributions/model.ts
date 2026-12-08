@@ -6,6 +6,7 @@ export const apiVersion = '2026-03-10';
 export const excludedOwners = [author, 'PanganKita-Labs'].map((owner) =>
   owner.toLowerCase(),
 );
+export const externalMergedPullQuery = `author:${author} is:pr is:merged ${excludedOwners.map((owner) => `-user:${owner}`).join(' ')}`;
 export const minimumStars = 101;
 export const categories = ['code', 'documentation', 'localization'] as const;
 export const categoryNames = {
