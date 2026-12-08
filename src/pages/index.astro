@@ -1,5 +1,6 @@
 ---
 import '@/styles/portfolio.css';
+import manropeUrl from '@/assets/manrope-variable.woff2';
 import RecentWork from '@/activity/RecentWork.astro';
 import About from '@/profile/About.astro';
 import Closing from '@/components/Closing.astro';
@@ -26,6 +27,14 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080e25" />
+    <link
+      rel="preload"
+      href={manropeUrl}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+      fetchpriority="low"
+    />
     <meta
       name="description"
       content={`${profileName}. Software developer, Informatics student, and open-source contributor. Explore highlighted projects and the qualifying merged contribution archive.`}
