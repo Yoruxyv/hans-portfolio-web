@@ -1,0 +1,61 @@
+import { z } from 'zod';
+import { githubAccount } from '@/profile/identity';
+import { githubLogin, githubSlug, profileSnapshotSchema } from '@/profile/snapshot';
+import { repositories, repositoryOwnerPrefix } from '@/projects/repositories';
+import { acquireAvatar } from './avatar';
+import { GitHubError, type Client } from './client';
+
+const apiUser = z.object({
+  id: z.literal(githubAccount.id),
+  login: githubLogin,
+  type: z.literal('User'),
+  avatar_url: z.url(),
+});
+
+const apiRepo = z.object({
+  id: z.number().int().positive(),
+  full_name: githubSlug,
+  private: z.literal(false),
+  default_branch: z.string().min(1).max(255),
+});
+
+async function approvedRepository(
+  client: Client,
+  definition: (typeof repositories)[keyof typeof repositories],
+) {
+  const repo = await client(
+    '/repos/' + definition.slug,
+    apiRepo,
+    'Public project metadata',
+  );
+  const owner = repositoryOwnerPrefix(definition.slug);
+  if (repo.id !== definition.id || !repo.full_name.toLowerCase().startsWith(owner))
+    throw new GitHubError(
+      'Public project no longer matches its approved repository identity.',
+    );
+  return { id: repo.id, slug: repo.full_name, defaultBranch: repo.default_branch };
+}
+
+/** Observe the approved public profile and project metadata as a single snapshot. */
+export async function observeProfile(
+  client: Client,
+  fetchAvatar: typeof acquireAvatar = acquireAvatar,
+  now = () => new Date(),
+) {
+  const user = await client(`/user/${githubAccount.id}`, apiUser, 'Public profile');
+  if (user.login.toLowerCase() !== githubAccount.login.toLowerCase())
+    throw new GitHubError(
+      'GitHub account login changed. Verify the approved identity before refreshing.',
+    );
+  const projects = [];
+  for (const definition of Object.values(repositories))
+    projects.push(await approvedRepository(client, definition));
+  const avatar = await fetchAvatar(user.avatar_url);
+  return profileSnapshotSchema.parse({
+    version: 1,
+    observedAt: now().toISOString(),
+    profile: { id: user.id, login: user.login },
+    repositories: projects,
+    avatar,
+  });
+}

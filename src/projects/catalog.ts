@@ -1,6 +1,8 @@
 import provenance from '@/content/provenance.json';
 import record from '@/evidence/tachyron/record.json';
+import { loadProfile } from '@/profile/load';
 import curated from './projects.json';
+import { repositoryByProject } from './repositories';
 
 const screenshots = new Map(
   provenance.project_screenshots.map((item) => [item.name, item]),
@@ -27,8 +29,12 @@ if (screenshots.size !== provenance.project_screenshots.length)
 if (new Set(curated.map((project) => project.id)).size !== curated.length)
   throw new Error('Curated project identities must be unique.');
 
+const live = await loadProfile(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
+
 export const projects = curated.map((project) => {
-  const repo = 'https://github.com/' + project.repository;
+  const definition = repositoryByProject(project.id);
+  const current = live?.repositories.find((item) => item.id === definition.id);
+  const repo = 'https://github.com/' + (current?.slug ?? definition.slug);
   return {
     ...project,
     repo,

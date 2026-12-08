@@ -10,14 +10,18 @@ export async function publishSnapshot(
   const snapshot = await refresh();
   if (snapshot.source !== 'github')
     throw new Error('A GitHub refresh is required for publication.');
+  await publishJson(destination, snapshot);
+  return snapshot;
+}
+
+export async function publishJson(destination: string, value: unknown) {
   const temporary = `${destination}.${randomUUID()}.tmp`;
   try {
-    await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`, {
+    await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, {
       flag: 'wx',
     });
     await rename(temporary, destination);
   } finally {
     await rm(temporary, { force: true });
   }
-  return snapshot;
 }
