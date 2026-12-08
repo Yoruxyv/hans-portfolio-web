@@ -13,6 +13,39 @@ type Uniforms = Record<
   WebGLUniformLocation | null
 >;
 
+function afterPosterPaint(
+  image: HTMLImageElement,
+  signal: AbortSignal,
+  launch: () => void,
+) {
+  let initialFrame = 0;
+  let initialTask = 0;
+  let initialIdle = 0;
+  const afterDecode = () => {
+    if (signal.aborted) return;
+    // Let the decoded poster paint before optional GPU work competes with it.
+    initialFrame = requestAnimationFrame(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        initialIdle = window.requestIdleCallback(launch, { timeout: 250 });
+      } else initialTask = window.setTimeout(launch, 0);
+    });
+  };
+  const scheduleBoot = () => {
+    void image.decode().then(afterDecode, afterDecode);
+  };
+  if (image.complete && image.naturalWidth > 0) scheduleBoot();
+  else image.addEventListener('load', scheduleBoot, { once: true, signal });
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(initialFrame);
+      clearTimeout(initialTask);
+      if (initialIdle) window.cancelIdleCallback(initialIdle);
+    },
+    { once: true },
+  );
+}
+
 /**
  * Owns the painted hero surface until the page controller disposes it.
  * Keep the poster visible until the active renderer presents a frame.
@@ -141,14 +174,14 @@ function createPainting(
   function compile(gl: WebGLRenderingContext, type: number, code: string) {
     const shader = gl.createShader(type);
     if (!shader) throw new Error('Painting shader unavailable');
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const detail = gl.getShaderInfoLog(shader);
+    try {
+      gl.shaderSource(shader, code);
+      gl.compileShader(shader);
+      return shader;
+    } catch (error) {
       gl.deleteShader(shader);
-      throw new Error(detail || 'Shader unavailable');
+      throw error;
     }
-    return shader;
   }
   function resize() {
     if (!ready || lost) return;
@@ -360,9 +393,9 @@ function createPainting(
       staticFallback();
     }
   }
-  async function nextBootTask(context: WebGLRenderingContext) {
+  async function nextBootTask(context: WebGLRenderingContext, delay = 0) {
     await new Promise<void>((done) => {
-      window.setTimeout(done, 0);
+      window.setTimeout(done, delay);
     });
     if (signal.aborted || context !== gl)
       throw new Error('Painting initialization cancelled.');
@@ -463,6 +496,19 @@ function createPainting(
     }
   }
 
+  async function waitForLink(context: WebGLRenderingContext, linked: WebGLProgram) {
+    const parallel = context.getExtension('KHR_parallel_shader_compile');
+    if (!parallel) return;
+
+    // Poll asynchronously so the poster stays available while the GPU links the program.
+    const deadline = performance.now() + 4_000;
+    while (!context.getProgramParameter(linked, parallel.COMPLETION_STATUS_KHR)) {
+      if (performance.now() >= deadline)
+        throw new Error('Painting program link timed out');
+      await nextBootTask(context, 16);
+    }
+  }
+
   async function initializeProgram(context: WebGLRenderingContext) {
     await nextBootTask(context);
     const vs = compile(context, context.VERTEX_SHADER, vertex);
@@ -477,6 +523,7 @@ function createPainting(
       context.attachShader(linked, fs);
       context.linkProgram(linked);
       await nextBootTask(context);
+      await waitForLink(context, linked);
       if (!context.getProgramParameter(linked, context.LINK_STATUS)) {
         throw new Error('Painting program unavailable');
       }
@@ -701,29 +748,12 @@ function createPainting(
       { once: true },
     );
     size.observe(surface);
-    // Let the browser present the original image before compiling the effect and uploading its texture.
-    let initialFrame = 0;
-    let initialTask = 0;
-    const scheduleBoot = () => {
-      initialFrame = requestAnimationFrame(() => {
-        initialTask = window.setTimeout(() => {
-          boot().catch(() => {
-            if (!signal.aborted) boot2d();
-          });
-        }, 0);
+    afterPosterPaint(image, signal, () => {
+      boot().catch(() => {
+        if (!signal.aborted) boot2d();
       });
-    };
-    if (image.complete && image.naturalWidth > 0) scheduleBoot();
-    else image.addEventListener('load', scheduleBoot, { once: true, signal });
+    });
     image.addEventListener('load', refreshPainting, { signal });
-    signal.addEventListener(
-      'abort',
-      () => {
-        cancelAnimationFrame(initialFrame);
-        clearTimeout(initialTask);
-      },
-      { once: true },
-    );
   }
 
   try {
