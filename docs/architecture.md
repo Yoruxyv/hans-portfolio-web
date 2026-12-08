@@ -10,6 +10,7 @@
 | [`src/profile/`](../src/profile)             | About markup and styles, public identity, curated contact and social links, the profile schema and its build-time reader. |
 | [`src/projects/`](../src/projects)           | Curated project copy and ordering, repository identities, display assets and project card markup and styles.              |
 | [`src/contributions/`](../src/contributions) | The contribution domain, historical fixture, live snapshot loader and archive styling.                                    |
+| [`src/activity/`](../src/activity)           | The recent-work schema, validated build-time reader, and section markup and styles.                                       |
 | [`src/evidence/`](../src/evidence)           | Benchmark measurements, historical records and evidence-dialog styling.                                                   |
 | [`src/components/`](../src/components)       | Page chrome and section or dialog markup shared across the route.                                                         |
 | [`src/browser/`](../src/browser)             | The page lifetime, navigation, archive filters, clipboard handling, native modal behavior and evidence interactions.      |

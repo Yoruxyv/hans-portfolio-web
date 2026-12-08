@@ -32,3 +32,11 @@ The [profile observer](../scripts/github/observe-profile.ts) reads the approved 
 A fixture build serves the bundled PNG, historic contribution rows and curated project links. A failed live refresh leaves the prior verified snapshot for that data source, and failed release verification leaves the prior published artifact in place. Resolve scope, access or validation errors, then rerun acquisition. Use the observed timestamp from the verified response when inspecting freshness.
 
 The existing daily workflow and manual trigger provide a refresh path for static hosting. Generated snapshots provide evidence through workflow artifacts. Empty heartbeat commits would add repository activity without a new public observation.
+
+## Recent work
+
+[Recent Work](../src/activity/RecentWork.astro) is rendered from a validated live snapshot. The [observer](../scripts/github/observe-activity.ts) considers the newest page of public GitHub events, checks up to ten unique candidates, and displays up to four verified merges from the last 30 days. Pull request details must agree with the approved account ID, the tracked repository and its default branch. The observed detail record supplies the merge date. The feed sorts by newest merge first, then ascending repository ID and descending pull request number for ties.
+
+The feed uses only the curated project identities. It checks labels, title markers and changed paths to exclude automated dependency, release and deployment-only work. It takes activity from recorded merges, with separate history and eligibility from the external contribution archive. A valid empty snapshot displays an explicit empty state. Fixture builds omit the live section. Missing or stale production snapshots fail live verification. Public events can arrive with a delay and the displayed check date records the observed input window. [GitHub public events API](https://docs.github.com/en/rest/activity/events?apiVersion=2026-03-10)
+
+Run `npm run sync:activity` to recompute just the recent feed using a fresh verified profile snapshot. It shares the authenticated API client and atomic publication with the other acquisition commands.
