@@ -1,0 +1,34 @@
+# Content and GitHub synchronization
+
+## Change the portfolio
+
+- Edit biography and interests in [About](../src/profile/About.astro), the public account in [identity](../src/profile/identity.ts), and the public contact source in [contact.json](../src/profile/contact.json).
+- Edit narratives and ordering in [projects.json](../src/projects/projects.json). Update [repository identities](../src/projects/repositories.ts) with a stable GitHub ID and slug when a curated project changes. The profile refresh validates repository identity and public visibility. The catalog uses each verified current destination for live links.
+- Keep screenshot dimensions, hashes and original source details in [provenance.json](../src/content/provenance.json). The catalog joins each current project to that record by project ID. The About photo and project screenshots keep their own delivery contracts.
+- Edit the selected narrative contribution stories in [stories.json](../src/content/stories.json). Keep the dated [historical contribution fixture](../src/contributions/historical.json) and [Tachyron records](../src/evidence/tachyron) intact.
+
+## Refresh
+
+Use the existing GitHub CLI login or another authorized read credential. The CLI passes it through `GH_TOKEN` only for the acquisition commands.
+
+```sh
+GH_TOKEN="$(gh auth token)" npm run sync
+PORTFOLIO_REQUIRE_LIVE=1 PORTFOLIO_BASE=/hans-portfolio-web/ npm run build
+PORTFOLIO_REQUIRE_LIVE=1 PORTFOLIO_BASE=/hans-portfolio-web/ npm run assets:check
+```
+
+For a PowerShell session, set `$env:GH_TOKEN = (gh auth token)` for the refresh and then remove it with `Remove-Item Env:GH_TOKEN`. Set the build variables in that shell before running the live build and asset check. `npm run sync:profile` refreshes just the public profile, avatar and approved project metadata.
+
+The contribution archive and profile each carry a successful observation time and a separate validated schema. Live build readers allow 36 hours of age and five minutes of future clock drift. Each refresh validates a complete result and renames a temporary file over the previous snapshot. The downloadable site artifact contains the approved public projection and locally served media. The source checkout ignores generated JSON.
+
+## Eligibility and recovery
+
+The contribution archive follows the [contribution domain](../src/contributions/model.ts) and [reconciliation routine](../scripts/github/synchronize.ts). It covers public merged PRs by the approved GitHub author where the destination has more than 100 stars and falls outside the excluded owner policy. Search partitions disjoint UTC creation ranges when the search cap is reached. Candidate identities, pagination, current destination metadata and changed-file totals must reconcile before publication.
+
+The search result is the discovery boundary and may lag GitHub activity. A fully reconciled result with zero qualifying contributions fails closed for maintainer review. Categories come from changed paths and a PR may occupy several categories. [Reviewed overrides](../scripts/github/overrides.json) carry the PR node ID, categories and a reason.
+
+The [profile observer](../scripts/github/observe-profile.ts) reads the approved GitHub account by stable ID and verifies four curated public repositories by ID. The [avatar downloader](../scripts/github/avatar.ts) limits direct requests and redirects to the same account on GitHub’s avatar origin. It uses an independent credential-free request, applies transfer and decode limits, and prepares a WebP of at most 48,000 bytes. The static avatar route uses the WebP SHA-256 in its path. Curated writing and pinned benchmark destinations stay in their owned files.
+
+A fixture build serves the bundled PNG, historic contribution rows and curated project links. A failed live refresh leaves the prior verified snapshot for that data source, and failed release verification leaves the prior published artifact in place. Resolve scope, access or validation errors, then rerun acquisition. Use the observed timestamp from the verified response when inspecting freshness.
+
+The existing daily workflow and manual trigger provide a refresh path for static hosting. Generated snapshots provide evidence through workflow artifacts. Empty heartbeat commits would add repository activity without a new public observation.
