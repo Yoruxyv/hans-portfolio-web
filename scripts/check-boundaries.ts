@@ -1,0 +1,204 @@
+import { isBuiltin } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { CompilerOptions } from 'typescript';
+import {
+  moduleReferencesIn,
+  moduleResolution,
+  readCompilerOptions,
+  walk,
+} from './imports';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const browser = /^src\/(?:browser|sky)\//;
+const clientOwned = /^src\/(?:browser|sky|shared)\//;
+const acquisition = /^scripts\/github\//;
+const acquisitionForbidden =
+  /^src\/(?:browser|sky|components|pages|content|evidence)\/|^src\/contributions\/load\./;
+const portable = 'src/contributions/model.ts';
+
+type Edge = {
+  to: string;
+  client: boolean;
+  typeOnly: boolean;
+  authored: boolean;
+  line: number;
+};
+type Graph = Map<string, Edge[]>;
+type Violation = (edge: Edge, owner: string) => string | undefined;
+
+function relativePath(project: string, file: string) {
+  return relative(project, file).split(sep).join('/');
+}
+
+function checkCycles(graph: Graph, errors: Set<string>) {
+  const visited = new Set<string>();
+  const active = new Set<string>();
+
+  function visit(file: string) {
+    if (active.has(file)) {
+      const chain = [...active];
+      errors.add(
+        'Circular authored imports: ' +
+          [...chain.slice(chain.indexOf(file)), file].join(' → '),
+      );
+      return;
+    }
+    if (visited.has(file)) return;
+    active.add(file);
+    for (const edge of graph.get(file) ?? []) {
+      if (edge.authored) visit(edge.to);
+    }
+    active.delete(file);
+    visited.add(file);
+  }
+
+  for (const file of graph.keys()) visit(file);
+}
+
+function checkReachable(
+  graph: Graph,
+  path: string[],
+  edges: Edge[],
+  seen: Set<string>,
+  errors: Set<string>,
+  reason: Violation,
+) {
+  const from = path.at(-1) ?? '';
+  for (const edge of edges) {
+    if (edge.typeOnly) continue;
+    const violation = reason(edge, from);
+    if (violation) {
+      errors.add(
+        `${violation}: ${[...path, edge.to].join(' → ')} (${from}:${edge.line})`,
+      );
+      continue;
+    }
+    if (!edge.authored || seen.has(edge.to)) continue;
+    seen.add(edge.to);
+    const next = (graph.get(edge.to) ?? []).filter((reference) => !reference.client);
+    checkReachable(graph, [...path, edge.to], next, seen, errors, reason);
+  }
+}
+
+function clientViolation(edge: Edge, from: string) {
+  if (!edge.authored && edge.to !== 'astro:env/client')
+    return 'Unapproved browser dependency';
+  if (edge.authored && (!clientOwned.test(edge.to) || edge.to.endsWith('.astro')))
+    return 'Build-time dependency in browser';
+  if (
+    from.startsWith('src/sky/') &&
+    edge.to.startsWith('src/browser/') &&
+    edge.to !== 'src/browser/dialogs.ts'
+  ) {
+    return 'Renderer imports a browser controller';
+  }
+  return undefined;
+}
+
+function checkPolicy(
+  graph: Graph,
+  errors: Set<string>,
+  entries: (file: string, edges: Edge[]) => Edge[],
+  reason: Violation,
+) {
+  const seen = new Set<string>();
+  for (const [file, edges] of graph)
+    checkReachable(graph, [file], entries(file, edges), seen, errors, reason);
+}
+
+function clientEntries(file: string, edges: Edge[]) {
+  return browser.test(file) ? edges : edges.filter((edge) => edge.client);
+}
+
+function frontmatterEntries(file: string, edges: Edge[]) {
+  return file.endsWith('.astro') ? edges.filter((edge) => !edge.client) : [];
+}
+
+function acquisitionEntries(file: string, edges: Edge[]) {
+  return acquisition.test(file) ? edges : [];
+}
+
+function enforceOwnership(graph: Graph, errors: Set<string>) {
+  checkPolicy(graph, errors, clientEntries, clientViolation);
+  checkPolicy(graph, errors, frontmatterEntries, (edge) =>
+    browser.test(edge.to) ? 'Browser dependency in Astro frontmatter' : undefined,
+  );
+  checkPolicy(graph, errors, acquisitionEntries, (edge) =>
+    acquisitionForbidden.test(edge.to)
+      ? 'UI or content dependency in GitHub acquisition'
+      : undefined,
+  );
+
+  const forbidden = (graph.get(portable) ?? []).filter(
+    (edge) => !edge.typeOnly && edge.to !== 'zod',
+  );
+  for (const edge of forbidden)
+    errors.add('Non-portable contract dependency: ' + portable + ' → ' + edge.to);
+}
+
+async function readEdges(
+  file: string,
+  project: string,
+  options: CompilerOptions,
+  errors: Set<string>,
+) {
+  const text = await readFile(file, 'utf8');
+  const owner = relativePath(project, file);
+  const edges: Edge[] = [];
+  for (const reference of moduleReferencesIn(text, file)) {
+    const line = text.slice(0, reference.start).split('\n').length;
+    const value = reference.value?.split(/[?#]/, 1)[0];
+    if (!value) {
+      errors.add(`Non-literal module reference: ${owner}:${line}`);
+      continue;
+    }
+    const specifier =
+      reference.attribute && value.startsWith('/')
+        ? resolve(project, 'public', value.slice(1))
+        : value;
+    const target = isBuiltin(specifier)
+      ? specifier
+      : moduleResolution(specifier, file, options, project);
+    if (!target) {
+      errors.add(`Unresolved dependency ${value}: ${owner}:${line}`);
+      continue;
+    }
+    const path = isAbsolute(target) ? relativePath(project, target) : target;
+    const authored =
+      isAbsolute(target) &&
+      !path.startsWith('../') &&
+      !path.startsWith('node_modules/');
+    edges.push({
+      to: authored ? path : value,
+      authored,
+      line,
+      client: reference.client,
+      typeOnly: reference.typeOnly,
+    });
+  }
+  return edges;
+}
+
+export async function boundaryViolations(project = root) {
+  const options = readCompilerOptions(project);
+  const files = await walk(project);
+  const graph: Graph = new Map();
+  const errors = new Set<string>();
+  for (const file of files) {
+    graph.set(
+      relativePath(project, file),
+      await readEdges(file, project, options, errors),
+    );
+  }
+  checkCycles(graph, errors);
+  enforceOwnership(graph, errors);
+  return [...errors].sort();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const errors = await boundaryViolations();
+  if (errors.length) throw new Error(errors.join('\n'));
+  console.log('Authored imports respect Astro build and browser boundaries.');
+}
