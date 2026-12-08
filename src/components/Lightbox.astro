@@ -8,3 +8,126 @@
   <img id="lightbox-image" alt="" />
   <p class="lightbox-caption" id="lightbox-caption"></p>
 </dialog>
+
+<style>
+  .lightbox {
+    color: #dce8ff;
+    border: 1px solid #8fabdd55;
+    border-radius: 14px;
+    background: #0a1126;
+    padding: 0;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    max-height: 94vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 40px 160px #000b;
+  }
+
+  /* The dialog retains a viewport cap when dynamic viewport units are unavailable. */
+  .lightbox {
+    --lightbox-ratio: 1.5;
+    width: min(
+      1280px,
+      calc(100vw - 24px),
+      max(300px, calc((100dvh - 136px) * var(--lightbox-ratio) + 32px))
+    );
+    max-height: calc(100dvh - 24px);
+  }
+
+  .lightbox[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lightbox::backdrop {
+    background: #020617e6;
+    backdrop-filter: blur(8px);
+  }
+
+  .lightbox-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: #0a1126;
+  }
+
+  .lightbox-top h2 {
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .lightbox-close {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 6px 14px;
+    border: 1px solid #809fd24d;
+    border-radius: 7px;
+    background: transparent;
+    font-size: 13px;
+  }
+
+  .lightbox img {
+    display: block;
+    flex: 0 1 auto;
+    min-height: 0;
+    min-width: 0;
+    max-height: none;
+    width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
+    height: auto;
+    object-fit: contain;
+    margin: 12px auto;
+  }
+
+  .lightbox-caption {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0 16px 12px;
+    color: #9ab1d7;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 580px) {
+    .lightbox-top {
+      padding: 10px 12px;
+    }
+
+    .lightbox-top h2 {
+      font-size: 14px;
+    }
+
+    .lightbox-close {
+      font-size: 12px;
+      padding-inline: 10px;
+    }
+
+    .lightbox img {
+      margin: 8px auto;
+      width: calc(100% - 16px);
+      max-width: calc(100% - 16px);
+    }
+
+    .lightbox-caption {
+      padding: 0 12px 10px;
+      font-size: 11px;
+    }
+  }
+
+  @media print {
+    .lightbox {
+      display: none !important;
+    }
+  }
+</style>
