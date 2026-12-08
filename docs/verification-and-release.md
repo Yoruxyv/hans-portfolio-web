@@ -26,15 +26,15 @@ Lighthouse saves all reports to `.quality/lighthouse/`. Inspect the HTML fingerp
 
 ## Hosted checks and maintenance
 
-[Quality](../.github/workflows/quality.yml) runs the static and security verification, pinned screenshots and a conditional authenticated live reconciliation for maintainer-owned PRs. The aggregate `Quality gate` requires each mandatory job. [Security](../.github/workflows/security.yml) includes dependency, secret and CodeQL checks. [CodeScene configuration](../.codescene) expresses code-health and test-file policies. Review the current PR results and live required status contexts before merging.
+[Quality](../.github/workflows/quality.yml) runs the static and security verification, pinned screenshots and authenticated live reconciliation and Lighthouse audits on eligible maintainer-owned PRs. The aggregate `Quality gate` requires each mandatory job and permits live verification to skip only when its PR is ineligible. [Security](../.github/workflows/security.yml) includes dependency, secret and CodeQL checks. [CodeScene configuration](../.codescene) expresses code-health and test-file policies. Review the current PR results and live required status contexts before merging.
 
-[External Links](../.github/workflows/links.yml) uses Lychee on the README, built HTML and media provenance. For documentation edits, also verify the edited relative paths and any new external references. HTTP 404 and 410 call for source investigation. Retry transient timeouts and HTTP 429 or server errors before changing a citation.
+[External Links](../.github/workflows/links.yml) uses Lychee on the README, developer guides, built HTML and media provenance. For documentation edits, also verify the edited relative paths and any new external references. HTTP 404 and 410 call for source investigation. Retry transient timeouts and HTTP 429 or server errors before changing a citation.
 
 [Dependabot](../.github/dependabot.yml) groups routine npm and Actions patch and minor updates monthly. Automatic rebasing is disabled. Review major upgrades independently. Update `.nvmrc`, `engines.node` and `@types/node` together for a new Node major. Independent security updates depend on the repository’s live alerts and automatic security update settings.
 
 ## GitHub Pages release procedure
 
-Pages is disabled. A separately approved release uses the existing [Deploy portfolio workflow](../.github/workflows/pages.yml) and the `/hans-portfolio-web/` project path.
+Pages is disabled. Production verification still builds, reconciles and audits the authenticated artifact. The publish job requires successful verification and a positive repository Pages status. A separately approved release uses the existing [Deploy portfolio workflow](../.github/workflows/pages.yml) and the `/hans-portfolio-web/` project path.
 
 1. Verify the exact intended `main` commit from a clean checkout. Run the complete quality and visual gates and an authenticated live refresh and build. Check the generated artifact with the project subpath, and retain the accepted output and its commit identity.
 2. With publication approval, set the Pages build source to GitHub Actions and verify the `github-pages` environment allows the default branch. Keep merge protections and the existing quality checks active.

@@ -21,7 +21,7 @@ jobs:
       security-events: write
       actions: read
   deploy:
-    if: needs.verify.result == 'success'
+    if: needs.verify.result == 'success' && needs.verify.outputs.pages_enabled == 'true'
     needs: [verify]
     runs-on: ubuntu-latest
     timeout-minutes: 10
