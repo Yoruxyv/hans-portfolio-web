@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { labelChanges } from '../../.github/labels';
+import { applyLabels, labelChanges } from '../../.github/labels';
 
 it('takes ownership of its labels, recognizes renamed files, and preserves manual labels', () => {
   const changes = labelChanges(
@@ -52,4 +52,85 @@ it('keeps the imported ruleset check name aligned with the stable required job',
       ?.required_status_checks,
   ).toEqual([{ context: workflow.jobs['quality-gate'].name }]);
   expect(workflow.jobs['quality-gate'].if).toContain('always()');
+});
+
+const repository = { owner: 'owner', repo: 'portfolio' };
+
+function labelerFixture(changedFiles: number) {
+  const listFiles = Object.assign(
+    vi.fn(() =>
+      Promise.resolve({
+        data: [
+          ...Array.from({ length: 100 }, (_, index) => ({ filename: `misc/${index}` })),
+          { filename: '.github/labels.ts' },
+        ],
+      }),
+    ),
+    { endpoint: vi.fn() },
+  );
+  const existing = ['bug', 'manual', 'area:frontend'];
+  const listLabelsOnIssue = Object.assign(
+    vi.fn(() => Promise.resolve({ data: existing.map((name) => ({ name })) })),
+    { endpoint: vi.fn() },
+  );
+  const issues = {
+    listLabelsOnIssue,
+    createLabel: vi.fn(() => Promise.resolve()),
+    addLabels: vi.fn(() => Promise.resolve()),
+    removeLabel: vi.fn(() => Promise.resolve()),
+  };
+  const routes: unknown[] = [];
+  const github: Parameters<typeof applyLabels>[0]['github'] = {
+    rest: { pulls: { listFiles }, issues },
+    async paginate(operation, parameters) {
+      // Octokit inspects endpoint metadata before invoking the method to walk its pages.
+      expect(operation).toHaveProperty('endpoint');
+      routes.push(operation);
+      return (await operation(parameters)).data;
+    },
+  };
+  const context = {
+    repo: repository,
+    issue: { number: 42 },
+    payload: {
+      pull_request: { number: 42, changed_files: changedFiles, title: 'fix: label' },
+    },
+  };
+  return { github, context, listFiles, issues, routes };
+}
+
+it('passes both original Octokit endpoints and applies the complete paginated result', async () => {
+  const state = labelerFixture(101);
+  await applyLabels(state);
+
+  expect(state.routes).toEqual([state.listFiles, state.issues.listLabelsOnIssue]);
+  expect(state.listFiles).toHaveBeenCalledWith({
+    ...repository,
+    pull_number: 42,
+    per_page: 100,
+  });
+  expect(state.issues.listLabelsOnIssue).toHaveBeenCalledWith({
+    ...repository,
+    issue_number: 42,
+    per_page: 100,
+  });
+  expect(state.issues.addLabels).toHaveBeenCalledExactlyOnceWith({
+    ...repository,
+    issue_number: 42,
+    labels: ['area:ci'],
+  });
+  expect(state.issues.removeLabel).toHaveBeenCalledExactlyOnceWith({
+    ...repository,
+    issue_number: 42,
+    name: 'area:frontend',
+  });
+});
+
+it('leaves all existing labels alone when pagination returns an incomplete changed-file list', async () => {
+  const state = labelerFixture(102);
+  await expect(applyLabels(state)).rejects.toThrow('complete changed-file list');
+  expect(state.issues.listLabelsOnIssue).not.toHaveBeenCalled();
+  expect(state.issues.createLabel).not.toHaveBeenCalled();
+  expect(state.issues.addLabels).not.toHaveBeenCalled();
+  expect(state.issues.removeLabel).not.toHaveBeenCalled();
 });

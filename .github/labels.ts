@@ -27,12 +27,14 @@ type Repo = { owner: string; repo: string };
 type Issue = Repo & { issue_number: number };
 type Rest = {
   pulls: {
-    listFiles(
+    listFiles: (
       input: Repo & { pull_number: number; per_page: number },
-    ): Promise<{ data: File[] }>;
+    ) => Promise<{ data: File[] }>;
   };
   issues: {
-    listLabelsOnIssue(input: Issue): Promise<{ data: { name: string }[] }>;
+    listLabelsOnIssue: (
+      input: Issue & { per_page: number },
+    ) => Promise<{ data: { name: string }[] }>;
     createLabel(input: Repo & { name: string; color: string }): Promise<unknown>;
     addLabels(input: Issue & { labels: string[] }): Promise<unknown>;
     removeLabel(input: Issue & { name: string }): Promise<unknown>;
@@ -86,23 +88,20 @@ export async function applyLabels({
 }) {
   const request = { ...context.repo, issue_number: context.issue.number };
   const pull = context.payload.pull_request;
-  const files = await github.paginate(
-    (input: Parameters<Rest['pulls']['listFiles']>[0]) =>
-      github.rest.pulls.listFiles(input),
-    {
-      ...context.repo,
-      pull_number: pull.number,
-      per_page: 100,
-    },
-  );
+  // Keep the Octokit methods intact so paginate can read their endpoint metadata.
+  const files = await github.paginate(github.rest.pulls.listFiles, {
+    ...context.repo,
+    pull_number: pull.number,
+    per_page: 100,
+  });
   if (files.length !== pull.changed_files)
     throw new Error('GitHub did not return the complete changed-file list.');
   const current = new Set(
     (
-      await github.paginate(
-        (input: Issue) => github.rest.issues.listLabelsOnIssue(input),
-        request,
-      )
+      await github.paginate(github.rest.issues.listLabelsOnIssue, {
+        ...request,
+        per_page: 100,
+      })
     ).map((label) => label.name),
   );
   const changes = labelChanges(pull.title, files, current);
