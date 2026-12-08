@@ -22,6 +22,7 @@
     "boundaries:check": "depcruise src scripts --config dependency-cruiser.config.mjs && tsx scripts/check-boundaries.ts",
     "test": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
     "links:check": "tsx scripts/check-links.ts",
     "assets:check": "tsx scripts/check-assets.ts",
     "lighthouse:check": "tsx scripts/lighthouse.ts",
