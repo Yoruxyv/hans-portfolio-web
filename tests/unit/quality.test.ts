@@ -7,9 +7,38 @@ import { evaluateAudits } from '../../scripts/lighthouse-budget';
 import { brokenLinks } from '../../scripts/check-links';
 import { startServer } from '../../scripts/static-server';
 import ts from 'typescript';
+import { labelChanges } from '../../.github/labels';
+import manifest from '../../package.json';
+import lockfile from '../../package-lock.json';
 
 const localUrl = 'http://127.0.0.1:4173/';
 const time = Date.parse('2026-01-01T00:00:00Z');
+
+it('keeps the configured runtime, supported engine and Node typings on the same major', async () => {
+  const configured = await readFile(new URL('../../.nvmrc', import.meta.url), 'utf8');
+  const major = configured.trim();
+  const locked = lockfile.packages[''];
+  expect(process.versions.node.split('.')[0]).toBe(major);
+  expect(manifest.engines.node).toBe(`^${major}.0.0`);
+  expect(locked.engines.node).toBe(manifest.engines.node);
+  expect(manifest.devDependencies['@types/node'].split('.')[0]).toBe(`^${major}`);
+  expect(locked.devDependencies['@types/node']).toBe(
+    manifest.devDependencies['@types/node'],
+  );
+  expect(lockfile.packages['node_modules/@types/node'].version.split('.')[0]).toBe(
+    major,
+  );
+});
+
+it('labels a grouped Dependabot PR and retains existing ecosystem labels', () => {
+  const changes = labelChanges(
+    'chore(deps): Bump the "routine-dependencies" group with 2 updates across multiple ecosystems',
+    [{ filename: 'package-lock.json' }, { filename: '.github/workflows/quality.yml' }],
+    new Set(['dependencies', 'javascript', 'github_actions']),
+  );
+  expect(changes).toEqual({ add: ['maintenance', 'area:ci'], remove: [] });
+});
+
 function audits(scores: number[] = [95, 95, 95, 95, 95]) {
   return scores.map((score, index) => ({
     lighthouseVersion: '13.0.0',

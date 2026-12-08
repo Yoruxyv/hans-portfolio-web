@@ -4,7 +4,7 @@ A static Astro portfolio for Hans Valerie’s work and public open-source contri
 
 ## Development
 
-Use Node.js 24 and install the locked dependencies. Build output is written to `dist/`.
+Use Node.js 24.x and install the locked dependencies. If you use `nvm`, run `nvm install` and `nvm use` from the repository root. CI reads the same `.nvmrc`. Build output is written to `dist/`.
 
 ```sh
 npm ci
@@ -14,6 +14,12 @@ npm run preview
 ```
 
 Run `npx playwright install chromium firefox webkit` once, then run `npm run quality` for formatting, imports, boundaries, lint, type checks, coverage, the static build, link and asset integrity, Playwright with axe, and Lighthouse. Lighthouse uses an installed Chrome or an explicit `CHROME_PATH`. The browser suite can use a local Chromium executable via `PORTFOLIO_CHROME`. Use `npm run imports:preview` and `npm run imports:fix` to inspect and normalize imports.
+
+## Dependency maintenance
+
+Dependabot combines npm and GitHub Actions patch and minor version updates into one monthly PR with a Conventional Commit title. Automatic rebasing is disabled. Review major upgrades in separate maintainer-reviewed PRs. Update `.nvmrc`, `engines.node`, and `@types/node` together when adopting a new Node.js major.
+
+Dependabot security PRs run independently of the monthly schedule when repository alerts and automatic security updates are enabled. Keep grouped security updates disabled to retain individual security PRs. A security fix may require a major upgrade.
 
 ## Content and evidence
 
