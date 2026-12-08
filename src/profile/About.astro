@@ -1,5 +1,6 @@
 ---
-import contact from '@/content/contact.json';
+import { avatar, contactEmail, emailLink, socialLinks } from './content';
+import { githubAccount, githubProfileUrl, profileName } from './identity';
 import { media } from '@/shared/media';
 ---
 
@@ -9,18 +10,18 @@ import { media } from '@/shared/media';
       <div class="profile-photo-wrap">
         <img
           class="profile-photo"
-          src={media('hans-github-avatar.png')}
-          width="460"
-          height="460"
-          alt="Yoruxyv’s GitHub profile avatar"
+          src={media(avatar.file)}
+          width={avatar.width}
+          height={avatar.height}
+          alt={`${githubAccount.login}’s GitHub profile avatar`}
           loading="lazy"
         />
       </div>
-      <h3 class="profile-name">Hans Valerie</h3>
-      <p class="profile-handle">@Yoruxyv</p>
+      <h3 class="profile-name">{profileName}</h3>
+      <p class="profile-handle">@{githubAccount.login}</p>
       <p class="profile-location">Indonesia · Informatics student</p>
       <nav class="socials profile-socials" aria-label="Connect with Hans">
-        <a href="https://github.com/Yoruxyv" target="_blank" rel="noopener noreferrer">
+        <a href={githubProfileUrl} target="_blank" rel="noopener noreferrer">
           <svg
             viewBox="0 0 24 24"
             fill="currentColor"
@@ -31,11 +32,7 @@ import { media } from '@/shared/media';
           </svg>
           <span>GitHub</span>
         </a>
-        <a
-          href="https://www.linkedin.com/in/hans-valerie"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer">
           <svg
             viewBox="0 0 24 24"
             fill="currentColor"
@@ -46,7 +43,7 @@ import { media } from '@/shared/media';
           </svg>
           <span>LinkedIn</span>
         </a>
-        <a href={contact.href} aria-label="Email Hans via your email application">
+        <a href={emailLink} aria-label="Email Hans via your email application">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -61,11 +58,7 @@ import { media } from '@/shared/media';
           </svg>
           <span>Email</span>
         </a>
-        <a
-          href="https://www.instagram.com/Yoruxyv/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
+        <a href={socialLinks.instagram} target="_blank" rel="noopener noreferrer">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -158,7 +151,7 @@ import { media } from '@/shared/media';
           <div class="contact-actions">
             <button
               class="copy-email"
-              data-copy-email={contact.email}
+              data-copy-email={contactEmail}
               data-copy-state="idle"
               type="button"
             >

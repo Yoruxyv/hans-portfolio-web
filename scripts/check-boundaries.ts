@@ -15,8 +15,11 @@ const browser = /^src\/(?:browser|sky)\//;
 const clientOwned = /^src\/(?:browser|sky|shared)\//;
 const acquisition = /^scripts\/github\//;
 const acquisitionForbidden =
-  /^src\/(?:browser|sky|components|pages|content|evidence)\/|^src\/contributions\/load\./;
-const portable = 'src/contributions/model.ts';
+  /^src\/(?:browser|sky|components|pages|content|evidence|projects)\/|^src\/profile\/(?!identity\.ts$)|^src\/contributions\/load\./;
+const portable = new Map<string, Set<string>>([
+  ['src/contributions/model.ts', new Set(['zod', 'src/profile/identity.ts'])],
+  ['src/profile/identity.ts', new Set()],
+]);
 
 type Edge = {
   to: string;
@@ -131,11 +134,17 @@ function enforceOwnership(graph: Graph, errors: Set<string>) {
       : undefined,
   );
 
-  const forbidden = (graph.get(portable) ?? []).filter(
-    (edge) => !edge.typeOnly && edge.to !== 'zod',
-  );
-  for (const edge of forbidden)
-    errors.add('Non-portable contract dependency: ' + portable + ' → ' + edge.to);
+  checkPortable(graph, errors);
+}
+
+function checkPortable(graph: Graph, errors: Set<string>) {
+  for (const [contract, allowed] of portable) {
+    const forbidden = (graph.get(contract) ?? []).filter(
+      (edge) => !edge.typeOnly && !allowed.has(edge.to),
+    );
+    for (const edge of forbidden)
+      errors.add('Non-portable contract dependency: ' + contract + ' → ' + edge.to);
+  }
 }
 
 async function readEdges(

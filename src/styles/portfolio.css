@@ -4,8 +4,8 @@
 @import './site-frame.css';
 @import '../sky/artwork.css';
 @import './hero.css';
-@import './projects.css';
+@import '../projects/projects.css';
 @import '../contributions/archive.css';
 @import '../evidence/studio.css';
-@import './about.css';
+@import '../profile/about.css';
 @import './closing.css';

@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
+import { siteBase } from './site-base';
 
 const mime: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -19,7 +20,7 @@ const mime: Record<string, string> = {
 
 export async function startServer(folder = 'dist', port = 0, base = '/') {
   const dir = resolve(folder);
-  const prefix = base === '/' ? '/' : base.replace(/\/$/, '') + '/';
+  const prefix = siteBase(base);
   const server = createServer((request, response) => {
     async function send() {
       try {

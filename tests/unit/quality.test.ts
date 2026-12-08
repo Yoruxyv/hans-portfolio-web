@@ -1,3 +1,4 @@
+import { siteBase } from '../../scripts/site-base';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -198,4 +199,11 @@ it('serves static files and directory indexes under the hosting base', async () 
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+it('uses a single trailing slash for root and project hosting paths', () => {
+  expect(siteBase()).toBe('/');
+  expect(siteBase('/')).toBe('/');
+  expect(siteBase('/portfolio')).toBe('/portfolio/');
+  expect(siteBase('/portfolio/')).toBe('/portfolio/');
 });
