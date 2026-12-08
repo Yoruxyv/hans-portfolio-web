@@ -131,6 +131,18 @@ it('classifies overlapping documentation and localization, executable changes, a
   expect(classify('single', ['web/locales/id.ts'])).toEqual(['localization']);
 });
 
+it('uses reviewed pull identities when file extensions and paths misstate the work', () => {
+  expect(
+    classify('PR_kwDOKsiuYs8AAAABEBwTyg', ['Language.xml', 'Languages.cs']),
+  ).toEqual(['localization']);
+  expect(
+    classify('PR_kwDOBTBSOM8AAAABD9Xzmw', ['README-id.md', 'Language.xml']),
+  ).toEqual(['documentation', 'localization']);
+  expect(classify('PR_kwDOR50T8s8AAAABI-0jdg', ['README.md', 'jobstreet.ts'])).toEqual([
+    'code',
+  ]);
+});
+
 it('computes sample standard deviation and refuses invalid observations', () => {
   expect(summarizeMeasurements([1, 2, 3])).toEqual({ mean: 2, deviation: 1 });
   for (const input of [[], [1], [0, 3], [2, Infinity]])

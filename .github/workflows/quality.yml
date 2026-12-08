@@ -15,20 +15,73 @@ jobs:
       contents: read
       security-events: write
       actions: read
+  live-sync:
+    name: Hosted live synchronization
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      PORTFOLIO_BASE: /hans-portfolio-web/
+      PORTFOLIO_REQUIRE_LIVE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Refresh using the production Actions credential
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PORTFOLIO_SYNC_REPORT: .quality/live-sync.json
+        shell: bash
+        run: |
+          mkdir -p .quality
+          test -n "$GH_TOKEN"
+          npm run sync
+      - name: Validate the production build
+        shell: bash
+        run: |
+          npm run build
+          npm run links:check
+          npm run assets:check
+          npx --no-install tsx scripts/check-live-build.ts | tee .quality/live-build.json
+      - name: Preserve live-sync evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hosted-live-verification
+          include-hidden-files: true
+          path: |
+            .quality/live-sync.json
+            .quality/live-build.json
+            src/contributions/live.json
+          if-no-files-found: warn
+          retention-days: 14
   quality-gate:
     name: Quality gate
     if: ${{ always() }}
-    needs: [verification]
+    needs: [verification, live-sync]
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
       VERIFICATION: ${{ needs.verification.result }}
+      LIVE_SYNC: ${{ needs.live-sync.result }}
       PR_TITLE: ${{ github.event.pull_request.title }}
     steps:
       - name: Require verification and a Conventional Commit title
         shell: bash
         run: |
           test "$VERIFICATION" = success
+          [[ "$LIVE_SYNC" == success || "$LIVE_SYNC" == skipped ]]
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             pattern='^(feat|fix|refactor|chore|docs|test|ci|build|perf|style|revert)(\([a-z0-9][a-z0-9/-]*\))?!?: [^[:space:]].*$'
             if ! [[ "$PR_TITLE" =~ $pattern ]]; then

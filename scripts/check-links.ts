@@ -3,7 +3,9 @@ import { resolve } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-function nodes(node: DefaultTreeAdapterTypes.Node): DefaultTreeAdapterTypes.Element[] {
+export function nodes(
+  node: DefaultTreeAdapterTypes.Node,
+): DefaultTreeAdapterTypes.Element[] {
   if (!('childNodes' in node)) return [];
   const elements = [];
   for (const child of node.childNodes) {
