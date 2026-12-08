@@ -16,6 +16,7 @@ import Projects from '@/projects/Projects.astro';
 import { projects } from '@/projects/catalog';
 import { loadSnapshot } from '@/contributions/load';
 import { formatDate, minimumStars, summarize } from '@/contributions/model';
+import { painting, paintingSrcset } from '@/shared/artwork';
 import { profileName } from '@/profile/identity';
 const snapshot = await loadSnapshot(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const { total, repositoryCount } = summarize(snapshot.repositories);
@@ -27,6 +28,14 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080e25" />
+    <link
+      rel="preload"
+      as="image"
+      type={`image/${painting.delivery.format}`}
+      imagesrcset={paintingSrcset}
+      imagesizes={painting.delivery.sizes}
+      fetchpriority="high"
+    />
     <link
       rel="preload"
       href={manropeUrl}

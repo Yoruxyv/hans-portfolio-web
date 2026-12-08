@@ -245,6 +245,14 @@ for (const mode of ['webgl', 'canvas2d'] as const) {
     await expect(poster).toHaveAttribute('data-rendered-src', initial);
     expect(initial).toMatch(/starry-night-\d+\.avif$/);
     expect(requests).toEqual([new URL(initial).pathname]);
+    const initiators = await page.evaluate(
+      (url) =>
+        performance
+          .getEntriesByName(url, 'resource')
+          .map((entry) => (entry as PerformanceResourceTiming).initiatorType),
+      initial,
+    );
+    expect(initiators).toEqual(['link']);
 
     await page.setViewportSize({ width: 1440, height: 960 });
     await expect

@@ -13,6 +13,39 @@ type Uniforms = Record<
   WebGLUniformLocation | null
 >;
 
+function afterPosterPaint(
+  image: HTMLImageElement,
+  signal: AbortSignal,
+  launch: () => void,
+) {
+  let initialFrame = 0;
+  let initialTask = 0;
+  let initialIdle = 0;
+  const afterDecode = () => {
+    if (signal.aborted) return;
+    // Let the decoded poster paint before optional GPU work competes with it.
+    initialFrame = requestAnimationFrame(() => {
+      if (typeof window.requestIdleCallback === 'function') {
+        initialIdle = window.requestIdleCallback(launch, { timeout: 250 });
+      } else initialTask = window.setTimeout(launch, 0);
+    });
+  };
+  const scheduleBoot = () => {
+    void image.decode().then(afterDecode, afterDecode);
+  };
+  if (image.complete && image.naturalWidth > 0) scheduleBoot();
+  else image.addEventListener('load', scheduleBoot, { once: true, signal });
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(initialFrame);
+      clearTimeout(initialTask);
+      if (initialIdle) window.cancelIdleCallback(initialIdle);
+    },
+    { once: true },
+  );
+}
+
 /**
  * Owns the painted hero surface until the page controller disposes it.
  * Keep the poster visible until the active renderer presents a frame.
@@ -715,38 +748,12 @@ function createPainting(
       { once: true },
     );
     size.observe(surface);
-    let initialFrame = 0;
-    let initialTask = 0;
-    let initialIdle = 0;
-    const launch = () => {
+    afterPosterPaint(image, signal, () => {
       boot().catch(() => {
         if (!signal.aborted) boot2d();
       });
-    };
-    const afterDecode = () => {
-      if (signal.aborted) return;
-      // Let the decoded poster paint before optional GPU work competes with it.
-      initialFrame = requestAnimationFrame(() => {
-        if (typeof window.requestIdleCallback === 'function') {
-          initialIdle = window.requestIdleCallback(launch, { timeout: 250 });
-        } else initialTask = window.setTimeout(launch, 0);
-      });
-    };
-    const scheduleBoot = () => {
-      void image.decode().then(afterDecode, afterDecode);
-    };
-    if (image.complete && image.naturalWidth > 0) scheduleBoot();
-    else image.addEventListener('load', scheduleBoot, { once: true, signal });
+    });
     image.addEventListener('load', refreshPainting, { signal });
-    signal.addEventListener(
-      'abort',
-      () => {
-        cancelAnimationFrame(initialFrame);
-        clearTimeout(initialTask);
-        if (initialIdle) window.cancelIdleCallback(initialIdle);
-      },
-      { once: true },
-    );
   }
 
   try {
