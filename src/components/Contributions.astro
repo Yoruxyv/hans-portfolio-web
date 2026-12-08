@@ -1,0 +1,202 @@
+---
+import stories from '@/content/stories.json';
+import {
+  author,
+  categories,
+  categoryNames,
+  excludedOwners,
+  formatDate,
+  minimumStars,
+  repositoryUrl,
+  summarize,
+  type Snapshot,
+} from '@/contributions/model';
+import Spark from './Spark.astro';
+interface Props {
+  snapshot: Snapshot;
+}
+const { snapshot } = Astro.props;
+const { repositories } = snapshot;
+const { total, repositoryCount, counts } = summarize(repositories);
+const search = new URL('https://github.com/search');
+search.searchParams.set(
+  'q',
+  `author:${author} is:pr is:merged ${excludedOwners.map((owner) => `-user:${owner}`).join(' ')}`,
+);
+search.searchParams.set('type', 'pullrequests');
+const filters = [
+  ['all', 'All work'] as const,
+  ...categories.map((key) => [key, categoryNames[key]] as const),
+];
+const archiveDate = formatDate(snapshot.observedAt);
+---
+
+<section
+  class="contribution-section shell"
+  id="contributions"
+  aria-labelledby="contributions-title"
+>
+  <div class="contribution-intro reveal">
+    <div>
+      <p class="eyebrow">Working in the open</p>
+      <h2 id="contributions-title">
+        Small changes.
+        <br />
+        <em>Shared progress.</em>
+      </h2>
+      <p class="contribution-description">
+        Code fixes, clearer documentation, and Indonesian localization. Here’s the work
+        accepted into other people’s repositories.
+      </p>
+    </div>
+    <div class="contribution-total">
+      <strong>{total}</strong>
+      <span>
+        merged pull requests
+        <br />
+        across <b>{repositoryCount} external repositories</b>
+      </span>
+    </div>
+  </div>
+  <div class="story-shelf" data-no-sky>
+    <div class="story-shelf-heading">
+      <h3>A few changes, up close.</h3>
+      <p>Code, documentation, and localization.</p>
+    </div>
+    <div class="story-grid">
+      {stories.map((story) => (
+        <button class="story-card" type="button" data-open-story={story.id}>
+          <span class="story-kind">{story.kind}</span>
+          <strong>{story.title}</strong>
+          <span class="story-teaser">{story.teaser}</span>
+          <span class="story-bottom">
+            <span>
+              {story.repository.split('/')[1]} · #{story.number}
+            </span>
+            <Spark />
+          </span>
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="scope-line">
+    <span>
+      <strong>Full qualifying archive</strong> · External repositories with{' '}
+      <strong>more than {minimumStars - 1} stars</strong>
+    </span>
+    <span>Repository stars, highest first · {archiveDate} snapshot</span>
+  </div>
+  <div class="archive-controls">
+    <div
+      class="category-filters"
+      role="group"
+      aria-label="Filter contributions by category"
+    >
+      {filters.map(([key, label]) => (
+        <button type="button" data-category={key} aria-pressed={key === 'all'}>
+          {label}
+          <span class="filter-count">{counts[key]}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="archive-status">
+    <p id="results-status" role="status">
+      Showing all {total} merged PRs in {repositoryCount} repositories
+    </p>
+    <button class="reset-filter" id="reset-filter" type="button" hidden>
+      Clear filters
+    </button>
+  </div>
+  <div class="ledger" id="contribution-ledger">
+    {repositories.map((repo, index) => (
+      <section
+        class="repo-group"
+        data-repository={`${repo.owner}/${repo.name}`}
+        data-stars={repo.stars}
+        aria-labelledby={`repo-${index}`}
+      >
+        <div class="repo-heading">
+          <h3 class="repo-name" id={`repo-${index}`}>
+            <a href={repositoryUrl(repo)} target="_blank" rel="noopener noreferrer">
+              <span class="repo-owner">{repo.owner} / </span>
+              {repo.name}
+            </a>
+          </h3>
+          <span
+            class="repo-stars"
+            aria-label={`${repo.stars.toLocaleString('en-US')} repository stars`}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />
+            </svg>
+            {repo.stars.toLocaleString('en-US')}
+          </span>
+        </div>
+        <ul class="pr-list">
+          {repo.pulls.map((pull) => (
+            <li class="pr-row" data-categories={pull.categories.join(' ')}>
+              <svg
+                class="merge-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.55"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="6" cy="5" r="2.3" />
+                <circle cx="6" cy="19" r="2.3" />
+                <circle cx="18" cy="12" r="2.3" />
+                <path d="M6 7.3v9.4M8.3 5c6 0 3.6 7 7.4 7" />
+              </svg>
+              <div>
+                <a
+                  class="pr-title"
+                  href={`${repositoryUrl(repo)}/pull/${pull.number}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {pull.title}
+                </a>
+                <div class="pr-meta">
+                  <span class="pr-id">#{pull.number}</span>
+                  {pull.categories.map((key) => (
+                    <span class:list={['tag', `tag-${key}`]}>{categoryNames[key]}</span>
+                  ))}
+                </div>
+              </div>
+              <div class="merge-info">
+                <span>Merged</span>
+                <time datetime={pull.mergedAt}>{formatDate(pull.mergedAt)}</time>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <div class="empty-results" id="empty-results" hidden>
+      <h3>No matching contributions</h3>
+      <p>Try a repository name, a different term, or clear the filters.</p>
+    </div>
+  </div>
+  <p class="archive-note">
+    This view includes public merged PRs authored by {author} in external repositories
+    with &gt;{minimumStars - 1} stars. Yoruxyv-owned repositories and the PanganKita
+    team repository are excluded. Stars belong to each destination repository. Category
+    labels can overlap. The dated snapshot is embedded in this file.
+  </p>
+  <div class="archive-bottom">
+    <span id="archive-end">All {total} qualifying PRs are shown above.</span>
+    <a href={search} target="_blank" rel="noopener noreferrer">
+      Browse on GitHub
+    </a>
+  </div>
+</section>

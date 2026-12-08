@@ -1,0 +1,288 @@
+---
+import projects from '@/content/projects.json';
+import stories from '@/content/stories.json';
+import record from '@/evidence/tachyron/record.json';
+import { formatDate } from '@/contributions/model';
+import Benchmark from './Benchmark.astro';
+import Spark from './Spark.astro';
+---
+
+<dialog class="studio-dialog" id="work-dialog" aria-labelledby="work-title" data-no-sky>
+  <div class="studio-top">
+    <div>
+      <p class="studio-kicker">
+        <Spark />
+        <span id="work-kicker"></span>
+      </p>
+      <h2 id="work-title">Explore the work</h2>
+    </div>
+    <button
+      class="studio-close"
+      id="work-close"
+      type="button"
+      aria-label="Close project details"
+    >
+      <span>Close</span>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </div>
+  <div id="work-content"></div>
+</dialog>
+{projects.map((project) => {
+  const benchmark = project.id === 'tachyron';
+  const choices = benchmark
+    ? [
+        ['overview', 'Overview'],
+        ['lab', 'Run explorer'],
+        ['sources', 'Sources'],
+      ]
+    : [
+        ['overview', 'Overview'],
+        ['sources', 'Sources'],
+      ];
+  return (
+    <template
+      id={`evidence-${project.id}`}
+      data-title={project.name}
+      data-kicker="Inside the project"
+    >
+      <div
+        class="studio-tabs"
+        id="work-tabs"
+        role="tablist"
+        aria-label={`${project.name} information`}
+      >
+        {choices.map(([id, label]) => (
+          <button
+            class="studio-tab"
+            id={`studio-tab-${id}`}
+            role="tab"
+            type="button"
+            data-studio-tab={id}
+            aria-controls={`studio-panel-${id}`}
+            aria-selected={id === 'overview'}
+            tabindex={id === 'overview' ? 0 : -1}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div class="studio-body" id="work-body">
+        <div
+          id="studio-panel-overview"
+          role="tabpanel"
+          aria-labelledby="studio-tab-overview"
+          data-studio-panel="overview"
+        >
+          <h3 class="studio-lead">{project.headline}</h3>
+          <p class="studio-summary">{project.description}</p>
+          <div class="studio-facts">
+            {[project.role, ...project.tech].map((item) => (
+              <span>{item}</span>
+            ))}
+          </div>
+          <div class="studio-notes">
+            {project.notes.map((note) => (
+              <section class="studio-note">
+                <h3>{note.heading}</h3>
+                <p>{note.text}</p>
+              </section>
+            ))}
+          </div>
+          {benchmark && (
+            <div class="studio-callout">
+              <div>
+                <h3>Would you choose four workers or eight?</h3>
+                <p>
+                  Explore the measured tradeoff across five machines, then inspect the
+                  observations behind it.
+                </p>
+              </div>
+              <button class="studio-trigger" type="button" data-select-tab="lab">
+                <Spark />
+                View benchmark results
+              </button>
+            </div>
+          )}
+          <div class="story-proof">
+            <a
+              class="text-link"
+              href={project.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View repository
+            </a>
+            {benchmark && (
+              <a
+                class="text-link"
+                href={record.sourceUrls.report}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Read benchmark report
+              </a>
+            )}
+          </div>
+        </div>
+        {benchmark && (
+          <div
+            id="studio-panel-lab"
+            role="tabpanel"
+            aria-labelledby="studio-tab-lab"
+            data-studio-panel="lab"
+            hidden
+          >
+            <Benchmark />
+          </div>
+        )}
+        <div
+          id="studio-panel-sources"
+          role="tabpanel"
+          aria-labelledby="studio-tab-sources"
+          data-studio-panel="sources"
+          hidden
+        >
+          <h3 class="studio-lead">
+            Follow the <em>evidence.</em>
+          </h3>
+          <p class="studio-summary">
+            {benchmark
+              ? 'The explorer uses the committed cross-device benchmark records. The links below identify the experiment and the exact version of its evidence.'
+              : 'Source material for the project overview and its current scope.'}
+          </p>
+          <div class="studio-source-list">
+            {project.sources.map((source) => (
+              <a
+                class="studio-source"
+                href={source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <strong>{source.label}</strong>
+                <span>{source.detail}</span>
+              </a>
+            ))}
+          </div>
+          {benchmark ? (
+            <>
+              <p class="studio-source-note">
+                Recorded {formatDate(record.reportDate, 'long')}. Experiment code{' '}
+                <code>{record.executionCommit.slice(0, 10)}</code>; evidence snapshot{' '}
+                <code>{record.evidenceCommit.slice(0, 10)}</code>.
+              </p>
+              <p class="studio-source-note">
+                Decoded-output agreement checks consistency across these runs. It does
+                not independently prove the shared image algorithm is correct. The
+                portfolio reads the recorded evidence; it does not rerun the benchmark.
+              </p>
+            </>
+          ) : (
+            <p class="studio-source-note">{project.scope}</p>
+          )}
+        </div>
+      </div>
+    </template>
+  );
+})}
+{stories.map((story) => (
+  <template
+    id={`evidence-${story.id}`}
+    data-title={story.title}
+    data-kicker="A contribution, up close"
+  >
+    <div class="studio-body" id="work-body">
+      <div class="story-preamble">
+        <span class="merge-pill">Merged</span>
+        <span>{story.kind}</span>
+        <span>{story.date}</span>
+      </div>
+      <p class="story-repo">
+        {story.repository} · #{story.number}
+      </p>
+      <h3 class="studio-lead">{story.headline}</h3>
+      <p class="studio-summary">{story.problem}</p>
+      <div class="story-toggle" role="group" aria-label="Compare the contribution">
+        <button type="button" data-story-version="before" aria-pressed="false">
+          {story.beforeLabel ?? 'Before'}
+        </button>
+        <button type="button" data-story-version="after" aria-pressed="true">
+          {story.afterLabel ?? 'After'}
+        </button>
+      </div>
+      <div aria-live="polite">
+        {[
+          {
+            key: 'before',
+            label: story.beforeLabel ?? 'Before',
+            text: story.before,
+            source: story.beforeSource,
+          },
+          {
+            key: 'after',
+            label: story.afterLabel ?? 'After',
+            text: story.after,
+            source: story.afterSource,
+          },
+        ].map((version) => (
+          <div data-version-panel={version.key} hidden={version.key === 'before'}>
+            <div class="story-excerpt" data-version={version.key}>
+              <span class="story-excerpt-label">{version.label}</span>
+              {story.code ? <pre>{version.text}</pre> : <p>{version.text}</p>}
+            </div>
+            <p class="story-excerpt-note">
+              {story.excerptNote}{' '}
+              <a
+                class="text-link"
+                href={version.source}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View this source
+              </a>
+            </p>
+          </div>
+        ))}
+      </div>
+      <section class="story-answer">
+        <h3>What I changed</h3>
+        <p>{story.change}</p>
+      </section>
+      <section class="story-answer">
+        <h3>What the evidence shows</h3>
+        <p>{story.validation}</p>
+      </section>
+      <div class="story-proof">
+        <a class="text-link" href={story.url} target="_blank" rel="noopener noreferrer">
+          View merged PR
+        </a>
+        <a
+          class="text-link"
+          href={story.diffUrl ?? `${story.url}/files`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Inspect the change
+        </a>
+        {story.testSource && (
+          <a
+            class="text-link"
+            href={story.testSource}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Read regression tests
+          </a>
+        )}
+      </div>
+    </div>
+  </template>
+))}

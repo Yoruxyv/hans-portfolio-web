@@ -1,0 +1,122 @@
+---
+import projects from '@/content/projects.json';
+import { media } from '@/shared/media';
+import Spark from './Spark.astro';
+---
+
+<section class="section shell" id="projects" aria-labelledby="projects-title">
+  <div class="section-heading reveal">
+    <div>
+      <p class="eyebrow">Ideas made tangible</p>
+      <h2 id="projects-title">
+        A few things <em>I’ve built.</em>
+      </h2>
+    </div>
+    <p>
+      {projects.length === 4 ? 'Four' : projects.length} highlighted projects, from
+      Python systems and developer tools to desktop and mobile applications.
+    </p>
+  </div>
+  <div class="project-grid">
+    {projects.map((project) => (
+      <article
+        class:list={[
+          'project',
+          {
+            'project-featured': project.id === 'tachyron',
+            'project-mobile': project.id === 'pangankita',
+          },
+        ]}
+        id={`project-${project.id}`}
+        aria-labelledby={`title-${project.id}`}
+      >
+        <div class="project-media">
+          <button
+            type="button"
+            class="project-visual"
+            data-inspect={project.id}
+            data-project-name={project.name}
+            aria-label={`Inspect screenshot: ${project.name}`}
+          >
+            <img
+              src={media(project.image.path.replace('media/', ''))}
+              width={project.image.width}
+              height={project.image.height}
+              alt={project.caption}
+              loading="lazy"
+              decoding="async"
+              fetchpriority="low"
+            />
+            <span class="image-inspect">Inspect screenshot</span>
+          </button>
+          <p class="image-caption">{project.caption}</p>
+          {project.id === 'tachyron' && (
+            <button
+              class="experiment-invitation"
+              type="button"
+              data-open-project={project.id}
+              data-open-tab="lab"
+            >
+              <Spark />
+              <div>
+                <strong>View benchmark results</strong>
+                <span>Recorded results from five computers.</span>
+              </div>
+            </button>
+          )}
+        </div>
+        <div class="project-copy">
+          <div class="project-topline">
+            <span class="project-kind">{project.kind}</span>
+            <span class="project-role">{project.role}</span>
+          </div>
+          <h3 id={`title-${project.id}`}>{project.name}</h3>
+          <p class="project-description">{project.description}</p>
+          <div class="project-tech">
+            {project.tech.map((technology) => (
+              <span>{technology}</span>
+            ))}
+          </div>
+          <dl class="project-facts">
+            <div>
+              <dt>Engineering focus</dt>
+              <dd>{project.facts[0]}</dd>
+            </div>
+            <div>
+              <dt>Validation &amp; scope</dt>
+              <dd>{project.facts[1]}</dd>
+            </div>
+          </dl>
+          <div class="project-actions">
+            <button
+              class="studio-trigger"
+              type="button"
+              data-open-project={project.id}
+              aria-label={`View project: ${project.name}`}
+            >
+              <Spark />
+              View project
+            </button>
+            <a
+              class="text-link"
+              href={project.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View repository
+            </a>
+            <span class="project-stage">{project.stage}</span>
+          </div>
+          <details class="project-details">
+            <summary>More project notes</summary>
+            <ul>
+              {project.details.map((note) => (
+                <li>{note}</li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

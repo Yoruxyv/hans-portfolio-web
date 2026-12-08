@@ -1,0 +1,74 @@
+import js from '@eslint/js';
+import astro from 'eslint-plugin-astro';
+import sonar from 'eslint-plugin-sonarjs';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import { defineConfig, globalIgnores } from 'eslint/config';
+
+const typedRules = {
+  '@typescript-eslint/no-floating-promises': [
+    'error',
+    { ignoreVoid: false, ignoreIIFE: false },
+  ],
+  '@typescript-eslint/consistent-type-imports': 'error',
+  '@typescript-eslint/no-unsafe-type-assertion': 'error',
+  '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+};
+
+export default defineConfig(
+  globalIgnores([
+    '.astro/**',
+    'dist/**',
+    'coverage/**',
+    'playwright-report/**',
+    'test-results/**',
+    '.quality/**',
+  ]),
+  js.configs.recommended,
+  astro.configs['flat/recommended'],
+  {
+    files: ['**/*.{ts,mjs}'],
+    extends: [tseslint.configs.strictTypeChecked],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: typedRules,
+  },
+  {
+    files: ['**/*.astro'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    languageOptions: {
+      parserOptions: {
+        parser: tseslint.parser,
+        extraFileExtensions: ['.astro'],
+        project: './tsconfig.json',
+      },
+    },
+    rules: typedRules,
+  },
+  {
+    files: ['**/*.{js,mjs,ts,astro}'],
+    plugins: { sonarjs: sonar },
+    rules: {
+      'sonarjs/cognitive-complexity': ['error', 15],
+      'sonarjs/no-identical-expressions': 'error',
+      'sonarjs/no-identical-functions': 'error',
+      'sonarjs/no-inverted-boolean-check': 'error',
+      'sonarjs/no-redundant-jump': 'error',
+      'sonarjs/no-useless-catch': 'error',
+    },
+  },
+  {
+    files: ['src/browser/**/*.{ts,js}', 'src/sky/**/*.{ts,js}'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: [
+      '**/*.mjs',
+      '*.ts',
+      'scripts/**/*.ts',
+      'tests/**/*.ts',
+      '**/*.astro',
+      'src/contributions/load.ts',
+    ],
+    languageOptions: { globals: globals.node },
+  },
+);

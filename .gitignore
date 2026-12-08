@@ -1,0 +1,10 @@
+node_modules/
+.astro/
+dist/
+coverage/
+playwright-report/
+test-results/
+.quality/
+src/contributions/live.json
+src/contributions/live.json.*.tmp
+.lycheecache

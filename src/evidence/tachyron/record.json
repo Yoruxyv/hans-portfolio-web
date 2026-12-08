@@ -1,0 +1,489 @@
+{
+  "repository": "Yoruxyv/tachyron",
+  "displayLabel": "Recorded benchmark · 96 images · 5 measured batches per configuration",
+  "reportDate": "2026-12-02",
+  "evidenceCommit": "4179664eda4681d7ee42cc8ba163b73aafaac71c",
+  "executionCommit": "ce877d68e0e07f73184234c423f6d30191075750",
+  "sourceUrls": {
+    "report": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/README.md",
+    "summaries": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/configuration-summary.csv",
+    "observations": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/batch-observations.csv",
+    "hardware": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/hardware.csv",
+    "protocol": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/protocol.json"
+  },
+  "method": {
+    "measuredBatchesPerConfiguration": 5,
+    "warmupsPerConfiguration": 1,
+    "sessionsPerDevice": 1,
+    "devices": 5,
+    "totalBatchesIncludingWarmups": 150,
+    "timingUnit": "seconds",
+    "memoryUnit": "MiB",
+    "throughputUnit": "images/second",
+    "workersZeroMeans": "Direct sequential execution in the calling process, not a zero-sized pool",
+    "workload": "96 synthetic RGB JPEG and RGBA PNG inputs; 128 × 128 grayscale PNG output",
+    "timingIncludes": [
+      "input validation",
+      "reads",
+      "decoding",
+      "transformation",
+      "output writes",
+      "per-batch reporting",
+      "pool startup/shutdown for pool configurations"
+    ],
+    "timingExcludes": [
+      "initial dataset discovery",
+      "benchmark export",
+      "decoded-output parity verification",
+      "output-retention cleanup"
+    ]
+  },
+  "parity": {
+    "recordedDecodedPixelsSha256": "1252f467490f5f96b1863e0d197b3af5b73d2626abdbc384ebd02eb418736849",
+    "verifiedOutputsPerBatch": 96,
+    "all150BatchesShareRecordedHash": true,
+    "independentlyRedecodedByThisPortfolioTask": false,
+    "meaning": "Agreement of the recorded decoded outputs across these tested executions; does not prove independent correctness of the shared image algorithm or byte-identical PNG compression/metadata."
+  },
+  "devices": [
+    {
+      "id": "Device A",
+      "cpuModel": null,
+      "cpuIdentifier": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+      "physicalCores": 8,
+      "logicalCpus": 16,
+      "ramMiB": 16202.66796875,
+      "os": "Windows 11",
+      "configurations": [
+        {
+          "workers": 0,
+          "label": "Sequential",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 74.484375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            3.039892400003737,
+            2.988976900000125,
+            3.2195948000007775,
+            3.039608600025531,
+            3.713684899994405
+          ]
+        },
+        {
+          "workers": 1,
+          "label": "1 worker",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 101.09375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            3.1919233999797143,
+            3.1463436000049114,
+            3.060104100004537,
+            3.0752362000057474,
+            3.1066553999844473
+          ]
+        },
+        {
+          "workers": 2,
+          "label": "2 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 152.98828125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            2.0259415000036824,
+            1.8177158999897074,
+            1.8997285999939777,
+            1.8231516999949235,
+            2.0668651000014506
+          ]
+        },
+        {
+          "workers": 4,
+          "label": "4 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 214.21875,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.335290699993493,
+            1.3853626000054646,
+            1.294689299975289,
+            1.2449713999812957,
+            1.2485364000021946
+          ]
+        },
+        {
+          "workers": 8,
+          "label": "8 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 375.70703125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.139931700017769,
+            1.0672886999964248,
+            1.0906303999945521,
+            1.1589035000069998,
+            1.1466044999833684
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Device B",
+      "cpuModel": "13th Gen Intel(R) Core(TM) i5-13420H",
+      "cpuIdentifier": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+      "physicalCores": 8,
+      "logicalCpus": 12,
+      "ramMiB": 7895.8671875,
+      "os": "Windows 11",
+      "configurations": [
+        {
+          "workers": 0,
+          "label": "Sequential",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 71.60546875,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.6602873999981966,
+            1.6482832000001508,
+            1.761033300001145,
+            1.6762681000000157,
+            2.486958899997262
+          ]
+        },
+        {
+          "workers": 1,
+          "label": "1 worker",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 98.90234375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.7486898000024667,
+            1.8358828999989782,
+            1.859531699999934,
+            1.8031738999998197,
+            1.8617027000000235
+          ]
+        },
+        {
+          "workers": 2,
+          "label": "2 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 148.109375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.1910218999983044,
+            1.3365023999976984,
+            1.156785499999387,
+            1.172315299998445,
+            1.2241929000010714
+          ]
+        },
+        {
+          "workers": 4,
+          "label": "4 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 212.48828125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            0.887992399999348,
+            0.8131605999988096,
+            0.7824235999978555,
+            0.8225748999975622,
+            0.8489815000029921
+          ]
+        },
+        {
+          "workers": 8,
+          "label": "8 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 336.33984375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            0.7817776999982016,
+            0.7848945999976422,
+            0.794789600000513,
+            0.7778799999978219,
+            0.8564143000003241
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Device C",
+      "cpuModel": "12th Gen Intel(R) Core(TM) i7-12700H",
+      "cpuIdentifier": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "physicalCores": 14,
+      "logicalCpus": 20,
+      "ramMiB": 16004.54296875,
+      "os": "Windows 11",
+      "configurations": [
+        {
+          "workers": 0,
+          "label": "Sequential",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 71.765625,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            2.352664300000015,
+            2.4159011000001556,
+            2.3502182000001994,
+            2.4559426000000713,
+            2.493523599999662
+          ]
+        },
+        {
+          "workers": 1,
+          "label": "1 worker",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 97.28125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.8693115999999463,
+            1.8376231000002008,
+            1.8173090999998749,
+            1.7962225999999646,
+            1.770793700000013
+          ]
+        },
+        {
+          "workers": 2,
+          "label": "2 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 150.57421875,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.1133073000000877,
+            1.0775228000002244,
+            1.1072436000004018,
+            1.0676668000000973,
+            1.09720950000019
+          ]
+        },
+        {
+          "workers": 4,
+          "label": "4 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 209.734375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            0.7126834999999119,
+            0.8042859999995926,
+            0.730896500000199,
+            0.6918485999999575,
+            0.6829328000003443
+          ]
+        },
+        {
+          "workers": 8,
+          "label": "8 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 336.57421875,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            0.6081515999999283,
+            0.6241178999998738,
+            0.6258845000002111,
+            0.5719300000000658,
+            0.602273200000127
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Device D",
+      "cpuModel": null,
+      "cpuIdentifier": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+      "physicalCores": 14,
+      "logicalCpus": 14,
+      "ramMiB": 32465.859375,
+      "os": "Windows 11",
+      "configurations": [
+        {
+          "workers": 0,
+          "label": "Sequential",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 75.45703125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.5449159999989206,
+            1.5833046000007016,
+            1.5755633000007947,
+            1.5444848999995884,
+            1.5401802000014868
+          ]
+        },
+        {
+          "workers": 1,
+          "label": "1 worker",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 104.23046875,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.8083181999991211,
+            1.646682199998395,
+            1.7722999999987223,
+            1.7796445000003587,
+            1.8217516000004252
+          ]
+        },
+        {
+          "workers": 2,
+          "label": "2 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 151.86328125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.1091307000006054,
+            1.2462180000002263,
+            1.0723971999996138,
+            1.1675584000004164,
+            1.1667412000006152
+          ]
+        },
+        {
+          "workers": 4,
+          "label": "4 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 249.0,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.1055457999991631,
+            0.9116264000003866,
+            0.9487016000002768,
+            0.9474718000001303,
+            0.9328356999994867
+          ]
+        },
+        {
+          "workers": 8,
+          "label": "8 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 353.203125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.423708300000726,
+            1.4696722000007867,
+            1.5520761999996466,
+            1.3023632999993424,
+            1.4626721999993606
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Device E",
+      "cpuModel": null,
+      "cpuIdentifier": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "physicalCores": 14,
+      "logicalCpus": 20,
+      "ramMiB": 16003.18359375,
+      "os": "Windows 11",
+      "configurations": [
+        {
+          "workers": 0,
+          "label": "Sequential",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 73.45703125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.9286050999999134,
+            1.7473136999997223,
+            1.9259546000002956,
+            6.586155599999984,
+            9.512396799999806
+          ]
+        },
+        {
+          "workers": 1,
+          "label": "1 worker",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 99.1328125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            2.3185045000000173,
+            2.0922421000000213,
+            2.017277799999647,
+            8.408459700000094,
+            9.077117599999838
+          ]
+        },
+        {
+          "workers": 2,
+          "label": "2 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 144.93359375,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.4021037999996224,
+            1.507321100000354,
+            1.3937347999999474,
+            4.925970100000086,
+            4.997493099999701
+          ]
+        },
+        {
+          "workers": 4,
+          "label": "4 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 241.5390625,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.205851299999722,
+            1.2427112000000307,
+            1.186480799999572,
+            1.2435174000002007,
+            3.677574100000129
+          ]
+        },
+        {
+          "workers": 8,
+          "label": "8 workers",
+          "measuredCount": 5,
+          "warmupCount": 1,
+          "sampledPeakRssMiB": 339.83203125,
+          "recordedVerifiedOutputsPerBatch": 96,
+          "observations": [
+            1.5258469000000332,
+            1.5195042999998805,
+            1.4876139000002695,
+            3.437344999999823,
+            3.5905554000000848
+          ]
+        }
+      ]
+    }
+  ],
+  "caveats": [
+    "Historical measurements, not a benchmark running in the visitor browser.",
+    "One session per device, five measured batches per configuration, one workload and transform.",
+    "OS cache was uncontrolled; power, thermals, storage and background activity were not standardized consistently.",
+    "No universal best worker count or causal hardware comparison follows from these results.",
+    "Original successful-run PNGs were unavailable for independent re-decoding; parity is verified from recorded receipts.",
+    "This study did not evaluate adaptive worker selection.",
+    "Device labels are anonymized; do not identify Device A as Hans’s laptop without confirmation."
+  ]
+}

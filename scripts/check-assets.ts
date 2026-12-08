@@ -1,0 +1,85 @@
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import provenance from '@/content/provenance.json';
+
+const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
+const kib = 1024;
+const budgets = {
+  htmlGzip: 42 * kib,
+  javascriptGzip: 15 * kib,
+  stylesheetGzip: 20 * kib,
+  font: 74 * kib,
+  hero: 770 * kib,
+  lazyImages: 1360 * kib,
+};
+
+const assets = await readdir('dist/_astro');
+const media = await readdir('dist/media');
+async function total(
+  directory: string,
+  files: string[],
+  pattern: RegExp,
+  gzip = false,
+) {
+  const relevant = files.filter((file) => pattern.test(file));
+  if (relevant.length === 0)
+    throw new Error(`Required build asset missing in ${directory}.`);
+  const sizes = await Promise.all(
+    relevant.map(async (file) => {
+      const data = await readFile(join(directory, file));
+      return gzip ? gzipSync(data).length : data.length;
+    }),
+  );
+  return sizes.reduce((sum, value) => sum + value, 0);
+}
+
+const measured = {
+  htmlGzip: await total('dist', ['index.html'], /\.html$/, true),
+  javascriptGzip: await total('dist/_astro', assets, /\.js$/, true),
+  stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
+  font: await total('dist/_astro', assets, /\.woff2$/),
+  hero: await total('dist/media', media, /\.jpg$/),
+  lazyImages: await total('dist/media', media, /\.png$/),
+};
+for (const key of Object.keys(measured)) {
+  const budget = Object.entries(budgets).find(([name]) => name === key)?.[1];
+  const size = Object.entries(measured).find(([name]) => name === key)?.[1];
+  if (size === undefined || budget === undefined || size > budget)
+    throw new Error(
+      `${key}: ${size ?? 'missing'} bytes exceeds ${budget ?? 'missing'}.`,
+    );
+  console.log(`${key}: ${size} / ${budget} bytes`);
+}
+
+const images = [
+  provenance.artwork,
+  ...provenance.artwork.delivery.renditions,
+  ...provenance.project_screenshots,
+  provenance.profile_avatar,
+];
+for (const item of images) {
+  if (sha256(await readFile(join('dist/media', basename(item.file)))) !== item.sha256)
+    throw new Error(`Asset integrity failure: ${item.file}`);
+}
+for (const rendition of provenance.artwork.delivery.renditions) {
+  const { length } = await readFile(join('dist/media', basename(rendition.file)));
+  if (length !== rendition.bytes || length > budgets.hero)
+    throw new Error(`Unexpected hero asset size: ${rendition.file} (${length} bytes).`);
+}
+for (const font of provenance.typography) {
+  if (sha256(await readFile(join('src/assets', font.file))) !== font.sha256)
+    throw new Error('Source font integrity failure.');
+  const output = assets.find((file) => file.endsWith('.woff2'));
+  if (
+    !output ||
+    sha256(await readFile(join('dist/_astro', output))) !== font.webfont.sha256
+  )
+    throw new Error('Font integrity failure.');
+  if (
+    sha256(await readFile(join('dist/media', font.license.file))) !==
+    font.license.sha256
+  )
+    throw new Error('Font license integrity failure.');
+}

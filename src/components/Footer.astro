@@ -1,0 +1,46 @@
+---
+import provenance from '@/content/provenance.json';
+---
+
+<footer class="site-footer shell">
+  <span class="footer-copyright">© 2026 Hans Valerie</span>
+  <button type="button" class="sky-send sky-footer-play" data-send-star="night">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.3"
+      aria-hidden="true"
+    >
+      <path d="m14 3 1.8 5.2L21 10l-5.2 1.8L14 17l-1.8-5.2L7 10l5.2-1.8L14 3Z" />
+      <path d="M3 17h4M5 15v4M9 21l2-2" stroke-linecap="round" />
+    </svg>
+    <span>Send a shooting star</span>
+  </button>
+  <div class="footer-links">
+    <span class="artwork-source">
+      Artwork: Vincent van Gogh,{' '}
+      <a
+        href={provenance.artwork.reproduction}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        The Starry Night
+      </a>{' '}
+      (1889). Interactive adaptation of a public-domain reproduction via Wikimedia
+      Commons.
+    </span>
+    <a class="footer-to-top" href="#top">
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+      >
+        <path d="M12 1.5c1 6.4 4.1 9.5 10.5 10.5-6.4 1-9.5 4.1-10.5 10.5C11 16.1 7.9 13 1.5 12 7.9 11 11 7.9 12 1.5Z" />
+      </svg>
+      <span>Back to top ↑</span>
+    </a>
+  </div>
+</footer>

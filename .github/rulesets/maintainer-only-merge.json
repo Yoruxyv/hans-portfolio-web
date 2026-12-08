@@ -1,0 +1,23 @@
+{
+  "name": "Maintainer-only merge",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": ["~DEFAULT_BRANCH"]
+    }
+  },
+  "rules": [
+    {
+      "type": "update"
+    }
+  ],
+  "bypass_actors": [
+    {
+      "actor_id": 224712928,
+      "actor_type": "User",
+      "bypass_mode": "always"
+    }
+  ]
+}

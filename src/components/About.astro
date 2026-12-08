@@ -1,0 +1,181 @@
+---
+import contact from '@/content/contact.json';
+import { media } from '@/shared/media';
+---
+
+<section class="about-section shell" id="about" aria-labelledby="about-title">
+  <div class="about-grid reveal">
+    <div class="profile">
+      <div class="profile-photo-wrap">
+        <img
+          class="profile-photo"
+          src={media('hans-github-avatar.png')}
+          width="460"
+          height="460"
+          alt="Yoruxyv’s GitHub profile avatar"
+          loading="lazy"
+        />
+      </div>
+      <h3 class="profile-name">Hans Valerie</h3>
+      <p class="profile-handle">@Yoruxyv</p>
+      <p class="profile-location">Indonesia · Informatics student</p>
+      <nav class="socials profile-socials" aria-label="Connect with Hans">
+        <a href="https://github.com/Yoruxyv" target="_blank" rel="noopener noreferrer">
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.03-.71.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.72-1.51-2.5-.28-5.13-1.25-5.13-5.56 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.8 10.8 0 0 1 5.65 0c2.15-1.45 3.1-1.15 3.1-1.15.61 1.55.23 2.69.11 2.98.72.79 1.16 1.79 1.16 3.02 0 4.32-2.63 5.27-5.14 5.55.41.35.77 1.04.77 2.1v3.09c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z" />
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a
+          href="https://www.linkedin.com/in/hans-valerie"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M20.5 2h-17C2.67 2 2 2.66 2 3.48v17.04C2 21.34 2.67 22 3.5 22h17c.83 0 1.5-.66 1.5-1.48V3.48C22 2.66 21.33 2 20.5 2ZM8 19H5V9h3v10ZM6.5 7.65a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5ZM19 19h-3v-5.2c0-1.37-.45-2.1-1.56-2.1-1.23 0-1.94.83-1.94 2.1V19h-3V9h2.9v1.37a3.35 3.35 0 0 1 2.96-1.63C17.46 8.74 19 10 19 12.9V19Z" />
+          </svg>
+          <span>LinkedIn</span>
+        </a>
+        <a href={contact.href} aria-label="Email Hans via your email application">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.15"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M3 19V5l9 7 9-7v14M3 5v5l9 7 9-7V5" />
+          </svg>
+          <span>Email</span>
+        </a>
+        <a
+          href="https://www.instagram.com/Yoruxyv/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.4" cy="6.7" r=".85" fill="currentColor" stroke="none" />
+          </svg>
+          <span>Instagram</span>
+        </a>
+      </nav>
+    </div>
+    <div class="about-copy">
+      <p class="eyebrow">The person behind the commits</p>
+      <h2 id="about-title">
+        Hi, I’m Hans.
+        <br />
+        <em>Always curious.</em>
+      </h2>
+      <p>
+        I’m an Informatics student at Universitas Mikroskil, Indonesia. I enjoy
+        understanding why software behaves the way it does and turning that curiosity
+        into practical tools.
+      </p>
+      <p>
+        My projects span developer tools, systems, and desktop and mobile applications.
+        I also contribute code, documentation, and Indonesian localization to
+        open-source projects, with an interest in making software more reliable and
+        easier to use.
+      </p>
+      <div class="about-details">
+        <div>
+          <span>Studying</span>
+          <strong>Informatics · Universitas Mikroskil</strong>
+        </div>
+        <div>
+          <span>Exploring</span>
+          <strong>Python, TypeScript, desktop &amp; mobile</strong>
+        </div>
+      </div>
+    </div>
+    <section class="about-interests" aria-labelledby="interests-title">
+      <h3 id="interests-title">A few things I enjoy</h3>
+      <dl class="interest-list">
+        <div>
+          <dt>Favourite artist</dt>
+          <dd>
+            <a
+              href="https://yorushika.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Yorushika, official artist website (opens in a new tab)"
+            >
+              Yorushika
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt>On my learning list</dt>
+          <dd>Rust</dd>
+        </div>
+        <div>
+          <dt>Outside of coding</dt>
+          <dd>Japanese culture</dd>
+        </div>
+      </dl>
+    </section>
+    <aside
+      class="collaboration-note"
+      id="contact"
+      aria-labelledby="collaboration-title"
+    >
+      <span class="collaboration-mark" aria-hidden="true">
+        ✳
+      </span>
+      <div>
+        <h3 id="collaboration-title">Open to collaboration</h3>
+        <p>
+          I’m open to volunteering on open-source projects, whether through code,
+          testing, documentation, or Indonesian localization. If you maintain a project
+          and could use an extra hand, I’d be happy to hear from you.
+        </p>
+        <div class="collaboration-contact contact-panel" data-no-sky>
+          <div class="contact-actions">
+            <button
+              class="copy-email"
+              data-copy-email={contact.email}
+              data-copy-state="idle"
+              type="button"
+            >
+              <span class="copy-label">Copy email</span>
+              <span class="copy-done">Copied</span>
+            </button>
+          </div>
+          <span
+            class="contact-status"
+            id="contact-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-copy-feedback="idle"
+          ></span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>

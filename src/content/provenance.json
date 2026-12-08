@@ -1,0 +1,167 @@
+{
+  "v14Sha256": "0b76d9c474f57ae9b52e98ce2ee19e94bffa4d80d57d358a29f358169b52a05c",
+  "artwork": {
+    "title": "The Starry Night",
+    "artist": "Vincent van Gogh",
+    "year": 1889,
+    "work": "https://www.moma.org/collection/works/79802",
+    "reproduction": "https://commons.wikimedia.org/wiki/File:VanGogh-starry_night.jpg",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/c/cd/VanGogh-starry_night.jpg",
+    "license": "Public domain; faithful reproduction of a public-domain two-dimensional work",
+    "pixelDimensions": [1879, 1500],
+    "sha256": "6aff8a369d3b52d4844cf8b8b1ed2946dab1311340706fb8b048e72724c97425",
+    "changes": "Original JPEG bytes. The portfolio applies a reversible WebGL or Canvas 2D effect over the reproduction.",
+    "file": "starry-night.jpg",
+    "delivery": {
+      "format": "avif",
+      "pillow": "12.1.1",
+      "library": "1.3.0",
+      "resampling": "Lanczos",
+      "options": {
+        "codec": "aom",
+        "subsampling": "4:2:0",
+        "speed": 3,
+        "max_threads": 1
+      },
+      "sourceIccSha256": "2b3aa1645779a9e634744faf9b01e9102b0c9b88fd6deced7934df86b949af7e",
+      "renditions": [
+        {
+          "file": "starry-night-768.avif",
+          "width": 768,
+          "height": 613,
+          "bytes": 103198,
+          "sha256": "4345ae58aa3591631c12e0d9a389ac78de6cff066a7d432f1126c2476a9ee0b0",
+          "quality": 52
+        },
+        {
+          "file": "starry-night-1080.avif",
+          "width": 1080,
+          "height": 862,
+          "bytes": 235962,
+          "sha256": "9779eac3c2263849e021d7a8c3cf192f3590ff2416855c902b62c8cebdcbd033",
+          "quality": 60
+        },
+        {
+          "file": "starry-night-1440.avif",
+          "width": 1440,
+          "height": 1150,
+          "bytes": 402084,
+          "sha256": "6659b7612f034b3a43890493a18d4a6a79cd51b0a95fe45492317d9df53c8cb2",
+          "quality": 64
+        },
+        {
+          "file": "starry-night-1879.avif",
+          "width": 1879,
+          "height": 1500,
+          "bytes": 550669,
+          "sha256": "ac176e53f8b295ed6f6096fe6bb1c2895a0dacae80120363137b12ee5d5c7b63",
+          "quality": 67
+        }
+      ],
+      "sizes": "(max-width: 800px) 100vw, 80vw",
+      "codecVersions": "dav1d [dec]:1.5.1-0-g42b2b24, aom [enc]:v3.12.1"
+    }
+  },
+  "project_screenshots": [
+    {
+      "name": "tachyron",
+      "file": "tachyron.png",
+      "source_url": "https://github.com/Yoruxyv/tachyron/blob/main/docs/images/performance-overview.png",
+      "source_repository": "Yoruxyv/tachyron",
+      "source_path": "docs/images/performance-overview.png",
+      "source_git_blob_sha": "9e16540739efccc2532482a40585eb3318620697",
+      "sha256": "1041329d94c687afb773dcf075b246ee7883100a4b1c645e86ac8c85aed36a1a",
+      "format": "PNG",
+      "mode": "RGB",
+      "width": 1440,
+      "height": 640,
+      "bytes": 98099,
+      "unchanged_source_bytes": true
+    },
+    {
+      "name": "semantix",
+      "file": "semantix.png",
+      "source_url": "https://github.com/Yoruxyv/semantix/blob/main/docs/assets/screenshots/monitor-decision.png",
+      "source_repository": "Yoruxyv/semantix",
+      "source_path": "docs/assets/screenshots/monitor-decision.png",
+      "source_git_blob_sha": "58496d30d6279e0245ac59a526f602a742cd718c",
+      "sha256": "403efccdeb436b15a853f9f26cb6274706c8635f338f64c148be51ea0413a42b",
+      "format": "PNG",
+      "mode": "RGB",
+      "width": 1440,
+      "height": 960,
+      "bytes": 76529,
+      "unchanged_source_bytes": true
+    },
+    {
+      "name": "repoditor",
+      "file": "repoditor.png",
+      "source_url": "https://github.com/Yoruxyv/RepoDitor/blob/main/docs/screenshots/repoditor-overview.png",
+      "source_repository": "Yoruxyv/RepoDitor",
+      "source_path": "docs/screenshots/repoditor-overview.png",
+      "source_git_blob_sha": "8d7105db01cde8e81f6b49573d2cadd74753f9ba",
+      "sha256": "69358878358ebfeb676c94b4c3f32edaea3a6c9dd6aa3a9f5f445439858ced5a",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1918,
+      "height": 1015,
+      "bytes": 83076,
+      "unchanged_source_bytes": true
+    },
+    {
+      "name": "pangankita",
+      "file": "pangankita.png",
+      "source_url": "https://github.com/PanganKita-Labs/android/blob/main/docs/screenshots/home-page/homepage-widget-render.png",
+      "source_repository": "PanganKita-Labs/android",
+      "source_path": "docs/screenshots/home-page/homepage-widget-render.png",
+      "source_git_blob_sha": "44240005c02a988d697a159a2d53ae6892dc88fa",
+      "sha256": "970241f3267f9ec034fbe9d4e6c8d1a8d54d1af808bdd853f4620448757a63cd",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 1080,
+      "height": 2338,
+      "bytes": 733316,
+      "unchanged_source_bytes": true
+    }
+  ],
+  "project_screenshots_fetched_at": "2026-12-07T02:55:06.859475+00:00",
+  "profile_avatar": {
+    "file": "hans-github-avatar.png",
+    "source_url": "https://avatars.githubusercontent.com/u/224712928?v=4",
+    "source_profile": "https://github.com/Yoruxyv",
+    "sha256": "5211b31049ba26d064b957b0a485a7e960b525c9a0f6091a1c7366134bd41cbc",
+    "format": "PNG",
+    "width": 460,
+    "height": 460,
+    "bytes": 351325,
+    "unchanged_source_bytes": true,
+    "retrieved_on": "2026-12-07"
+  },
+  "typography": [
+    {
+      "family": "Manrope",
+      "file": "manrope-variable.ttf",
+      "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf",
+      "source_repository": "google/fonts",
+      "source_path": "ofl/manrope/Manrope[wght].ttf",
+      "format": "TrueType variable font",
+      "weight_range": [200, 800],
+      "bytes": 164700,
+      "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
+      "unchanged_source_bytes": true,
+      "retrieved_on": "2026-12-07",
+      "license": {
+        "name": "SIL Open Font License 1.1",
+        "file": "manrope-OFL.txt",
+        "source_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      "webfont": {
+        "file": "manrope-variable.woff2",
+        "sha256": "72347c2d781f8d832e09d864767d371f247f19f48435feb343acb729d48c5546",
+        "bytes": 53640
+      }
+    }
+  ]
+}

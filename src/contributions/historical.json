@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "source": "v14",
+  "observedAt": "2026-12-07",
+  "sourceSha256": "0b76d9c474f57ae9b52e98ce2ee19e94bffa4d80d57d358a29f358169b52a05c",
+  "repositories": [
+    {
+      "owner": "nextlevelbuilder",
+      "name": "ui-ux-pro-max-skill",
+      "stars": 159968,
+      "id": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "pulls": [
+        {
+          "id": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/pull/480",
+          "number": 480,
+          "title": "docs: add Indonesian README",
+          "mergedAt": "2026-09-02T06:44:47Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "career-ops-hq",
+      "name": "career-ops",
+      "stars": 86869,
+      "id": "career-ops-hq/career-ops",
+      "pulls": [
+        {
+          "id": "https://github.com/career-ops-hq/career-ops/pull/5690",
+          "number": 5690,
+          "title": "fix(web/explore): preserve posting dates when adding to pipeline",
+          "mergedAt": "2026-10-24T08:29:05Z",
+          "categories": ["code"]
+        },
+        {
+          "id": "https://github.com/career-ops-hq/career-ops/pull/5532",
+          "number": 5532,
+          "title": "fix(web): align URL hostname normalization with core",
+          "mergedAt": "2026-10-20T10:39:10Z",
+          "categories": ["code"]
+        },
+        {
+          "id": "https://github.com/career-ops-hq/career-ops/pull/5395",
+          "number": 5395,
+          "title": "fix(jobstreet): improve pagination coverage and report partial scans",
+          "mergedAt": "2026-10-17T10:01:25Z",
+          "categories": ["code"]
+        },
+        {
+          "id": "https://github.com/career-ops-hq/career-ops/pull/5323",
+          "number": 5323,
+          "title": "docs(readme): add Indonesian translation",
+          "mergedAt": "2026-10-16T10:24:56Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "alibaba",
+      "name": "open-code-review",
+      "stars": 58477,
+      "id": "alibaba/open-code-review",
+      "pulls": [
+        {
+          "id": "https://github.com/alibaba/open-code-review/pull/2112",
+          "number": 2112,
+          "title": "feat(pages): add Indonesian UI localization",
+          "mergedAt": "2026-11-30T07:36:57Z",
+          "categories": ["localization", "code"]
+        }
+      ]
+    },
+    {
+      "owner": "JustVugg",
+      "name": "colibri",
+      "stars": 55132,
+      "id": "justvugg/colibri",
+      "pulls": [
+        {
+          "id": "https://github.com/JustVugg/colibri/pull/1907",
+          "number": 1907,
+          "title": "docs: add Indonesian README",
+          "mergedAt": "2026-10-05T22:45:24Z",
+          "categories": ["documentation", "localization"]
+        },
+        {
+          "id": "https://github.com/JustVugg/colibri/pull/1568",
+          "number": 1568,
+          "title": "feat(web): add Indonesian dashboard translation",
+          "mergedAt": "2026-09-22T20:31:32Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "cjpais",
+      "name": "Handy",
+      "stars": 41628,
+      "id": "cjpais/handy",
+      "pulls": [
+        {
+          "id": "https://github.com/cjpais/Handy/pull/2073",
+          "number": 2073,
+          "title": "feat: add Indonesian translation",
+          "mergedAt": "2026-09-12T06:52:18Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "HKUDS",
+      "name": "LightRAG",
+      "stars": 41055,
+      "id": "hkuds/lightrag",
+      "pulls": [
+        {
+          "id": "https://github.com/HKUDS/LightRAG/pull/3799",
+          "number": 3799,
+          "title": "docs: add Indonesian README",
+          "mergedAt": "2026-09-03T10:50:50Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "HKUDS",
+      "name": "Vibe-Trading",
+      "stars": 39760,
+      "id": "hkuds/vibe-trading",
+      "pulls": [
+        {
+          "id": "https://github.com/HKUDS/Vibe-Trading/pull/1482",
+          "number": 1482,
+          "title": "feat(i18n): add Indonesian localization",
+          "mergedAt": "2026-09-21T12:54:31Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "dgtlmoon",
+      "name": "changedetection.io",
+      "stars": 36260,
+      "id": "dgtlmoon/changedetection.io",
+      "pulls": [
+        {
+          "id": "https://github.com/dgtlmoon/changedetection.io/pull/4402",
+          "number": 4402,
+          "title": "Add Indonesian (Bahasa Indonesia) translation",
+          "mergedAt": "2026-09-09T13:08:41Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "Yeachan-Heo",
+      "name": "oh-my-codex",
+      "stars": 33905,
+      "id": "yeachan-heo/oh-my-codex",
+      "pulls": [
+        {
+          "id": "https://github.com/Yeachan-Heo/oh-my-codex/pull/3599",
+          "number": 3599,
+          "title": "docs: add Indonesian README translation",
+          "mergedAt": "2026-08-31T10:47:34Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "symfony",
+      "name": "symfony",
+      "stars": 31534,
+      "id": "symfony/symfony",
+      "pulls": [
+        {
+          "id": "https://github.com/symfony/symfony/pull/67546",
+          "number": 67546,
+          "title": "[Form] Review Indonesian validator translations",
+          "mergedAt": "2026-10-27T14:19:46Z",
+          "categories": ["localization"]
+        },
+        {
+          "id": "https://github.com/symfony/symfony/pull/66230",
+          "number": 66230,
+          "title": "[Validator] Review Indonesian audio translations",
+          "mergedAt": "2026-09-23T12:49:10Z",
+          "categories": ["localization"]
+        },
+        {
+          "id": "https://github.com/symfony/symfony/pull/66148",
+          "number": 66148,
+          "title": "[Form] Review Indonesian translation for validators",
+          "mergedAt": "2026-09-18T06:12:38Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "lissy93",
+      "name": "dashy",
+      "stars": 27165,
+      "id": "lissy93/dashy",
+      "pulls": [
+        {
+          "id": "https://github.com/lissy93/dashy/pull/2359",
+          "number": 2359,
+          "title": "🌐 Adds Indonesian (id) translation",
+          "mergedAt": "2026-09-24T11:38:17Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "siteboon",
+      "name": "claudecodeui",
+      "stars": 14933,
+      "id": "siteboon/claudecodeui",
+      "pulls": [
+        {
+          "id": "https://github.com/siteboon/claudecodeui/pull/1468",
+          "number": 1468,
+          "title": "docs: add Indonesian README",
+          "mergedAt": "2026-10-07T18:25:40Z",
+          "categories": ["documentation", "localization"]
+        },
+        {
+          "id": "https://github.com/siteboon/claudecodeui/pull/1328",
+          "number": 1328,
+          "title": "feat(i18n): add Indonesian language support",
+          "mergedAt": "2026-09-15T07:32:58Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "OpenNHP",
+      "name": "opennhp",
+      "stars": 13969,
+      "id": "opennhp/opennhp",
+      "pulls": [
+        {
+          "id": "https://github.com/OpenNHP/opennhp/pull/1698",
+          "number": 1698,
+          "title": "docs: add Indonesian README and fix locale links",
+          "mergedAt": "2026-09-02T02:52:39Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "tinode",
+      "name": "chat",
+      "stars": 13587,
+      "id": "tinode/chat",
+      "pulls": [
+        {
+          "id": "https://github.com/tinode/chat/pull/1013",
+          "number": 1013,
+          "title": "docs: add Indonesian server translations",
+          "mergedAt": "2026-09-04T17:08:55Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "loco-rs",
+      "name": "loco",
+      "stars": 9756,
+      "id": "loco-rs/loco",
+      "pulls": [
+        {
+          "id": "https://github.com/loco-rs/loco/pull/1823",
+          "number": 1823,
+          "title": "docs(readme): add Indonesian translation",
+          "mergedAt": "2026-09-08T06:36:59Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "IridiumIO",
+      "name": "CompactGUI",
+      "stars": 9583,
+      "id": "iridiumio/compactgui",
+      "pulls": [
+        {
+          "id": "https://github.com/IridiumIO/CompactGUI/pull/666",
+          "number": 666,
+          "title": "Add Indonesian localization support",
+          "mergedAt": "2026-09-17T08:52:40Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "WinMerge",
+      "name": "winmerge",
+      "stars": 9446,
+      "id": "winmerge/winmerge",
+      "pulls": [
+        {
+          "id": "https://github.com/WinMerge/winmerge/pull/3636",
+          "number": 3636,
+          "title": "Add Indonesian translation",
+          "mergedAt": "2026-09-15T20:55:45Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "saber-notes",
+      "name": "saber",
+      "stars": 5130,
+      "id": "saber-notes/saber",
+      "pulls": [
+        {
+          "id": "https://github.com/saber-notes/saber/pull/1840",
+          "number": 1840,
+          "title": "i18n: add Indonesian localization",
+          "mergedAt": "2026-10-17T23:02:04Z",
+          "categories": ["localization"]
+        },
+        {
+          "id": "https://github.com/saber-notes/saber/pull/1825",
+          "number": 1825,
+          "title": "i18n: Add Indonesian README",
+          "mergedAt": "2026-10-02T12:16:42Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "vladelaina",
+      "name": "BongoCat",
+      "stars": 4269,
+      "id": "vladelaina/bongocat",
+      "pulls": [
+        {
+          "id": "https://github.com/vladelaina/BongoCat/pull/12",
+          "number": 12,
+          "title": "docs: add Indonesian README translation",
+          "mergedAt": "2026-09-04T08:59:14Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "AlexanderPro",
+      "name": "SmartSystemMenu",
+      "stars": 3367,
+      "id": "alexanderpro/smartsystemmenu",
+      "pulls": [
+        {
+          "id": "https://github.com/AlexanderPro/SmartSystemMenu/pull/193",
+          "number": 193,
+          "title": "Add Indonesian translation",
+          "mergedAt": "2026-09-22T11:01:11Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "zero-to-mastery",
+      "name": "start-here-guidelines",
+      "stars": 2905,
+      "id": "zero-to-mastery/start-here-guidelines",
+      "pulls": [
+        {
+          "id": "https://github.com/zero-to-mastery/start-here-guidelines/pull/23617",
+          "number": 23617,
+          "title": "Add Dendroculus",
+          "mergedAt": "2025-10-01T08:34:10Z",
+          "categories": []
+        }
+      ]
+    },
+    {
+      "owner": "Brandawg93",
+      "name": "PeaNUT",
+      "stars": 1757,
+      "id": "brandawg93/peanut",
+      "pulls": [
+        {
+          "id": "https://github.com/Brandawg93/PeaNUT/pull/456",
+          "number": 456,
+          "title": "Add Indonesian (id) translation",
+          "mergedAt": "2026-09-17T15:40:00Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "xdslproject",
+      "name": "xdsl",
+      "stars": 619,
+      "id": "xdslproject/xdsl",
+      "pulls": [
+        {
+          "id": "https://github.com/xdslproject/xdsl/pull/6422",
+          "number": 6422,
+          "title": "CI: enable RUF003 lint rule",
+          "mergedAt": "2026-09-04T17:05:34Z",
+          "categories": ["code"]
+        },
+        {
+          "id": "https://github.com/xdslproject/xdsl/pull/6334",
+          "number": 6334,
+          "title": "CI: enable ruff RUF043 rule",
+          "mergedAt": "2026-08-02T20:55:15Z",
+          "categories": ["code"]
+        }
+      ]
+    },
+    {
+      "owner": "AlexanderPro",
+      "name": "SmartContextMenu",
+      "stars": 427,
+      "id": "alexanderpro/smartcontextmenu",
+      "pulls": [
+        {
+          "id": "https://github.com/AlexanderPro/SmartContextMenu/pull/72",
+          "number": 72,
+          "title": "Add Indonesian translation",
+          "mergedAt": "2026-09-22T10:43:05Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "tinode",
+      "name": "tindroid",
+      "stars": 398,
+      "id": "tinode/tindroid",
+      "pulls": [
+        {
+          "id": "https://github.com/tinode/tindroid/pull/172",
+          "number": 172,
+          "title": "docs: add Indonesian translation",
+          "mergedAt": "2026-09-08T18:14:54Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    },
+    {
+      "owner": "tinode",
+      "name": "webapp",
+      "stars": 361,
+      "id": "tinode/webapp",
+      "pulls": [
+        {
+          "id": "https://github.com/tinode/webapp/pull/154",
+          "number": 154,
+          "title": "feat(translation): Add Indonesian (id) translation",
+          "mergedAt": "2026-09-06T06:59:00Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "ahatem",
+      "name": "QTranslate",
+      "stars": 329,
+      "id": "ahatem/qtranslate",
+      "pulls": [
+        {
+          "id": "https://github.com/ahatem/QTranslate/pull/252",
+          "number": 252,
+          "title": "feat(i18n): add Indonesian translation",
+          "mergedAt": "2026-09-20T20:04:27Z",
+          "categories": ["localization"]
+        }
+      ]
+    },
+    {
+      "owner": "different-ai-studio",
+      "name": "teamclu",
+      "stars": 128,
+      "id": "different-ai-studio/teamclu",
+      "pulls": [
+        {
+          "id": "https://github.com/different-ai-studio/teamclu/pull/1130",
+          "number": 1130,
+          "title": "docs: add Indonesian README translation",
+          "mergedAt": "2026-09-01T03:09:47Z",
+          "categories": ["documentation", "localization"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore installed dependencies, ignored build products, and test outputs in working-tree scans"
+paths = [
+  '''^node_modules/''',
+  '''^dist/''',
+  '''^\.astro/''',
+  '''^\.quality/''',
+  '''^coverage/''',
+  '''^test-results/''',
+  '''^playwright-report/''',
+]
