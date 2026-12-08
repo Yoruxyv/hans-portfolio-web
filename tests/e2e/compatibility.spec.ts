@@ -26,3 +26,66 @@ test('the built site supports narrow layouts, filtering, and Escape focus restor
   await page.keyboard.press('Escape');
   await expect(inspect).toBeFocused();
 });
+
+test('denied clipboard access shows selectable text and returns keyboard focus', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('Clipboard denied')) },
+    });
+    Object.defineProperty(document, 'execCommand', {
+      value: () => {
+        const selection = document.activeElement;
+        document.body.dataset.copyFallback = String(
+          selection instanceof HTMLTextAreaElement &&
+            selection.selectionStart === 0 &&
+            selection.selectionEnd === selection.value.length,
+        );
+        return false;
+      },
+    });
+  });
+  await page.goto('./');
+  const copy = page.locator('button[data-copy-email]');
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  const status = page.locator('#contact-status');
+  await expect(page.locator('body')).toHaveAttribute('data-copy-fallback', 'true');
+  await expect(status).toHaveText(/^Email: .+@.+$/);
+  await expect(status).toHaveCSS('user-select', 'text');
+  await expect(copy).toBeFocused();
+  await expect(page.locator('.copy-selection')).toHaveCount(0);
+});
+
+test('responds to reduced-motion preference changes during a visit', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Drive the browser's change event explicitly so emulation timing cannot hide it.
+    const matchMedia = window.matchMedia.bind(window);
+    const query = '(prefers-reduced-motion: reduce)';
+    const media = matchMedia(query);
+    let reduced = false;
+    Object.defineProperty(media, 'matches', { get: () => reduced });
+    window.matchMedia = (input) => (input === query ? media : matchMedia(input));
+    window.addEventListener('test:reduce-motion', () => {
+      reduced = true;
+      media.dispatchEvent(new Event('change'));
+    });
+    window.addEventListener('test:resume-motion', () => {
+      reduced = false;
+      media.dispatchEvent(new Event('change'));
+    });
+  });
+  await page.goto('./');
+  const toggle = page.locator('#motion-toggle');
+  await expect(toggle).toHaveAttribute('data-sky-playing', 'true');
+  await page.evaluate(() => window.dispatchEvent(new Event('test:reduce-motion')));
+  await expect(toggle).toBeDisabled();
+  await expect(toggle).toHaveAttribute('data-sky-playing', 'false');
+  await expect(page.locator('body')).toHaveClass(/motion-off/);
+  await page.evaluate(() => window.dispatchEvent(new Event('test:resume-motion')));
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).toHaveAttribute('data-sky-playing', 'true');
+});
