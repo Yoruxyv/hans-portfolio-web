@@ -65,6 +65,10 @@ function declarationReference(node: ts.Node): SyntaxReference | undefined {
   if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
     return { literal: node.moduleSpecifier, typeOnly: node.isTypeOnly };
   }
+  return undefined;
+}
+
+function typescriptReference(node: ts.Node): SyntaxReference | undefined {
   if (
     ts.isImportEqualsDeclaration(node) &&
     ts.isExternalModuleReference(node.moduleReference)
@@ -120,7 +124,7 @@ function syntaxReferences(text: string, file: string, offset: number, client: bo
   }
 
   function visit(node: ts.Node) {
-    const declaration = declarationReference(node);
+    const declaration = declarationReference(node) ?? typescriptReference(node);
     if (declaration) record(node, declaration.literal, declaration.typeOnly);
     if (ts.isCallExpression(node)) recordCall(node);
     ts.forEachChild(node, visit);
