@@ -269,11 +269,26 @@ function createEngine(
         star.oy,
     };
   }
+  function rippleIntensity(position: Point) {
+    let pulse = 0;
+    for (const wave of ripples) {
+      const age = elapsed - wave.born;
+      const distance = Math.hypot(position.x - wave.x, position.y - wave.y);
+      pulse = Math.max(
+        pulse,
+        Math.exp(-Math.pow((distance - age * 260) / 38, 2)) *
+          Math.max(0, 1 - age / 1.65),
+      );
+    }
+    return pulse;
+  }
+
   function paintStars(context: CanvasRenderingContext2D) {
     renderedStars.length = 0;
     const responsive =
       enabled && !reduce.matches && finePointer.matches && pointer.inside;
     const reach = width < 700 ? 125 : 205;
+    const hiddenAbove = Math.max(0, heroBottom - 30) - 1;
     for (const star of stars) {
       const position = starPosition(star);
       let near = 0;
@@ -282,18 +297,12 @@ function createEngine(
         near = Math.max(0, 1 - distance / reach);
         near *= near;
       }
+      const size = star.radius * 16 * (1 + near * 0.45);
+      // Keep the whole sprite, including its glow, around the mask boundary.
+      if (position.y + size / 2 <= hiddenAbove) continue;
       const twinkle =
         0.82 + Math.sin((elapsed * Math.PI * 2) / star.period + star.phase) * 0.18;
-      const size = star.radius * 16 * (1 + near * 0.45);
-      let pulse = 0;
-      for (const wave of ripples) {
-        const age = elapsed - wave.born;
-        const d = Math.hypot(position.x - wave.x, position.y - wave.y);
-        pulse = Math.max(
-          pulse,
-          Math.exp(-Math.pow((d - age * 260) / 38, 2)) * Math.max(0, 1 - age / 1.65),
-        );
-      }
+      const pulse = rippleIntensity(position);
       const sprite = sprites.get(star.color);
       if (!sprite) continue;
       context.globalAlpha =
@@ -664,6 +673,7 @@ function createEngine(
     sync();
   }
   function motion(value: boolean) {
+    if (enabled === value) return;
     enabled = value;
     if (!enabled) {
       shots = [];

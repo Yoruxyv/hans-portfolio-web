@@ -234,3 +234,94 @@ test('page teardown cancels painting boot before the first frame', async ({ page
     'static',
   );
 });
+
+test('painting keeps the poster until the background shader link is complete', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const proto = WebGLRenderingContext.prototype;
+    const getExtension = Object.getOwnPropertyDescriptor(proto, 'getExtension')
+      ?.value as unknown;
+    const getProgramParameter = Object.getOwnPropertyDescriptor(
+      proto,
+      'getProgramParameter',
+    )?.value as unknown;
+    const completionStatus = 0x91b1;
+    if (typeof getExtension !== 'function' || typeof getProgramParameter !== 'function')
+      throw new Error('The WebGL probe could not attach');
+    Object.defineProperty(proto, 'getExtension', {
+      value(this: WebGLRenderingContext, name: string) {
+        return name === 'KHR_parallel_shader_compile'
+          ? { COMPLETION_STATUS_KHR: completionStatus }
+          : (Reflect.apply(getExtension, this, [name]) as unknown);
+      },
+    });
+    Object.defineProperty(proto, 'getProgramParameter', {
+      value(this: WebGLRenderingContext, program: WebGLProgram, parameter: number) {
+        const observed = document.documentElement.dataset;
+        if (parameter === completionStatus) {
+          observed.shaderPolled = 'true';
+          return observed.finishShader === 'true';
+        }
+        if (parameter === this.LINK_STATUS) observed.linkInspected = 'true';
+        return Reflect.apply(getProgramParameter, this, [
+          program,
+          parameter,
+        ]) as unknown;
+      },
+    });
+  });
+
+  await page.goto('./');
+  const documentRoot = page.locator('html');
+  const scene = page.locator('.painted-scene');
+  await expect(documentRoot).toHaveAttribute('data-shader-polled', 'true');
+  await expect(documentRoot).not.toHaveAttribute('data-link-inspected', 'true');
+  await expect(scene).not.toHaveAttribute('data-painting-renderer', 'webgl');
+  await expect(scene.locator('.night-painting')).toBeVisible();
+  await documentRoot.evaluate((root) => {
+    root.setAttribute('data-finish-shader', 'true');
+  });
+
+  await expect(documentRoot).toHaveAttribute('data-link-inspected', 'true');
+  await expect(scene).toHaveAttribute('data-painting-renderer', 'webgl');
+  await expect(page.locator('#living-painting')).toHaveAttribute(
+    'data-motion',
+    'running',
+  );
+});
+
+test('the live mobile starfield omits only sprites hidden above the hero mask', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const prototype = CanvasRenderingContext2D.prototype;
+    const drawImage = Object.getOwnPropertyDescriptor(prototype, 'drawImage')
+      ?.value as unknown;
+    if (typeof drawImage !== 'function')
+      throw new Error('The starfield probe could not attach');
+    Object.defineProperty(prototype, 'drawImage', {
+      value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+        if (this.canvas.id === 'portfolio-night-canvas') {
+          const mask = this.canvas.parentElement?.style.maskImage;
+          const limit = Number(
+            /transparent ([\d.]+)px,\s*(?:rgb|#)/u.exec(mask ?? '')?.[1],
+          );
+          const [, , top, , height] = args;
+          if (limit > 0 && typeof top === 'number' && typeof height === 'number') {
+            if (top + height <= limit - 1) this.canvas.dataset.hiddenSprite = 'true';
+            if (top >= limit) this.canvas.dataset.visibleSprite = 'true';
+          }
+        }
+        Reflect.apply(drawImage, this, args);
+      },
+    });
+  });
+
+  await page.goto('./');
+  const canvas = page.locator('#portfolio-night-canvas');
+  await expect(canvas).toHaveAttribute('data-running', 'true');
+  await expect(canvas).toHaveAttribute('data-visible-sprite', 'true');
+  await expect(canvas).not.toHaveAttribute('data-hidden-sprite', 'true');
+});

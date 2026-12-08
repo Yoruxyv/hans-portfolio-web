@@ -58,6 +58,18 @@ describe('complete search acquisition', () => {
       numbers(1, 1001),
     );
     expect(log).toHaveLength(12);
+    for (const query of log) {
+      expect(query.split(' ')).toEqual(
+        expect.arrayContaining([
+          'author:Yoruxyv',
+          'is:pr',
+          'is:merged',
+          'is:public',
+          '-user:yoruxyv',
+          '-user:pangankita-labs',
+        ]),
+      );
+    }
     expect(log.at(-1)).toMatch(/created:20\d\d-\d\d-\d\d\.\.2026-12-07/);
   });
 
