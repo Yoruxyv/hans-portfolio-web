@@ -22,16 +22,25 @@ function starTitle(playing: boolean, reduced: boolean) {
     : 'Turn on motion to send a shooting star';
 }
 
+function mountOptional<T>(name: string, mount: () => T): T | undefined {
+  try {
+    return mount();
+  } catch (error) {
+    console.warn(`Portfolio ${name} unavailable.`, error);
+    return undefined;
+  }
+}
+
 function mountPage() {
   const lifetime = new AbortController();
   const { signal } = lifetime;
   const reduced = matchMedia(reducedMotionQuery);
-  const night = mountNight(reduced);
-  const painting = mountPainting(reduced, signal, () => night?.launchStar() ?? false);
+
   const toggle = document.querySelector<HTMLButtonElement>('#motion-toggle');
   const label = toggle?.querySelector('.motion-label');
   const starButtons = document.querySelectorAll<HTMLButtonElement>('[data-send-star]');
   let requested = true;
+  let suspended = false;
   const motion = () => requested && !reduced.matches;
 
   const update = () => {
@@ -59,8 +68,9 @@ function mountPage() {
       button.disabled = !playing;
       button.title = starTitle(playing, reduced.matches);
     }
-    painting?.setMotion(playing && !modal);
-    night?.setMotion(playing && !modal);
+    const animate = playing && !modal && !suspended;
+    painting?.setMotion(animate);
+    night?.setMotion(animate);
   };
 
   for (const button of starButtons) {
@@ -89,18 +99,37 @@ function mountPage() {
   mountContact(signal);
   mountEvidence(signal);
   mountLightbox(signal);
-  mountDiscovery((x, y) => painting?.stir(x, y), signal);
   mountNavigation(motion, signal);
+  const night = mountOptional('night renderer', () => mountNight(reduced));
+  const painting = mountOptional('painting renderer', () =>
+    mountPainting(reduced, () => night?.launchStar() ?? false),
+  );
+  mountOptional('discovery controls', () => {
+    mountDiscovery((x, y) => painting?.stir(x, y), signal);
+  });
   update();
 
   window.addEventListener(
     'pagehide',
     (event) => {
-      if (event.persisted) return;
+      if (event.persisted) {
+        suspended = true;
+        update();
+        return;
+      }
       watchDialogs.disconnect();
       lifetime.abort();
       night?.dispose();
       painting?.dispose();
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'pageshow',
+    (event) => {
+      if (!event.persisted) return;
+      suspended = false;
+      update();
     },
     { signal },
   );

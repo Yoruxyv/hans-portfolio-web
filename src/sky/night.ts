@@ -24,6 +24,8 @@ function createEngine(
   reduce: MediaQueryList,
   requestedMotion: boolean,
 ) {
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   let context: CanvasRenderingContext2D | null = null;
   try {
@@ -677,29 +679,39 @@ function createEngine(
     paint();
     sync();
   }
-  window.addEventListener('scroll', scrollChanged, { passive: true });
-  window.addEventListener('resize', sizeChanged, { passive: true });
-  document.addEventListener('pointermove', pointerMoved, { passive: true });
-  document.documentElement.addEventListener('pointerleave', pointerLeft, {
-    passive: true,
-  });
-  document.addEventListener('pointerdown', pointerDown, { passive: true });
-  document.addEventListener('click', clicked, { passive: true });
-  document.addEventListener('visibilitychange', visibilityChanged);
-  reduce.addEventListener('change', preferenceChanged);
-  finePointer.addEventListener('change', pointerLeft);
-  const resizeObserver = new ResizeObserver(() => {
-    layoutDirty = true;
-    redrawFromEvent();
-  });
-  resizeObserver.observe(document.querySelector('.site') ?? document.body);
-  updateGeometry();
-  paint();
-  sync();
-  data('activeShotCount', 0);
-  data('launchCount', 0);
-  data('lastInteraction', 'ready');
-  return {
+  function bind() {
+    window.addEventListener('scroll', scrollChanged, { passive: true, signal });
+    window.addEventListener('resize', sizeChanged, { passive: true, signal });
+    document.addEventListener('pointermove', pointerMoved, { passive: true, signal });
+    document.documentElement.addEventListener('pointerleave', pointerLeft, {
+      passive: true,
+      signal,
+    });
+    document.addEventListener('pointerdown', pointerDown, { passive: true, signal });
+    document.addEventListener('click', clicked, { passive: true, signal });
+    document.addEventListener('visibilitychange', visibilityChanged, { signal });
+    reduce.addEventListener('change', preferenceChanged, { signal });
+    finePointer.addEventListener('change', pointerLeft, { signal });
+    const resizeObserver = new ResizeObserver(() => {
+      layoutDirty = true;
+      redrawFromEvent();
+    });
+    signal.addEventListener(
+      'abort',
+      () => {
+        resizeObserver.disconnect();
+      },
+      { once: true },
+    );
+    resizeObserver.observe(document.querySelector('.site') ?? document.body);
+    updateGeometry();
+    paint();
+    sync();
+    data('activeShotCount', 0);
+    data('launchCount', 0);
+    data('lastInteraction', 'ready');
+  }
+  const controls = {
     setMotion: motion,
     launchStar,
     dispose() {
@@ -710,18 +722,20 @@ function createEngine(
       eventFrame = 0;
       shots = [];
       data('activeShotCount', 0);
-      window.removeEventListener('scroll', scrollChanged);
-      window.removeEventListener('resize', sizeChanged);
-      document.removeEventListener('pointermove', pointerMoved);
-      document.documentElement.removeEventListener('pointerleave', pointerLeft);
-      document.removeEventListener('pointerdown', pointerDown);
-      document.removeEventListener('click', clicked);
-      document.removeEventListener('visibilitychange', visibilityChanged);
-      reduce.removeEventListener('change', preferenceChanged);
-      finePointer.removeEventListener('change', pointerLeft);
-      resizeObserver.disconnect();
+      lifetime.abort();
+      context = null;
+      sprites.clear();
+      canvas.width = canvas.height = 1;
+      layer.classList.remove('is-ready');
       data('running', false);
       data('pauseReason', 'disposed');
     },
   };
+  try {
+    bind();
+    return controls;
+  } catch (error) {
+    controls.dispose();
+    throw error;
+  }
 }
