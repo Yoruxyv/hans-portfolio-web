@@ -1,0 +1,134 @@
+---
+import { formatDate } from '@/contributions/model';
+import { projects } from '@/projects/catalog';
+import { repositoryByProject } from '@/projects/repositories';
+import { loadActivity } from './load';
+const snapshot = await loadActivity(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
+const projectsByRepository = new Map<number, (typeof projects)[number]>(
+  projects.map((project) => [repositoryByProject(project.id).id, project]),
+);
+const items = snapshot?.items.map((merge) => {
+  const project = projectsByRepository.get(merge.repositoryId);
+  if (!project) throw new Error('Recent work requires a curated project.');
+  return {
+    ...merge,
+    project: project.name,
+    href: `${project.repo}/pull/${merge.number}`,
+  };
+});
+---
+
+{snapshot && (
+  <section
+    class="section recent-work shell"
+    id="recent-work"
+    aria-labelledby="recent-work-title"
+    data-no-sky
+  >
+    <div class="section-heading">
+      <div>
+        <h2 id="recent-work-title">
+          Recent <em>work.</em>
+        </h2>
+      </div>
+      <p>Recently merged changes from the projects I build.</p>
+    </div>
+    {items?.length ? (
+      <ul class="recent-work-list">
+        {items.map((item) => (
+          <li>
+            <div>
+              <span class="recent-project">{item.project}</span>
+              <a
+                data-recent-merge
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {item.title}
+              </a>
+            </div>
+            <time datetime={item.mergedAt}>{formatDate(item.mergedAt)}</time>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="recent-checked">
+        No recent project merges appeared in the checked public activity.
+      </p>
+    )}
+    <p class="recent-checked">
+      Public activity checked{' '}
+      <time datetime={snapshot.observedAt}>{formatDate(snapshot.observedAt)}</time>
+    </p>
+  </section>
+)}
+
+<style>
+  .recent-work-list {
+    margin: 0;
+    padding: 0;
+    border-block: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .recent-work-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 15px 0;
+  }
+
+  .recent-work-list li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .recent-project {
+    display: block;
+    color: var(--gold-accent);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .recent-work-list a {
+    color: var(--text);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .recent-work-list a:hover,
+  .recent-work-list a:focus-visible {
+    color: var(--gold-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .recent-work-list time,
+  .recent-checked {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .recent-checked {
+    margin-top: 12px;
+  }
+
+  @media (max-width: 580px) {
+    .recent-work-list li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      padding-block: 12px;
+    }
+  }
+
+  @media print {
+    .recent-work-list a,
+    .recent-project,
+    .recent-work-list time,
+    .recent-checked {
+      color: #111;
+    }
+  }
+</style>

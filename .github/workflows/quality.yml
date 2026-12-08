@@ -65,6 +65,7 @@ jobs:
             .quality/live-build.json
             src/contributions/live.json
             src/profile/live.json
+            src/activity/live.json
           if-no-files-found: warn
           retention-days: 14
   visual:

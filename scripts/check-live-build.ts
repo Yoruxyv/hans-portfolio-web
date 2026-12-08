@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { loadActivity } from '@/activity/load';
 import { repositoryUrl, snapshotSchema, summarize } from '@/contributions/model';
 import { loadProfile } from '@/profile/load';
 import { avatarPath } from '@/profile/snapshot';
@@ -31,6 +32,24 @@ assert(
   avatar && attr(avatar, 'src')?.endsWith('/' + avatarPath(profile.avatar.sha256)),
   'The build must render the locally synchronized avatar',
 );
+const activity = await loadActivity(true);
+assert(activity);
+const activityLinks = elements
+  .filter((node) => attr(node, 'data-recent-merge') !== undefined)
+  .map((node) => attr(node, 'href'));
+const projectById = new Map(
+  profile.repositories.map((entry) => [entry.id, entry.slug]),
+);
+const expectedActivity = activity.items.map((item) => {
+  const name = projectById.get(item.repositoryId);
+  assert(name);
+  return `https://github.com/${name}/pull/${item.number}`;
+});
+assert.deepEqual(
+  activityLinks,
+  expectedActivity,
+  'The build must render the observed public merges',
+);
 const rendered = elements
   .filter((row) => attr(row, 'class') === 'pr-row')
   .map((row) => {
@@ -47,6 +66,8 @@ assert.deepEqual(
 console.log(
   JSON.stringify({
     ...summarize(snapshot.repositories),
+    activityCount: activity.items.length,
+    activityObservedAt: activity.observedAt,
     profileObservedAt: profile.observedAt,
     avatarSha256: profile.avatar.sha256,
     htmlSha256: createHash('sha256').update(html).digest('hex'),

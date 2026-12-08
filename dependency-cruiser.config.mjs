@@ -6,7 +6,7 @@ export default {
       severity: 'error',
       from: { path: '^src/(browser|sky)/' },
       to: {
-        path: '^(scripts|src/(content|components|contributions|evidence|pages|profile|projects))/',
+        path: '^(scripts|src/(activity|content|components|contributions|evidence|pages|profile|projects))/',
       },
     },
     {
@@ -14,7 +14,7 @@ export default {
       severity: 'error',
       from: { path: '^scripts/github/' },
       to: {
-        path: '^src/(?:(?:browser|components|content|pages|sky)/|profile/(?!(?:identity|snapshot)\\.ts$)|projects/(?!repositories\\.ts$))',
+        path: '^src/(?:(?:browser|components|content|pages|sky)/|profile/(?!(?:identity|snapshot)\\.ts$)|projects/(?!repositories\\.ts$)|activity/(?!model\\.ts$))',
       },
     },
     {
