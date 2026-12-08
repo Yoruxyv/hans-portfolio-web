@@ -249,7 +249,10 @@ for (const mode of ['webgl', 'canvas2d'] as const) {
       (url) =>
         performance
           .getEntriesByName(url, 'resource')
-          .map((entry) => (entry as PerformanceResourceTiming).initiatorType),
+          .map(
+            (entry) =>
+              entry instanceof PerformanceResourceTiming && entry.initiatorType,
+          ),
       initial,
     );
     expect(initiators).toEqual(['link']);
