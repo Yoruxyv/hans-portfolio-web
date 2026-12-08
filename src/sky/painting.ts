@@ -13,6 +13,10 @@ type Uniforms = Record<
   WebGLUniformLocation | null
 >;
 
+/**
+ * Owns the painted hero surface until the page controller disposes it.
+ * Keep the poster visible until the active renderer presents a frame.
+ */
 export function mountPainting(reduced: MediaQueryList, launchFromNight: () => boolean) {
   const hero = document.getElementById('top');
   const scene = hero?.querySelector('.painted-scene');

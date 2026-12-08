@@ -11,6 +11,10 @@ type Shot = {
   color: number;
 };
 
+/**
+ * Owns the lower starfield frame loop and canvas resources.
+ * The page controller coordinates motion and calls dispose on a real teardown.
+ */
 export function mountNight(reduce: MediaQueryList) {
   const layer = document.getElementById('portfolio-night');
   const canvas = document.getElementById('portfolio-night-canvas');
