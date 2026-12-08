@@ -9,4 +9,6 @@ src/contributions/live.json
 src/contributions/live.json.*.tmp
 src/profile/live.json
 src/profile/live.json.*.tmp
+src/activity/live.json
+src/activity/live.json.*.tmp
 .lycheecache

@@ -4,3 +4,4 @@ public/media/*
 src/contributions/live.json
 .lycheecache
 src/profile/live.json
+src/activity/live.json

@@ -1,5 +1,6 @@
 ---
 import '@/styles/portfolio.css';
+import RecentWork from '@/activity/RecentWork.astro';
 import About from '@/profile/About.astro';
 import Closing from '@/components/Closing.astro';
 import Contributions from '@/components/Contributions.astro';
@@ -72,6 +73,7 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
           </p>
         </div>
         <Projects />
+        <RecentWork />
         <Contributions snapshot={snapshot} />
         <About />
         <Closing />
