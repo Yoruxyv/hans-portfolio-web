@@ -1,18 +1,32 @@
 version: 2
+
+# Routine updates follow the shared monthly schedule. Security updates use the
+# repository's independent alert and remediation settings.
+multi-ecosystem-groups:
+  routine-dependencies:
+    schedule:
+      interval: monthly
+      time: '04:00'
+      timezone: Etc/UTC
+    commit-message:
+      prefix: chore
+      include: scope
+
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: monthly
-    groups:
-      routine-npm:
-        applies-to: version-updates
-        update-types: [minor, patch]
+    patterns: ['*']
+    multi-ecosystem-group: routine-dependencies
+    rebase-strategy: disabled
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-patch, version-update:semver-minor]
+
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: monthly
-    groups:
-      routine-actions:
-        applies-to: version-updates
-        update-types: [minor, patch]
+    patterns: ['*']
+    multi-ecosystem-group: routine-dependencies
+    rebase-strategy: disabled
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-patch, version-update:semver-minor]
