@@ -141,6 +141,12 @@ it('uses reviewed pull identities when file extensions and paths misstate the wo
   expect(classify('PR_kwDOR50T8s8AAAABI-0jdg', ['README.md', 'jobstreet.ts'])).toEqual([
     'code',
   ]);
+  expect(
+    classify('PR_kwDOHy0Bzc8AAAABU0T9Qw', [
+      'crates/ruff_linter/resources/mdtest/flake8-bugbear/duplicate-handler-exception.md',
+      'crates/ruff_linter/src/rules/flake8_bugbear/rules/duplicate_exceptions.rs',
+    ]),
+  ).toEqual(['code']);
 });
 
 it('computes sample standard deviation and refuses invalid observations', () => {

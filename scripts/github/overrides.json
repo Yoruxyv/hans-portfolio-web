@@ -15,6 +15,10 @@
     "categories": ["code", "localization"],
     "reason": "Implements and tests Indonesian UI locale loading and English documentation fallback. No documentation articles are translated. https://github.com/alibaba/open-code-review/pull/2112/files"
   },
+  "PR_kwDOHy0Bzc8AAAABU0T9Qw": {
+    "categories": ["code"],
+    "reason": "Fixes Ruff B014 autofix in Rust and adds an executable Markdown test fixture with expected diagnostics. https://github.com/astral-sh/ruff/pull/31587/files"
+  },
   "PR_kwDOKNk4e88AAAABDjg1Sw": {
     "categories": ["localization"],
     "reason": "Adds the Indonesian JSON catalog and registers it in the existing switcher and language list. https://github.com/Brandawg93/PeaNUT/pull/456/files"
