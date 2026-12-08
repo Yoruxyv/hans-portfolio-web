@@ -179,3 +179,113 @@ import { media } from '@/shared/media';
     </aside>
   </div>
 </section>
+
+<style>
+  .contact-panel {
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    width: min(100%, 440px);
+    margin-top: 8px;
+    padding-bottom: 0;
+  }
+
+  .contact-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 0;
+  }
+
+  .copy-email {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    min-width: 118px;
+    min-height: 46px;
+    padding: 10px 17px;
+    border: 1px solid #ddcda45c;
+    border-radius: 999px;
+    background: transparent;
+    color: #e9dbb6;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .copy-email:hover {
+    border-color: #e9dbb6;
+    background: #e9dbb60a;
+  }
+
+  .copy-email > span {
+    grid-area: 1/1;
+    white-space: nowrap;
+  }
+
+  .copy-email .copy-done,
+  .copy-email[data-copy-state='copied'] .copy-label {
+    visibility: hidden;
+  }
+
+  .copy-email[data-copy-state='copied'] .copy-done {
+    visibility: visible;
+  }
+
+  .contact-status {
+    display: block;
+    inset-inline: 0;
+    bottom: 0;
+    min-height: 0;
+    color: #aebed8;
+    font-size: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  /* Announce success once and keep the fallback address visible and selectable. */
+  .contact-status:not([data-copy-feedback='error']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    inset: auto;
+    pointer-events: none;
+    line-height: 20px;
+  }
+
+  .contact-status[data-copy-feedback='error'] {
+    position: static;
+    width: 100%;
+    height: auto;
+    margin-top: 8px;
+    line-height: 1.6;
+    user-select: text;
+  }
+
+  @media (max-width: 580px) {
+    .contact-panel {
+      margin-top: 5px;
+    }
+
+    .copy-email {
+      font-size: 12px;
+      min-height: 44px;
+      padding: 9px 14px;
+    }
+  }
+
+  @media print {
+    .copy-email,
+    .contact-status {
+      display: none !important;
+    }
+  }
+</style>
