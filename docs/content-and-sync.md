@@ -23,7 +23,7 @@ The contribution archive and profile each carry a successful observation time an
 
 ## Eligibility and recovery
 
-The contribution archive follows the [contribution domain](../src/contributions/model.ts) and [reconciliation routine](../scripts/github/synchronize.ts). It covers public merged PRs by the approved GitHub author where the destination has more than 100 stars and falls outside the excluded owner policy. Search partitions disjoint UTC creation ranges when the search cap is reached. Candidate identities, pagination, current destination metadata and changed-file totals must reconcile before publication.
+The contribution archive follows the [contribution domain](../src/contributions/model.ts) and [reconciliation routine](../scripts/github/synchronize.ts). It covers public merged PRs by the approved GitHub author where the destination has more than 100 stars and falls outside the excluded owner policy. The public search link and API discovery share the same owner exclusions. The refresh verifies destination ownership again against current repository metadata. The search and examined counts in the snapshot describe the external candidates returned by that query. Search partitions disjoint UTC creation ranges when the search cap is reached. Candidate identities, pagination, current destination metadata and changed-file totals must reconcile before publication.
 
 The search result is the discovery boundary and may lag GitHub activity. A fully reconciled result with zero qualifying contributions fails closed for maintainer review. Categories come from changed paths and a PR may occupy several categories. [Reviewed overrides](../scripts/github/overrides.json) carry the PR node ID, categories and a reason.
 

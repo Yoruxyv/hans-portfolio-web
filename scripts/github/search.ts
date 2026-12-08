@@ -1,4 +1,4 @@
-import { author } from '@/contributions/model';
+import { externalMergedPullQuery } from '@/contributions/model';
 import { GitHubError, type Client } from './client';
 import { searchResult } from './schema';
 
@@ -10,7 +10,7 @@ const date = (value: number) => new Date(value).toISOString().slice(0, 10);
 
 function searchPath(filter: string, page: number): string {
   const query = new URLSearchParams({
-    q: `author:${author} is:pr is:merged is:public ${filter}`.trim(),
+    q: `${externalMergedPullQuery} is:public ${filter}`.trim(),
     sort: 'created',
     order: 'asc',
     page: String(page),
@@ -19,7 +19,7 @@ function searchPath(filter: string, page: number): string {
   return `/search/issues?${query}`;
 }
 
-/** Partition the archive by UTC creation day only when the unrestricted query exceeds GitHub's ceiling. */
+/** Partition the archive by UTC creation day only when the external contribution query exceeds GitHub's ceiling. */
 export async function discover(client: Client, now: Date) {
   async function page(filter: string, index: number) {
     const path = searchPath(filter, index);
