@@ -36,7 +36,7 @@ import { readFile } from 'node:fs/promises';
 ---
 <script type="application/json">"import('node:fs')"</script>
 <script>
-  import { type RecordShape } from '../content/domain';
+  import type { RecordShape } from '../content/domain';
   import '../browser/page';
 </script>`,
     'src/content/domain.ts': 'export interface RecordShape { id: string }',
@@ -104,5 +104,23 @@ it('rejects an Astro module in a browser-owned folder and browser execution from
   expect(errors).toEqual([
     'Browser dependency in Astro frontmatter: src/pages/index.astro → src/shared/bridge.ts → src/browser/title.ts (src/shared/bridge.ts:1)',
     'Build-time dependency in browser: src/pages/index.astro → src/browser/Card.astro (src/pages/index.astro:4)',
+  ]);
+});
+
+it('rejects side-effect imports and reexports even if all named bindings are types', async () => {
+  const errors = await fixture({
+    'src/pages/index.astro': `<p>é</p>
+<script>
+  import type { Stats } from 'node:fs';
+  export type { Socket } from 'node:net';
+  import { type FileHandle } from 'node:fs/promises';
+  export { type Socket } from 'node:net';
+  import fs, { type Dirent } from 'node:fs';
+</script>`,
+  });
+  expect(errors).toEqual([
+    'Unapproved browser dependency: src/pages/index.astro → node:fs (src/pages/index.astro:7)',
+    'Unapproved browser dependency: src/pages/index.astro → node:fs/promises (src/pages/index.astro:5)',
+    'Unapproved browser dependency: src/pages/index.astro → node:net (src/pages/index.astro:6)',
   ]);
 });

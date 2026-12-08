@@ -26,6 +26,7 @@ type Edge = {
   line: number;
 };
 type Graph = Map<string, Edge[]>;
+type Violation = (edge: Edge, owner: string) => string | undefined;
 
 function relativePath(project: string, file: string) {
   return relative(project, file).split(sep).join('/');
@@ -62,7 +63,7 @@ function checkReachable(
   edges: Edge[],
   seen: Set<string>,
   errors: Set<string>,
-  reason: (edge: Edge, owner: string) => string | undefined,
+  reason: Violation,
 ) {
   const from = path.at(-1) ?? '';
   for (const edge of edges) {
@@ -96,33 +97,45 @@ function clientViolation(edge: Edge, from: string) {
   return undefined;
 }
 
+function checkPolicy(
+  graph: Graph,
+  errors: Set<string>,
+  entries: (file: string, edges: Edge[]) => Edge[],
+  reason: Violation,
+) {
+  const seen = new Set<string>();
+  for (const [file, edges] of graph)
+    checkReachable(graph, [file], entries(file, edges), seen, errors, reason);
+}
+
+function clientEntries(file: string, edges: Edge[]) {
+  return browser.test(file) ? edges : edges.filter((edge) => edge.client);
+}
+
+function frontmatterEntries(file: string, edges: Edge[]) {
+  return file.endsWith('.astro') ? edges.filter((edge) => !edge.client) : [];
+}
+
+function acquisitionEntries(file: string, edges: Edge[]) {
+  return acquisition.test(file) ? edges : [];
+}
+
 function enforceOwnership(graph: Graph, errors: Set<string>) {
-  const seenClients = new Set<string>();
-  const seenBuild = new Set<string>();
-  const seenAcquisition = new Set<string>();
-  for (const [file, edges] of graph) {
-    if (browser.test(file) || edges.some((edge) => edge.client)) {
-      const entries = browser.test(file) ? edges : edges.filter((edge) => edge.client);
-      checkReachable(graph, [file], entries, seenClients, errors, clientViolation);
-    }
-    if (file.endsWith('.astro')) {
-      const frontmatter = edges.filter((edge) => !edge.client);
-      checkReachable(graph, [file], frontmatter, seenBuild, errors, (edge) =>
-        browser.test(edge.to) ? 'Browser dependency in Astro frontmatter' : undefined,
-      );
-    }
-    if (acquisition.test(file)) {
-      checkReachable(graph, [file], edges, seenAcquisition, errors, (edge) =>
-        acquisitionForbidden.test(edge.to)
-          ? 'UI or content dependency in GitHub acquisition'
-          : undefined,
-      );
-    }
-  }
-  for (const edge of graph.get(portable) ?? []) {
-    if (!edge.typeOnly && edge.to !== 'zod')
-      errors.add(`Non-portable contract dependency: ${portable} → ${edge.to}`);
-  }
+  checkPolicy(graph, errors, clientEntries, clientViolation);
+  checkPolicy(graph, errors, frontmatterEntries, (edge) =>
+    browser.test(edge.to) ? 'Browser dependency in Astro frontmatter' : undefined,
+  );
+  checkPolicy(graph, errors, acquisitionEntries, (edge) =>
+    acquisitionForbidden.test(edge.to)
+      ? 'UI or content dependency in GitHub acquisition'
+      : undefined,
+  );
+
+  const forbidden = (graph.get(portable) ?? []).filter(
+    (edge) => !edge.typeOnly && edge.to !== 'zod',
+  );
+  for (const edge of forbidden)
+    errors.add('Non-portable contract dependency: ' + portable + ' → ' + edge.to);
 }
 
 async function readEdges(

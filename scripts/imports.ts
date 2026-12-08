@@ -49,30 +49,32 @@ type Reference = {
   attribute?: boolean;
 };
 
-function isTypeOnly(node: ts.ImportDeclaration | ts.ExportDeclaration) {
-  if (ts.isExportDeclaration(node)) {
-    const list = node.exportClause;
-    return (
-      node.isTypeOnly ||
-      Boolean(
-        list &&
-        ts.isNamedExports(list) &&
-        list.elements.length &&
-        list.elements.every((item) => item.isTypeOnly),
-      )
-    );
+type SyntaxReference = {
+  literal: ts.Node | undefined;
+  typeOnly: boolean;
+};
+
+// Verbatim module syntax preserves the side effect of named-list type specifiers.
+function declarationReference(node: ts.Node): SyntaxReference | undefined {
+  if (ts.isImportDeclaration(node)) {
+    return {
+      literal: node.moduleSpecifier,
+      typeOnly: node.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
+    };
   }
-  const clause = node.importClause;
-  const list = clause?.namedBindings;
-  return Boolean(
-    clause?.phaseModifier === ts.SyntaxKind.TypeKeyword ||
-    (clause &&
-      !clause.name &&
-      list &&
-      ts.isNamedImports(list) &&
-      list.elements.length &&
-      list.elements.every((item) => item.isTypeOnly)),
-  );
+  if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
+    return { literal: node.moduleSpecifier, typeOnly: node.isTypeOnly };
+  }
+  if (
+    ts.isImportEqualsDeclaration(node) &&
+    ts.isExternalModuleReference(node.moduleReference)
+  ) {
+    return { literal: node.moduleReference.expression, typeOnly: node.isTypeOnly };
+  }
+  if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+    return { literal: node.argument.literal, typeOnly: true };
+  }
+  return undefined;
 }
 
 function isModuleCall(expression: ts.Expression) {
@@ -109,66 +111,76 @@ function syntaxReferences(text: string, file: string, offset: number, client: bo
     }
   }
 
+  function recordCall(node: ts.CallExpression) {
+    if (!isModuleCall(node.expression)) return;
+    const literal = ts.isPropertyAccessExpression(node.expression)
+      ? undefined
+      : node.arguments[0];
+    record(node, literal, false);
+  }
+
   function visit(node: ts.Node) {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      if (node.moduleSpecifier) record(node, node.moduleSpecifier, isTypeOnly(node));
-    } else if (
-      ts.isImportEqualsDeclaration(node) &&
-      ts.isExternalModuleReference(node.moduleReference)
-    ) {
-      record(node, node.moduleReference.expression, node.isTypeOnly);
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      record(node, node.argument.literal, true);
-    } else if (ts.isCallExpression(node) && isModuleCall(node.expression)) {
-      record(
-        node,
-        ts.isPropertyAccessExpression(node.expression) ? undefined : node.arguments[0],
-        false,
-      );
-    }
+    const declaration = declarationReference(node);
+    if (declaration) record(node, declaration.literal, declaration.typeOnly);
+    if (ts.isCallExpression(node)) recordCall(node);
     ts.forEachChild(node, visit);
   }
   visit(tree);
   return references;
 }
 
-function scriptReferences(
-  node: Extract<AstroNode, { type: 'element' }>,
-  text: string,
-  start: number,
-) {
+type AstroElement = Extract<AstroNode, { type: 'element' }>;
+
+function scriptMime(node: AstroElement) {
   const type = node.attributes.find((item) => item.name === 'type');
-  const mime =
-    type?.kind === 'quoted'
-      ? type.value.split(';')[0]?.trim().toLowerCase()
-      : undefined;
+  if (type?.kind !== 'quoted') return '';
+  return type.value.split(';', 1)[0]?.trim().toLowerCase() ?? '';
+}
+
+function scriptSource(node: AstroElement, start: number): Reference | undefined {
+  const src = node.attributes.find((item) => item.name === 'src');
+  if (!src) return undefined;
+  return {
+    start,
+    end: start,
+    ...(src.kind === 'quoted' ? { value: src.value } : {}),
+    client: true,
+    typeOnly: false,
+    attribute: true,
+  };
+}
+
+function scriptBodyReferences(child: AstroNode, text: string, start: number) {
+  if (child.type !== 'text' || !child.value) return [];
+  const codeStart = text.indexOf(child.value, start);
+  return codeStart < 0
+    ? []
+    : syntaxReferences(child.value, 'script.ts', codeStart, true);
+}
+
+function scriptReferences(node: AstroElement, text: string, start: number) {
+  const mime = scriptMime(node);
   if (mime === 'importmap')
     return [{ start, end: start, client: true, typeOnly: false }];
-  if (
-    mime &&
-    /^(?:application\/((?:ld\+)?json)|text\/plain|speculationrules)$/.test(mime)
-  ) {
+  if (/^(?:application\/((?:ld\+)?json)|text\/plain|speculationrules)$/.test(mime))
     return [];
-  }
-  const src = node.attributes.find((item) => item.name === 'src');
-  if (src)
-    return [
-      {
-        start,
-        end: start,
-        ...(src.kind === 'quoted' ? { value: src.value } : {}),
-        client: true,
-        typeOnly: false,
-        attribute: true,
-      },
-    ];
-  return node.children.flatMap((child) => {
-    if (child.type !== 'text' || !child.value) return [];
-    const codeStart = text.indexOf(child.value, start);
-    return codeStart < 0
-      ? []
-      : syntaxReferences(child.value, 'script.ts', codeStart, true);
-  });
+
+  const source = scriptSource(node, start);
+  return source
+    ? [source]
+    : node.children.flatMap((child) => scriptBodyReferences(child, text, start));
+}
+
+function astroNodeReferences(node: AstroNode, text: string, bytes: Buffer) {
+  const offset = node.position?.start.offset;
+  if (offset === undefined) return [];
+  // Astro positions count bytes, while TypeScript and string slicing use UTF-16.
+  const start = bytes.subarray(0, offset).toString().length;
+  if (node.type === 'frontmatter')
+    return syntaxReferences(node.value, 'frontmatter.ts', start + 3, false);
+  if (node.type === 'element' && node.name === 'script')
+    return scriptReferences(node, text, start);
+  return [];
 }
 
 export function moduleReferencesIn(text: string, file: string): Reference[] {
@@ -177,15 +189,7 @@ export function moduleReferencesIn(text: string, file: string): Reference[] {
   const result: Reference[] = [];
   const bytes = Buffer.from(text);
   function visit(node: AstroNode) {
-    const offset = node.position?.start.offset;
-    const start =
-      offset === undefined ? undefined : bytes.subarray(0, offset).toString().length;
-    if (start !== undefined && node.type === 'frontmatter') {
-      result.push(...syntaxReferences(node.value, 'frontmatter.ts', start + 3, false));
-    }
-    if (start !== undefined && node.type === 'element' && node.name === 'script') {
-      result.push(...scriptReferences(node, text, start));
-    }
+    result.push(...astroNodeReferences(node, text, bytes));
     if ('children' in node) node.children.forEach(visit);
   }
   visit(ast);
@@ -209,26 +213,24 @@ function exactFile(path: string, project: string) {
   });
 }
 
+function explicitPath(value: string, file: string, project: string) {
+  return value.startsWith('@/')
+    ? join(project, 'src', value.slice(2))
+    : resolve(dirname(file), value);
+}
+
 export function moduleResolution(
   value: string,
   file: string,
   options: ts.CompilerOptions,
   project = root,
 ) {
-  if (
-    value.startsWith('node:') ||
-    virtualModules.has(value) ||
-    value.startsWith('https:')
-  )
-    return value;
+  if (/^(?:node|https):/.test(value) || virtualModules.has(value)) return value;
   const result = ts.resolveModuleName(value, file, options, ts.sys).resolvedModule
     ?.resolvedFileName;
-  const local = value.startsWith('.') || value.startsWith('@/') || isAbsolute(value);
-  if (!local) return result;
+  if (!/^(?:\.|@\/)/.test(value) && !isAbsolute(value)) return result;
   if (result && exactFile(result, project)) return result;
-  const explicit = value.startsWith('@/')
-    ? join(project, 'src', value.slice(2))
-    : resolve(dirname(file), value);
+  const explicit = explicitPath(value, file, project);
   return exactFile(explicit, project) ? explicit : undefined;
 }
 
