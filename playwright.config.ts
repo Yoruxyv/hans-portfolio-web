@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { portfolioPreviewPort, siteBase } from './scripts/site-base.ts';
 
-const base = process.env.PORTFOLIO_BASE ?? '/';
-const baseURL = `http://127.0.0.1:4173${base.replace(/\/$/, '')}/`;
+const baseURL = `http://127.0.0.1:${portfolioPreviewPort}${siteBase(process.env.PORTFOLIO_BASE)}`;
 const executablePath = process.env.PORTFOLIO_CHROME;
 export default defineConfig({
   testDir: './tests/e2e',

@@ -2,7 +2,7 @@
   {
     "id": "tachyron",
     "name": "Tachyron",
-    "repo": "https://github.com/Yoruxyv/tachyron",
+    "repository": "Yoruxyv/tachyron",
     "description": "A Python image-processing and benchmarking workbench for comparing worker counts, inspecting outcomes, and checking output parity.",
     "role": "Personal project",
     "tech": ["Python", "React", "TypeScript"],
@@ -29,32 +29,32 @@
     "sources": [
       {
         "label": "Source repository",
-        "url": "https://github.com/Yoruxyv/tachyron",
+        "target": "repository",
         "detail": "Code, documentation, and project scope"
       },
       {
         "label": "Experiment report",
-        "url": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/README.md",
+        "target": "report",
         "detail": "Workload, protocol, results, and limits"
       },
       {
         "label": "Raw batch observations",
-        "url": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/batch-observations.csv",
+        "target": "observations",
         "detail": "Warm-ups and all measured batches"
       },
       {
         "label": "Configuration summaries",
-        "url": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/configuration-summary.csv",
+        "target": "summaries",
         "detail": "Mean times, spread, speedups, and memory"
       },
       {
         "label": "Hardware records",
-        "url": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/hardware.csv",
+        "target": "hardware",
         "detail": "Recorded CPU identifiers and system context"
       },
       {
         "label": "Experiment protocol",
-        "url": "https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/protocol.json",
+        "target": "protocol",
         "detail": "Configuration and execution version"
       }
     ],
@@ -72,17 +72,12 @@
       "Optional distributed modes use Cassandra task storage, authenticated workers, and JetStream ingress and replay.",
       "Repeated measurements and per-image receipts make individual runs inspectable.",
       "Decoded-output checks help compare pipeline results, with benchmark conclusions kept specific to their workload and devices."
-    ],
-    "image": {
-      "path": "media/tachyron.png",
-      "width": 1440,
-      "height": 640
-    }
+    ]
   },
   {
     "id": "semantix",
     "name": "Semantix",
-    "repo": "https://github.com/Yoruxyv/semantix",
+    "repository": "Yoruxyv/semantix",
     "description": "An asynchronous Python library that reuses cached responses for semantically similar prompts, with configurable storage and an optional dashboard.",
     "role": "Personal project",
     "tech": ["Python", "FastAPI", "React"],
@@ -109,22 +104,22 @@
     "sources": [
       {
         "label": "Source repository",
-        "url": "https://github.com/Yoruxyv/semantix",
+        "target": "repository",
         "detail": "Code, documentation, and project scope"
       },
       {
         "label": "Credential-free example",
-        "url": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/examples/custom_integration.py",
+        "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/examples/custom_integration.py",
         "detail": "Pinned source from the reviewed example"
       },
       {
         "label": "Guide",
-        "url": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/README.md",
+        "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/README.md",
         "detail": "Pinned source from the reviewed example"
       },
       {
         "label": "Resultcontract",
-        "url": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/src/semantix_cache/models.py",
+        "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/src/semantix_cache/models.py",
         "detail": "Pinned source from the reviewed example"
       }
     ],
@@ -142,17 +137,12 @@
       "Storage options include memory, SQLite, MySQL, PostgreSQL/pgvector, and Redis or Valkey; the server and dashboard are optional.",
       "Confirmed hits check candidate validity, retention, and revision before returning a cached response.",
       "The credential-free example demonstrates miss, write, and confirmed-hit behavior; semantic match quality depends on the application's embeddings and workload."
-    ],
-    "image": {
-      "path": "media/semantix.png",
-      "width": 1440,
-      "height": 960
-    }
+    ]
   },
   {
     "id": "repoditor",
     "name": "RepoDitor",
-    "repo": "https://github.com/Yoruxyv/RepoDitor",
+    "repository": "Yoruxyv/RepoDitor",
     "description": "A Windows desktop application for inspecting and editing local R.E.P.O. saves, with typed operations, validation, and backups.",
     "role": "Personal project",
     "tech": ["Tauri", "React", "Python"],
@@ -179,7 +169,7 @@
     "sources": [
       {
         "label": "Source repository",
-        "url": "https://github.com/Yoruxyv/RepoDitor",
+        "target": "repository",
         "detail": "Code, documentation, and project scope"
       }
     ],
@@ -197,17 +187,12 @@
       "The Python backend owns save parsing, validation, backups, game semantics, and encrypted writes.",
       "Supported edits are constrained by the save data and established game semantics.",
       "Release documentation includes checksum verification and a manual in-game compatibility check."
-    ],
-    "image": {
-      "path": "media/repoditor.png",
-      "width": 1918,
-      "height": 1015
-    }
+    ]
   },
   {
     "id": "pangankita",
     "name": "PanganKita",
-    "repo": "https://github.com/PanganKita-Labs/android",
+    "repository": "PanganKita-Labs/android",
     "description": "A Flutter team prototype exploring nearby discovery and pickup of surplus food in Indonesia.",
     "role": "Team lead & software quality",
     "tech": ["Flutter", "Dart"],
@@ -234,7 +219,7 @@
     "sources": [
       {
         "label": "Source repository",
-        "url": "https://github.com/PanganKita-Labs/android",
+        "target": "repository",
         "detail": "Code, documentation, and project scope"
       }
     ],
@@ -252,11 +237,6 @@
       "Live account authentication, reservations, payments, messaging, and pickup confirmation are not implemented in the prototype.",
       "A documented app walkthrough and screenshot catalog make the prototype's screens and interactions reviewable.",
       "Product outcomes and environmental impact remain goals for future validation."
-    ],
-    "image": {
-      "path": "media/pangankita.png",
-      "width": 1080,
-      "height": 2338
-    }
+    ]
   }
 ]

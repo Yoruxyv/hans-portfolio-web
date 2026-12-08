@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { siteBase } from './site-base';
 
 export function nodes(
   node: DefaultTreeAdapterTypes.Node,
@@ -33,7 +34,7 @@ export async function brokenLinks(html: string, directory: string, base = '/') {
       return ['href', 'src'].includes(attr.name) ? [attr.value] : [];
     }),
   );
-  const root = new URL(base.replace(/\/$/, '') + '/', 'https://portfolio.invalid');
+  const root = new URL(siteBase(base), 'https://portfolio.invalid');
   const errors: string[] = [];
   for (const value of new Set(attrs)) {
     const error = await invalidLink(value, root, ids, directory);

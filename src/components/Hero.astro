@@ -1,4 +1,5 @@
 ---
+import { familyName, givenName } from '@/profile/identity';
 import { painting, paintingSrcset } from '@/shared/artwork';
 import { media } from '@/shared/media';
 interface Props {
@@ -51,7 +52,7 @@ const { total } = Astro.props;
     id="window-discovery"
     type="button"
     data-open-desk
-    aria-label="Open a window into Hans’s work"
+    aria-label={`Open a window into ${givenName}’s work`}
   >
     <span class="sky-window-light" aria-hidden="true"></span>
     <span class="discovery-label">There’s a light on.</span>
@@ -60,7 +61,7 @@ const { total } = Astro.props;
     <div class="hero-copy">
       <p class="eyebrow hero-eyebrow">Software developer · Indonesia</p>
       <h1 id="hero-title">
-        Hans <em>Valerie.</em>
+        {givenName} <em>{familyName}.</em>
       </h1>
       <p class="hero-description">
         I build developer tools, explore how systems behave, and contribute to the

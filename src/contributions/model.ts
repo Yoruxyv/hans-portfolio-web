@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { githubAccount } from '@/profile/identity';
 
-export const author = 'Yoruxyv';
+export const author = githubAccount.login;
 export const apiVersion = '2026-03-10';
 export const excludedOwners = [author, 'PanganKita-Labs'].map((owner) =>
   owner.toLowerCase(),

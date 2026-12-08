@@ -1,7 +1,7 @@
 ---
-import projects from '@/content/projects.json';
+import { projects } from './catalog';
 import { media } from '@/shared/media';
-import Spark from './Spark.astro';
+import Spark from '@/components/Spark.astro';
 ---
 
 <section class="section shell" id="projects" aria-labelledby="projects-title">
@@ -39,7 +39,7 @@ import Spark from './Spark.astro';
             aria-label={`Inspect screenshot: ${project.name}`}
           >
             <img
-              src={media(project.image.path.replace('media/', ''))}
+              src={media(project.image.file)}
               width={project.image.width}
               height={project.image.height}
               alt={project.caption}

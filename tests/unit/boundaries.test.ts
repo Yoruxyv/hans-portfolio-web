@@ -124,3 +124,18 @@ it('rejects side-effect imports and reexports even if all named bindings are typ
     'Unapproved browser dependency: src/pages/index.astro → node:net (src/pages/index.astro:6)',
   ]);
 });
+
+it('allows the portable identity contract but rejects runtime dependencies from it', async () => {
+  const errors = await fixture({
+    'src/contributions/model.ts':
+      "export { githubAccount } from '../profile/identity';",
+    'src/profile/identity.ts':
+      "import 'node:fs'; export const githubAccount = 'author';",
+    'scripts/github/client.ts': "import '../../src/profile/content';",
+    'src/profile/content.ts': "export const name = 'Curated name';",
+  });
+  expect(errors).toEqual([
+    'Non-portable contract dependency: src/profile/identity.ts → node:fs',
+    'UI or content dependency in GitHub acquisition: scripts/github/client.ts → src/profile/content.ts (scripts/github/client.ts:1)',
+  ]);
+});

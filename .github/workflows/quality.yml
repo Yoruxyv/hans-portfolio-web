@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 12
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-      PORTFOLIO_BASE: /hans-portfolio-web/
+      PORTFOLIO_BASE: /${{ github.event.repository.name }}/
       PORTFOLIO_REQUIRE_LIVE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +75,7 @@ jobs:
       options: --ipc=host
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-      PORTFOLIO_BASE: /hans-portfolio-web/
+      PORTFOLIO_BASE: /${{ github.event.repository.name }}/
       PORTFOLIO_REQUIRE_LIVE: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
