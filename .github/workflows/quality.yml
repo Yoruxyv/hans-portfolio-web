@@ -54,6 +54,8 @@ jobs:
           npm run links:check
           npm run assets:check
           npx --no-install tsx scripts/check-live-build.ts | tee .quality/live-build.json
+      - name: Measure the authenticated production build
+        run: npm run lighthouse:check
       - name: Preserve live-sync evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -63,6 +65,7 @@ jobs:
           path: |
             .quality/live-sync.json
             .quality/live-build.json
+            .quality/lighthouse/
             src/contributions/live.json
             src/profile/live.json
             src/activity/live.json
@@ -106,6 +109,11 @@ jobs:
       VERIFICATION: ${{ needs.verification.result }}
       VISUAL: ${{ needs.visual.result }}
       LIVE_SYNC: ${{ needs.live-sync.result }}
+      REQUIRE_LIVE: >-
+        ${{ github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login == github.repository_owner &&
+          github.actor == github.repository_owner }}
       PR_TITLE: ${{ github.event.pull_request.title }}
     steps:
       - name: Require verification and a Conventional Commit title
@@ -113,7 +121,13 @@ jobs:
         run: |
           test "$VERIFICATION" = success
           test "$VISUAL" = success
-          [[ "$LIVE_SYNC" == success || "$LIVE_SYNC" == skipped ]]
+          case "$REQUIRE_LIVE:$LIVE_SYNC" in
+            true:success|false:skipped) ;;
+            *)
+              echo "::error::Unexpected live verification result: $LIVE_SYNC (required: $REQUIRE_LIVE)"
+              exit 1
+              ;;
+          esac
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             pattern='^(feat|fix|refactor|chore|docs|test|ci|build|perf|style|revert)(\([a-z0-9][a-z0-9/-]*\))?!?: [^[:space:]].*$'
             if ! [[ "$PR_TITLE" =~ $pattern ]]; then
