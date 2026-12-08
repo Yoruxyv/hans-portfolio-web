@@ -32,9 +32,14 @@ export function mountDiscovery(
     position(moon, 0.895, 0.19);
     position(windowButton, 0.68, 0.84);
   };
-  const observer = new ResizeObserver(align);
-  observer.observe(hero);
-  observer.observe(surface);
+  let observer: ResizeObserver | undefined;
+  try {
+    observer = new ResizeObserver(align);
+    observer.observe(hero);
+    observer.observe(surface);
+  } catch {
+    observer?.disconnect();
+  }
   window.addEventListener('resize', align, { passive: true, signal });
   align();
   let timeout = 0;
@@ -96,7 +101,7 @@ export function mountDiscovery(
   signal.addEventListener(
     'abort',
     () => {
-      observer.disconnect();
+      observer?.disconnect();
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
     },

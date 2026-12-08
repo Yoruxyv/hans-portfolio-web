@@ -13,11 +13,7 @@ type Uniforms = Record<
   WebGLUniformLocation | null
 >;
 
-export function mountPainting(
-  reduced: MediaQueryList,
-  signal: AbortSignal,
-  launchFromNight: () => boolean,
-) {
+export function mountPainting(reduced: MediaQueryList, launchFromNight: () => boolean) {
   const hero = document.getElementById('top');
   const scene = hero?.querySelector('.painted-scene');
   const surface = hero?.querySelector('.painting-surface');
@@ -29,7 +25,7 @@ export function mountPainting(
     !(image instanceof HTMLImageElement)
   )
     return;
-  return createPainting(hero, scene, surface, image, reduced, signal, launchFromNight);
+  return createPainting(hero, scene, surface, image, reduced, launchFromNight);
 }
 
 function createPainting(
@@ -38,9 +34,10 @@ function createPainting(
   surface: Element,
   image: HTMLImageElement,
   reduced: MediaQueryList,
-  signal: AbortSignal,
   launchFromNight: () => boolean,
 ) {
+  const lifetime = new AbortController();
+  const { signal } = lifetime;
   let canvas = document.createElement('canvas');
   canvas.className = 'living-painting';
   canvas.id = 'living-painting';
@@ -133,7 +130,9 @@ function createPainting(
   }`;
 
   function active() {
-    return enabled && !reduced.matches && visible && !document.hidden;
+    return (
+      !signal.aborted && enabled && !reduced.matches && visible && !document.hidden
+    );
   }
   function compile(gl: WebGLRenderingContext, type: number, code: string) {
     const shader = gl.createShader(type);
@@ -309,6 +308,7 @@ function createPainting(
   }
   function releaseWebGL() {
     if (gl) {
+      gl.useProgram(null);
       gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
@@ -364,9 +364,15 @@ function createPainting(
       throw new Error('Painting initialization cancelled.');
   }
 
+  // WebGL may return null on resource exhaustion despite the DOM declaration.
+  function requireResource<T>(resource: T | null, name: string): T {
+    if (resource === null) throw new Error('Painting ' + name + ' unavailable');
+    return resource;
+  }
+
   function configureVertices(context: WebGLRenderingContext, linked: WebGLProgram) {
     context.useProgram(linked);
-    buffer = context.createBuffer();
+    buffer = requireResource(context.createBuffer(), 'vertex buffer');
     context.bindBuffer(context.ARRAY_BUFFER, buffer);
     context.bufferData(
       context.ARRAY_BUFFER,
@@ -374,12 +380,13 @@ function createPainting(
       context.STATIC_DRAW,
     );
     const position = context.getAttribLocation(linked, 'a_position');
+    if (position < 0) throw new Error('Painting vertex binding unavailable');
     context.enableVertexAttribArray(position);
     context.vertexAttribPointer(position, 2, context.FLOAT, false, 0, 0);
   }
 
   function uploadPainting(context: WebGLRenderingContext, linked: WebGLProgram) {
-    texture = context.createTexture();
+    texture = requireResource(context.createTexture(), 'texture');
     context.activeTexture(context.TEXTURE0);
     context.bindTexture(context.TEXTURE_2D, texture);
     context.texParameteri(
@@ -404,14 +411,29 @@ function createPainting(
     );
     context.pixelStorei(context.UNPACK_FLIP_Y_WEBGL, false);
     uploadSelectedImage(context);
-    context.uniform1i(context.getUniformLocation(linked, 'u_image'), 0);
-    uniforms = {
+    const imageUniform = context.getUniformLocation(linked, 'u_image');
+    const bindings = {
       time: context.getUniformLocation(linked, 'u_time'),
       pointer: context.getUniformLocation(linked, 'u_pointer'),
       pulse: context.getUniformLocation(linked, 'u_pulse'),
       motion: context.getUniformLocation(linked, 'u_motion'),
     };
+    if (
+      !imageUniform ||
+      Object.values(bindings).some((location) => location === null)
+    ) {
+      throw new Error('Painting shader bindings unavailable');
+    }
+    context.uniform1i(imageUniform, 0);
+    verifyWebGL(context);
+    uniforms = bindings;
   }
+  function verifyWebGL(context: WebGLRenderingContext) {
+    if (context.isContextLost() || context.getError() !== context.NO_ERROR) {
+      throw new Error('Painting WebGL setup or texture upload failed');
+    }
+  }
+
   function uploadSelectedImage(context: WebGLRenderingContext) {
     context.texImage2D(
       context.TEXTURE_2D,
@@ -426,8 +448,10 @@ function createPainting(
   function refreshPainting() {
     if (!ready) return;
     try {
-      if (gl) uploadSelectedImage(gl);
-      else patches = makePatches();
+      if (gl) {
+        uploadSelectedImage(gl);
+        verifyWebGL(gl);
+      } else patches = makePatches();
       draw();
     } catch {
       if (gl) boot2d();
@@ -443,7 +467,7 @@ function createPainting(
       // Shader compilation can block on a software GPU. Yield between each stage.
       await nextBootTask(context);
       fs = compile(context, context.FRAGMENT_SHADER, fragment);
-      const linked = context.createProgram();
+      const linked = requireResource(context.createProgram(), 'program');
       program = linked;
       context.attachShader(linked, vs);
       context.attachShader(linked, fs);
@@ -574,7 +598,9 @@ function createPainting(
       }
     },
     dispose() {
-      cancelAnimationFrame(raf);
+      if (signal.aborted) return;
+      lifetime.abort();
+      staticFallback();
       stopMeteors();
       releaseWebGL();
       context2d = null;
@@ -582,111 +608,125 @@ function createPainting(
       canvas.remove();
     },
   };
-  hero.addEventListener(
-    'pointermove',
-    (event) => {
-      if (!active() || !fine.matches || event.pointerType === 'touch') return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest('a,button,input,select,textarea,summary,.hero-copy')
-      ) {
+  function bind() {
+    hero.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!active() || !fine.matches || event.pointerType === 'touch') return;
+        if (
+          event.target instanceof Element &&
+          event.target.closest('a,button,input,select,textarea,summary,.hero-copy')
+        ) {
+          target.active = 0;
+          canvas.dataset.pointerActive = 'false';
+          return;
+        }
+        const point = uvAt(event.clientX, event.clientY);
+        const inside = isSky(point);
+        target.active = inside ? 1 : 0;
+        if (inside) {
+          target.x = point.x;
+          target.y = point.y;
+        }
+        canvas.dataset.pointerActive = String(inside);
+        if (inside) canvas.dataset.lastInteraction = 'paint-flow';
+      },
+      { passive: true, signal },
+    );
+    hero.addEventListener(
+      'pointerleave',
+      () => {
         target.active = 0;
         canvas.dataset.pointerActive = 'false';
-        return;
-      }
-      const point = uvAt(event.clientX, event.clientY);
-      const inside = isSky(point);
-      target.active = inside ? 1 : 0;
-      if (inside) {
-        target.x = point.x;
-        target.y = point.y;
-      }
-      canvas.dataset.pointerActive = String(inside);
-      if (inside) canvas.dataset.lastInteraction = 'paint-flow';
-    },
-    { passive: true, signal },
-  );
-  hero.addEventListener(
-    'pointerleave',
-    () => {
-      target.active = 0;
-      canvas.dataset.pointerActive = 'false';
-    },
-    { passive: true, signal },
-  );
-  hero.addEventListener('click', (event) => {
-    if (
-      !active() ||
-      (event.target instanceof Element &&
-        event.target.closest('a,button,input,select,textarea,summary,.hero-copy'))
-    )
-      return;
-    const point = uvAt(event.clientX, event.clientY);
-    if (isSky(point)) launchStar(event.clientX, event.clientY);
-  });
-  canvas.addEventListener(
-    'webglcontextlost',
-    (event) => {
-      event.preventDefault();
-      lost = true;
-      boot2d();
-    },
-    { signal },
-  );
-  document.addEventListener('visibilitychange', sync, { signal });
-  reduced.addEventListener('change', sync, { signal });
-  fine.addEventListener(
-    'change',
-    () => {
-      target.active = 0;
-    },
-    { signal },
-  );
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry?.isIntersecting ?? false;
-      sync();
-    });
-    observer.observe(hero);
+      },
+      { passive: true, signal },
+    );
+    hero.addEventListener(
+      'click',
+      (event) => {
+        if (
+          !active() ||
+          (event.target instanceof Element &&
+            event.target.closest('a,button,input,select,textarea,summary,.hero-copy'))
+        )
+          return;
+        const point = uvAt(event.clientX, event.clientY);
+        if (isSky(point)) launchStar(event.clientX, event.clientY);
+      },
+      { signal },
+    );
+    canvas.addEventListener(
+      'webglcontextlost',
+      (event) => {
+        if (event.currentTarget !== canvas || !gl) return;
+        event.preventDefault();
+        lost = true;
+        boot2d();
+      },
+      { signal },
+    );
+    document.addEventListener('visibilitychange', sync, { signal });
+    reduced.addEventListener('change', sync, { signal });
+    fine.addEventListener(
+      'change',
+      () => {
+        target.active = 0;
+      },
+      { signal },
+    );
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry?.isIntersecting ?? false;
+        sync();
+      });
+      signal.addEventListener(
+        'abort',
+        () => {
+          observer.disconnect();
+        },
+        { once: true },
+      );
+      observer.observe(hero);
+    }
+    const size = new ResizeObserver(resize);
     signal.addEventListener(
       'abort',
       () => {
-        observer.disconnect();
+        size.disconnect();
+      },
+      { once: true },
+    );
+    size.observe(surface);
+    // Let the browser present the original image before compiling the effect and uploading its texture.
+    let initialFrame = 0;
+    let initialTask = 0;
+    const scheduleBoot = () => {
+      initialFrame = requestAnimationFrame(() => {
+        initialTask = window.setTimeout(() => {
+          boot().catch(() => {
+            if (!signal.aborted) boot2d();
+          });
+        }, 0);
+      });
+    };
+    if (image.complete && image.naturalWidth > 0) scheduleBoot();
+    else image.addEventListener('load', scheduleBoot, { once: true, signal });
+    image.addEventListener('load', refreshPainting, { signal });
+    signal.addEventListener(
+      'abort',
+      () => {
+        cancelAnimationFrame(initialFrame);
+        clearTimeout(initialTask);
       },
       { once: true },
     );
   }
-  const size = new ResizeObserver(resize);
-  size.observe(surface);
-  signal.addEventListener(
-    'abort',
-    () => {
-      size.disconnect();
-    },
-    { once: true },
-  );
-  // Let the browser present the original image before compiling the effect and uploading its texture.
-  let initialFrame = 0;
-  let initialTask = 0;
-  const scheduleBoot = () => {
-    initialFrame = requestAnimationFrame(() => {
-      initialTask = window.setTimeout(() => {
-        boot().catch(() => {
-          if (!signal.aborted) boot2d();
-        });
-      }, 0);
-    });
-  };
-  if (image.complete && image.naturalWidth > 0) scheduleBoot();
-  else image.addEventListener('load', scheduleBoot, { once: true, signal });
-  image.addEventListener('load', refreshPainting, { signal });
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(initialFrame);
-      clearTimeout(initialTask);
-    },
-    { once: true },
-  );
-  return controls;
+
+  try {
+    bind();
+    return controls;
+  } catch (error) {
+    controls.dispose();
+    throw error;
+  }
 }
