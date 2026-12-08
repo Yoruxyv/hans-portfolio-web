@@ -2,6 +2,13 @@
 import { avatar, contactEmail, emailLink, socialLinks } from './content';
 import { githubAccount, githubProfileUrl, profileName } from './identity';
 import { media } from '@/shared/media';
+import { loadProfile } from './load';
+import { avatarPath } from './snapshot';
+
+const live = await loadProfile(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
+const profileAvatar = live?.avatar ?? avatar;
+const rootUrl = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar.file);
 ---
 
 <section class="about-section shell" id="about" aria-labelledby="about-title">
@@ -10,9 +17,9 @@ import { media } from '@/shared/media';
       <div class="profile-photo-wrap">
         <img
           class="profile-photo"
-          src={media(avatar.file)}
-          width={avatar.width}
-          height={avatar.height}
+          src={avatarSrc}
+          width={profileAvatar.width}
+          height={profileAvatar.height}
           alt={`${githubAccount.login}’s GitHub profile avatar`}
           loading="lazy"
         />

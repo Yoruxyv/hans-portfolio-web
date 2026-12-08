@@ -15,10 +15,12 @@ const browser = /^src\/(?:browser|sky)\//;
 const clientOwned = /^src\/(?:browser|sky|shared)\//;
 const acquisition = /^scripts\/github\//;
 const acquisitionForbidden =
-  /^src\/(?:browser|sky|components|pages|content|evidence|projects)\/|^src\/profile\/(?!identity\.ts$)|^src\/contributions\/load\./;
+  /^src\/(?:browser|sky|components|pages|content|evidence)\/|^src\/profile\/(?!(?:identity|snapshot)\.ts$)|^src\/projects\/(?!repositories\.ts$)|^src\/contributions\/load\./;
 const portable = new Map<string, Set<string>>([
   ['src/contributions/model.ts', new Set(['zod', 'src/profile/identity.ts'])],
   ['src/profile/identity.ts', new Set()],
+  ['src/profile/snapshot.ts', new Set(['zod', 'src/profile/identity.ts'])],
+  ['src/projects/repositories.ts', new Set()],
 ]);
 
 type Edge = {

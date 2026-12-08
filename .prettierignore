@@ -3,3 +3,4 @@ src/evidence/tachyron/*
 public/media/*
 src/contributions/live.json
 .lycheecache
+src/profile/live.json

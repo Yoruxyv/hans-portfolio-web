@@ -21,8 +21,13 @@ const production = {
 
 it('requires fully reconciled production data and refuses historical fallback', async () => {
   expect(
-    (await loadSnapshot(true, () => Promise.resolve(JSON.stringify(production))))
-      .source,
+    (
+      await loadSnapshot(
+        true,
+        () => Promise.resolve(JSON.stringify(production)),
+        Date.parse(production.observedAt),
+      )
+    ).source,
   ).toBe('github');
   await expect(
     loadSnapshot(true, () => Promise.resolve(JSON.stringify(historical))),
@@ -81,4 +86,14 @@ it('breaks ties by byte order for stable identities', () => {
   ]);
   expect(ordered.map((repo) => repo.id)).toEqual(['A', 'Z']);
   expect(ordered[1]?.pulls.map((item) => item.id)).toEqual(['a', 'z']);
+});
+
+it('rejects stale and future-dated live contribution snapshots', async () => {
+  const read = () => Promise.resolve(JSON.stringify(production));
+  await expect(
+    loadSnapshot(true, read, Date.parse('2026-12-09T12:00:00Z')),
+  ).rejects.toThrow(/stale or future-dated/);
+  await expect(
+    loadSnapshot(true, read, Date.parse('2026-12-07T12:00:00Z')),
+  ).rejects.toThrow(/stale or future-dated/);
 });

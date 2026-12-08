@@ -3,6 +3,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import provenance from '@/content/provenance.json';
+import { loadProfile } from '@/profile/load';
+import { avatarPath } from '@/profile/snapshot';
 
 const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
 const kib = 1024;
@@ -35,13 +37,20 @@ async function total(
   return sizes.reduce((sum, value) => sum + value, 0);
 }
 
+const profile = await loadProfile(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
+const avatar = profile
+  ? await readFile(join('dist', avatarPath(profile.avatar.sha256)))
+  : undefined;
+if (profile && (!avatar || sha256(avatar) !== profile.avatar.sha256))
+  throw new Error('Generated avatar integrity failure.');
+
 const measured = {
   htmlGzip: await total('dist', ['index.html'], /\.html$/, true),
   javascriptGzip: await total('dist/_astro', assets, /\.js$/, true),
   stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
   font: await total('dist/_astro', assets, /\.woff2$/),
   hero: await total('dist/media', media, /\.jpg$/),
-  lazyImages: await total('dist/media', media, /\.png$/),
+  lazyImages: (await total('dist/media', media, /\.png$/)) + (avatar?.length ?? 0),
 };
 for (const key of Object.keys(measured)) {
   const budget = Object.entries(budgets).find(([name]) => name === key)?.[1];

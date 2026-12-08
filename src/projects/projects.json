@@ -2,7 +2,6 @@
   {
     "id": "tachyron",
     "name": "Tachyron",
-    "repository": "Yoruxyv/tachyron",
     "description": "A Python image-processing and benchmarking workbench for comparing worker counts, inspecting outcomes, and checking output parity.",
     "role": "Personal project",
     "tech": ["Python", "React", "TypeScript"],
@@ -77,7 +76,6 @@
   {
     "id": "semantix",
     "name": "Semantix",
-    "repository": "Yoruxyv/semantix",
     "description": "An asynchronous Python library that reuses cached responses for semantically similar prompts, with configurable storage and an optional dashboard.",
     "role": "Personal project",
     "tech": ["Python", "FastAPI", "React"],
@@ -142,7 +140,6 @@
   {
     "id": "repoditor",
     "name": "RepoDitor",
-    "repository": "Yoruxyv/RepoDitor",
     "description": "A Windows desktop application for inspecting and editing local R.E.P.O. saves, with typed operations, validation, and backups.",
     "role": "Personal project",
     "tech": ["Tauri", "React", "Python"],
@@ -192,7 +189,6 @@
   {
     "id": "pangankita",
     "name": "PanganKita",
-    "repository": "PanganKita-Labs/android",
     "description": "A Flutter team prototype exploring nearby discovery and pickup of surplus food in Indonesia.",
     "role": "Team lead & software quality",
     "tech": ["Flutter", "Dart"],
