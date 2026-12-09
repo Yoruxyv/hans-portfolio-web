@@ -495,7 +495,9 @@ function createPainting(
     ) {
       maxWidth = fine.matches ? 640 : 384;
       fps = 20;
+      return true;
     }
+    return false;
   }
 
   function verifyWebGL(context: WebGLRenderingContext) {
@@ -583,7 +585,7 @@ function createPainting(
     }
     gl = context;
     try {
-      updateRenderBudget(context);
+      if (updateRenderBudget(context) && !fine.matches) return boot2d();
       const mask = new Image();
       mask.src = media(depthMask.file);
       await mask.decode();
