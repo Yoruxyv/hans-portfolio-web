@@ -155,7 +155,7 @@
 .repo-stars svg {
   width: 15px;
   height: 15px;
-  color: #a2bfff;
+  color: var(--gold-accent);
 }
 .pr-list {
   list-style: none;

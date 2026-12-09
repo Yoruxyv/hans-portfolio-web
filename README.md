@@ -4,20 +4,21 @@ A static Astro portfolio for Hans Valerie’s projects and public open-source co
 
 ## Run locally
 
-Use Node.js 24.x. The repository’s `.nvmrc` sets the same major version in CI.
+Use Node.js 24.x. The repository’s `.nvmrc` sets the same major version in CI. Run `npm ci` in the repository root before starting either preview.
 
-```sh
-npm ci
-npm run dev
-npm run build
-npm run preview
-```
+| Preview                        | Commands in Windows PowerShell or Linux Bash                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Offline development            | `npm run dev`                                                                                      |
+| Authenticated live development | Sign in once with `gh auth login`, then run `npm run dev:live`. An existing `GH_TOKEN` also works. |
+| Static output                  | Run `npm run build`, then `npm run preview` to serve `dist/`.                                      |
 
-The default build uses the preserved historical contribution fixture and the bundled profile image. It needs no GitHub credentials. Astro writes the static site to `dist/`. To test all supported browsers and the local quality gate, install Chromium, Firefox and WebKit with Playwright, then run `npm run quality`.
+Offline mode uses the historical contribution fixture and bundled profile image. The live command refreshes the public snapshots before starting Astro so you can preview the activity timeline. Follow the maintainer guide for shell-specific environment commands and a live static preview at the GitHub Pages subpath. [Local preview commands](docs/content-and-sync.md#local-preview-commands)
+
+To test all supported browsers and the local quality gate, install Chromium, Firefox and WebKit with Playwright, then run `npm run quality`.
 
 ## Editing in VS Code
 
-Open the repository root, run `npm ci` under Node 24, and install the recommended Astro extension. In a TypeScript file, use **TypeScript: Select TypeScript Version → Use Workspace Version** to load the locked 5.9 SDK. Restart the TypeScript and Astro language servers after installing dependencies. Run `npm run typecheck` to verify resolution of the inherited Astro config.
+Open the repository root, run `npm ci` under Node 24, and install the recommended Astro extension. In a TypeScript file, use **TypeScript: Select TypeScript Version → Use Workspace Version** to load the lockfile’s SDK from `node_modules/typescript/lib`. Keep personal preferences in VS Code User Settings. Run `npm run typecheck` to verify resolution of the inherited Astro config. [VS Code workspace TypeScript](https://code.visualstudio.com/docs/typescript/typescript-transpiling#_using-the-workspace-version-of-typescript) · [Recover from a Windows compiler file lock](docs/verification-and-release.md#windows-astro-compiler-file-lock)
 
 Run `npm run content:check` before previewing edits. The [customization table](docs/content-and-sync.md#change-the-portfolio) lists the file for each change.
 

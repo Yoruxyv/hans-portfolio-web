@@ -10,8 +10,26 @@
   font-size: 16px;
   scroll-behavior: smooth;
   scroll-padding-top: 108px;
+  scrollbar-color: var(--gold-accent) var(--ink);
   background: var(--ink);
   color: var(--text);
+}
+:root::-webkit-scrollbar {
+  background: var(--ink);
+}
+:root::-webkit-scrollbar-thumb {
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold-accent);
+}
+@media (forced-colors: active) {
+  :root {
+    scrollbar-color: auto;
+  }
+  :root::-webkit-scrollbar,
+  :root::-webkit-scrollbar-thumb {
+    all: revert;
+  }
 }
 * {
   box-sizing: border-box;
