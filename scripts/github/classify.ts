@@ -1,7 +1,8 @@
-import type { Category } from '@/contributions/model';
-import overrides from './overrides.json' with { type: 'json' };
+import { posix } from 'node:path';
 import { z } from 'zod';
-import { categories } from '@/contributions/model';
+import { categories, type Category } from '@/contributions/model';
+import overrides from './overrides.json' with { type: 'json' };
+import type { ChangedFile } from './schema';
 
 const reviewed = z
   .record(
@@ -15,26 +16,333 @@ const reviewed = z
   )
   .parse(overrides);
 
-const localizationPath =
-  /(?:^|\/)(?:i18n|l10n|locales?|translations?|po)(?:\/|$)|\.(?:po|pot|xlf|xliff|arb)$/i;
-const translatedDocument =
-  /(?:^|\/)(?:readme|contributing|changelog)[._-][a-z]{2}(?:[-_][a-z]{2,4})?\.md$/i;
-const documentationPath =
-  /(?:^|\/)(?:docs|documentation)(?:\/|$)|\.(?:md|mdx|rst|adoc)$/i;
+const localeDirectory =
+  /^(?:i18n(?:\.min)?|l10n|locales?|locali[sz]ation|languages|translations?|po)$/i;
+const localeShape = /^[a-z]{2,3}(?:[-_](?:[a-z]{2}|[a-z]{4}|\d{3}))?$/i;
+const dedicatedCatalog = /\.(?:po|pot|mo|xlf|xliff|arb|strings|stringsdict)$/i;
+const catalogData = /\.(?:json|ya?ml|toml|xml|properties)$/i;
+const documentation = /\.(?:md|mdx|rst|adoc)$/i;
+const testFixture = /(?:^|\/)(?:mdtest|(?:__tests__|tests?|spec)\/fixtures)(?:\/|$)/i;
 const codePath =
   /\.(?:py|[cm]?[jt]sx?|rs|go|java|kt|swift|dart|vue|svelte|astro|c|cpp|cs|rb|php|sh|css|scss|html|sql)$/i;
+const quotedValue = /^['"](?<value>[\w./-]+)['"],?$/;
+const languageNames = new Intl.DisplayNames('en', {
+  type: 'language',
+  fallback: 'none',
+});
+const registryDeclaration =
+  /^(?:export\s+)?(?:const|let)\s+\w*(?:lang|locale|translation|catalog|resource)\w*(?::[^=]+)?\s*=\s*\[[\w'", -]*\];?$/i;
+const registryUnion =
+  /^(?:export\s+)?type\s+\w*(?:lang|locale)\w*\s*=\s*['"][\w-]+['"](?:\s*\|\s*['"][\w-]+['"])*;?$/i;
+const localeTest = /(?:\.test\.|\.spec\.|(?:^|\/)(?:__tests__|tests?)\/)/i;
 
-/** A matching path can establish multiple categories. Unknown or config-only changes stay unclassified. */
-export function classify(id: string, paths: string[]): Category[] {
+type Diff = { added: string[]; removed: string[] };
+
+function locale(value: string | undefined) {
+  if (!value || !localeShape.test(value)) return undefined;
+  const tag = value.replaceAll('_', '-').toLowerCase();
+  return languageNames.of(tag.split('-')[0] ?? '') ? tag : undefined;
+}
+
+function completeDiff(file: ChangedFile): Diff | undefined {
+  if (!file.patch || file.additions === undefined || file.deletions === undefined)
+    return undefined;
+  const added: string[] = [];
+  const removed: string[] = [];
+  for (const line of file.patch.split('\n')) {
+    if (line.startsWith('+')) added.push(line.slice(1).trim());
+    if (line.startsWith('-')) removed.push(line.slice(1).trim());
+  }
+  if (added.length !== file.additions || removed.length !== file.deletions)
+    return undefined;
+  return { added, removed };
+}
+
+function pathLocale(path: string, scoped: boolean) {
+  const parts = path.split('/');
+  const stem = posix.basename(path, posix.extname(path)).replace(/\.i18n$/i, '');
+  const suffix = /(?:^|[._-])([a-z]{2,3}(?:[-_](?:[a-z]{2}|[a-z]{4}|\d{3}))?)$/i.exec(
+    stem,
+  )?.[1];
+  const pathIndex = parts.findLastIndex((part) => localeDirectory.test(part));
+  const resourceLocale = parts
+    .map((part) => /^values-([a-z]{2}(?:-r[a-z]{2})?)$/i.exec(part)?.[1])
+    .find(Boolean);
+  if (resourceLocale) return locale(resourceLocale.replace(/-r/i, '-'));
+  if (pathIndex !== -1) {
+    const match = locale(parts[pathIndex + 1]) ?? locale(suffix);
+    if (match) return match;
+  }
+  if (/^(?:readme|contributing|changelog)[._-]/i.test(stem)) return locale(suffix);
+  if (scoped) {
+    const index = parts.findIndex((part) => /^(?:docs|documentation)$/i.test(part));
+    const directory = parts[index + 1];
+    if (
+      directory &&
+      /^[a-z]{2}(?:[-_]|$)/i.test(directory) &&
+      index + 1 < parts.length - 1
+    )
+      return locale(directory);
+    if (suffix && suffix !== stem) return locale(suffix);
+  }
+  return undefined;
+}
+
+function substantive(lines: string[]) {
+  return lines.filter((line) => line && !/^(?:\/\/|\/\*|\*\s|\*\/)/.test(line));
+}
+
+function dictionaryKind(diff: Diff | undefined) {
+  if (!diff) return undefined;
+  const lines = substantive([...diff.added, ...diff.removed]);
+  const entry =
+    /^(?:[\w.-]+|"[^"]+"|'[^']+'):\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'),?$/;
+  const declaration =
+    /^(?:import type \{[\w ,]+\} from ['"][\w./-]+['"];?|(?:export )?(?:const \w+(?:: [\w.,<> ]+)? =|default) \{|export default \w+;?|[{}][;,]?|} as const;?)$/;
+  if (!lines.some((line) => entry.test(line))) return undefined;
+  return lines.every((line) => entry.test(line) || declaration.test(line))
+    ? 'catalog'
+    : 'mixed';
+}
+
+function resource(path: string, diff: Diff | undefined) {
+  const inLocaleDirectory = path.split('/').some((part) => localeDirectory.test(part));
+  const test = testFixture.test(path);
+  const doc = documentation.test(path) && !test;
+  const language = pathLocale(
+    path,
+    doc && /(?:^|\/)(?:docs|documentation)\//i.test(path),
+  );
+  const executable = codePath.test(path);
+  const dictionary =
+    language && inLocaleDirectory && executable ? dictionaryKind(diff) : undefined;
+  const localized =
+    dedicatedCatalog.test(path) ||
+    Boolean(dictionary) ||
+    (Boolean(language) &&
+      (doc ||
+        (catalogData.test(path) &&
+          (inLocaleDirectory || /(?:\/values-|\.i18n\.)/i.test(path)))));
+  return {
+    path,
+    doc,
+    language,
+    localized,
+    code: executable ? dictionary !== 'catalog' : test && !localized,
+  };
+}
+
+function removeUnchanged(
+  added: string[],
+  removed: string[],
+  normalize: (line: string) => string | undefined,
+) {
+  const remaining = new Map<string, number>();
+  for (const line of removed) {
+    const key = normalize(line);
+    if (key !== undefined) remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
+  return added.filter((line) => {
+    const key = normalize(line);
+    if (key === undefined) return true;
+    const count = remaining.get(key) ?? 0;
+    if (count === 0) return true;
+    remaining.set(key, count - 1);
+    return false;
+  });
+}
+
+function registryList(path: string, locales: Set<string>) {
+  const inLocaleTest =
+    localeTest.test(path) && /(?:i18n|locales?|languages?|translations?)/i.test(path);
+  return (line: string) => {
+    if (
+      !registryDeclaration.test(line) &&
+      !registryUnion.test(line) &&
+      !(inLocaleTest && /^expect\(\w+\)\.toEqual\(\[[\w'", -]*\]\);?$/.test(line))
+    )
+      return undefined;
+    return line.replace(
+      /\s*(?:,|\|)\s*['"]([a-z-]+)['"]/gi,
+      (item: string, value: string) => (locales.has(value.toLowerCase()) ? '' : item),
+    );
+  };
+}
+
+function catalogReference(path: string, written: string, assets: Set<string>) {
+  if (written.startsWith('@/')) {
+    const suffix = '/' + written.slice(2).toLowerCase();
+    return (
+      [...assets].filter((asset) => asset === suffix.slice(1) || asset.endsWith(suffix))
+        .length === 1
+    );
+  }
+  if (!written.startsWith('./') && !written.startsWith('../')) return false;
+  const resolved = posix
+    .normalize(posix.join(posix.dirname(path), written))
+    .toLowerCase();
+  return [...assets].some(
+    (asset) =>
+      asset === resolved || asset.slice(0, -posix.extname(asset).length) === resolved,
+  );
+}
+
+function catalogImport(line: string, path: string, assets: Set<string>) {
+  const match =
+    /^import (?:\{\s*)?(?<name>\w+)(?:\s*\})? from ['"](?<path>[@\w./-]+)['"];?$/.exec(
+      line,
+    )?.groups;
+  return match?.path && catalogReference(path, match.path, assets)
+    ? match.name
+    : undefined;
+}
+
+// Combine consecutive lines of a flat registry object. Eligibility still requires its entire literal shape.
+function combineEntries(lines: string[]) {
+  const result: string[] = [];
+  let entry: string[] = [];
+  for (const line of lines) {
+    if (entry.length || /^(?:['"]?[\w-]+['"]?:\s*)?\{$/.test(line)) {
+      entry.push(line);
+      if (/^},?$/.test(line)) {
+        result.push(entry.join(' '));
+        entry = [];
+      }
+    } else result.push(line);
+  }
+  return result.concat(entry);
+}
+
+function registryObject(line: string, locales: Set<string>, bindings: Set<string>) {
+  const match = /^(?:(?<locale>['"]?[\w-]+['"]?):\s*)?\{(?<fields>[^{}]+)\},?$/.exec(
+    line,
+  )?.groups;
+  if (!match?.fields) return false;
+  const fields = match.fields
+    .trim()
+    .replace(/,$/, '')
+    .split(/,\s*(?=\w+:)/);
+  const entries = fields.map(
+    (field) =>
+      /^(?<key>\w+):\s*(?<value>'[^']*'|"[^"]*"|\w+)(?:\s+as const)?$/.exec(
+        field.trim(),
+      )?.groups,
+  );
+  if (match.locale && locales.has(match.locale.replace(/['"]/g, '').toLowerCase())) {
+    return entries.every((field) => {
+      if (!field?.key || !field.value) return false;
+      if (bindings.has(field.value)) return true;
+      return (
+        /^(?:name|nativeName|label|flag|dir|priority)$/.test(field.key) &&
+        /^(?:'[^']*'|"[^"]*"|\d+)$/.test(field.value)
+      );
+    });
+  }
+  return (
+    entries.every((field) =>
+      Boolean(
+        field?.key &&
+        /^(?:value|code|locale|id|name|nativeName|label|flag|dir)$/.test(field.key),
+      ),
+    ) &&
+    entries.some((field) =>
+      Boolean(
+        field?.key &&
+        /^(?:value|code|locale|id)$/.test(field.key) &&
+        locales.has(field.value?.replace(/['"]/g, '').toLowerCase() ?? ''),
+      ),
+    )
+  );
+}
+
+function localeEntry(
+  line: string,
+  path: string,
+  locales: Set<string>,
+  assets: Set<string>,
+  bindings: Set<string>,
+) {
+  const target = quotedValue.exec(line)?.groups?.value;
+  if (target && assets.has(target.replace(/^\.\//, '').toLowerCase())) return true;
+  if (catalogImport(line, path, assets)) return true;
+  const mapping =
+    /^['"]?(?<locale>[\w-]+)['"]?:\s*(?:(?<binding>\w+)|\(\) => import\(['"](?<path>[\w./-]+)['"]\)),?$/.exec(
+      line,
+    )?.groups;
+  if (mapping?.locale && locales.has(mapping.locale.toLowerCase()))
+    return Boolean(
+      (mapping.binding && bindings.has(mapping.binding)) ||
+      (mapping.path && catalogReference(path, mapping.path, assets)),
+    );
+  return registryObject(line, locales, bindings);
+}
+
+function registryOnly(
+  diff: Diff | undefined,
+  path: string,
+  locales: Set<string>,
+  assets: Set<string>,
+) {
+  if (!diff || assets.size === 0) return false;
+  const canonical = registryList(path, locales);
+  const added = substantive(diff.added);
+  const removed = substantive(diff.removed);
+  if (added.length + removed.length === 0) return false;
+  const newLines = removeUnchanged(added, removed, canonical);
+  const oldLines = removeUnchanged(removed, added, canonical);
+  const delta = [...combineEntries(newLines), ...combineEntries(oldLines)];
+  if (delta.length === 0) {
+    return [...added, ...removed].some((line) => {
+      const normalized = canonical(line);
+      return normalized !== undefined && normalized !== line;
+    });
+  }
+  const bindings = new Set(
+    delta.flatMap((line) => {
+      const name = catalogImport(line, path, assets);
+      return name ? [name] : [];
+    }),
+  );
+  return delta.every((line) => localeEntry(line, path, locales, assets, bindings));
+}
+
+function localeTableOnly(diff: Diff | undefined, locales: Set<string>) {
+  const lines = diff && [...diff.added, ...diff.removed].filter(Boolean);
+  return Boolean(
+    lines?.length &&
+    lines.every((line) => {
+      const language = /^\|\s*\x60([\w-]+)\x60\s*\|\s*[^|]+\|\s*$/.exec(line)?.[1];
+      return Boolean(language && locales.has(language.toLowerCase()));
+    }),
+  );
+}
+
+/** Suppress supporting edits only when primary localization evidence and a complete patch agree. */
+export function classify(id: string, files: ChangedFile[]): Category[] {
   const override = Object.hasOwn(reviewed, id) ? reviewed[id] : undefined;
   if (override) return override.categories;
+  const records = files.map((file) => {
+    const diff = completeDiff(file);
+    const paths = file.previous_filename
+      ? [file.filename, file.previous_filename]
+      : [file.filename];
+    return { diff, resources: paths.map((path) => resource(path, diff)) };
+  });
+  const localized = records.flatMap(({ resources }) =>
+    resources.filter((item) => item.localized),
+  );
+  const locales = new Set(
+    localized.flatMap((item) => (item.language ? [item.language] : [])),
+  );
+  const assets = new Set(localized.map((item) => item.path.toLowerCase()));
   const result = new Set<Category>();
-  for (const path of paths) {
-    const localization = localizationPath.test(path) || translatedDocument.test(path);
-    const documentation = documentationPath.test(path);
-    if (localization) result.add('localization');
-    if (documentation) result.add('documentation');
-    if (!documentation && !localization && codePath.test(path)) result.add('code');
+  if (localized.length) result.add('localization');
+  for (const { diff, resources } of records) {
+    for (const { path, doc, localized: translation, code } of resources) {
+      if (doc && (translation || !localeTableOnly(diff, locales)))
+        result.add('documentation');
+      if (code && !registryOnly(diff, path, locales, assets)) result.add('code');
+    }
   }
   return categories.filter((category) => result.has(category));
 }

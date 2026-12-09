@@ -44,6 +44,12 @@ export const repositoryDetails = z.object({
   name: repositoryName,
   stargazers_count: nonnegative,
 });
-export const changedFiles = z
-  .array(z.object({ filename: identifier, previous_filename: identifier.optional() }))
-  .max(100);
+const changedFile = z.object({
+  filename: identifier,
+  previous_filename: identifier.optional(),
+  patch: z.string().optional(),
+  additions: nonnegative.optional(),
+  deletions: nonnegative.optional(),
+});
+export const changedFiles = z.array(changedFile).max(100);
+export type ChangedFile = z.infer<typeof changedFile>;

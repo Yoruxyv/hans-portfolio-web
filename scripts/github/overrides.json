@@ -1,8 +1,4 @@
 {
-  "PR_kwDORve-gc8AAAABDlKLzA": {
-    "categories": ["localization"],
-    "reason": "languages/id-ID.toml adds the complete Indonesian UI catalog. https://github.com/ahatem/QTranslate/pull/252/files"
-  },
   "PR_kwDOKsiuYs8AAAABEBwTyg": {
     "categories": ["localization"],
     "reason": "Language.xml adds 238 translations and the C# changes only register the new locale. https://github.com/AlexanderPro/SmartContextMenu/pull/72/files"
@@ -12,20 +8,8 @@
     "reason": "Adds a full Indonesian README and XML catalog. C# edits only add the language option and culture mapping. https://github.com/AlexanderPro/SmartSystemMenu/pull/193/files"
   },
   "PR_kwDOSgbPIs8AAAABSJkmfQ": {
-    "categories": ["code", "localization"],
-    "reason": "Implements and tests Indonesian UI locale loading and English documentation fallback. No documentation articles are translated. https://github.com/alibaba/open-code-review/pull/2112/files"
-  },
-  "PR_kwDOHy0Bzc8AAAABU0T9Qw": {
-    "categories": ["code"],
-    "reason": "Fixes Ruff B014 autofix in Rust and adds an executable Markdown test fixture with expected diagnostics. https://github.com/astral-sh/ruff/pull/31587/files"
-  },
-  "PR_kwDOKNk4e88AAAABDjg1Sw": {
     "categories": ["localization"],
-    "reason": "Adds the Indonesian JSON catalog and registers it in the existing switcher and language list. https://github.com/Brandawg93/PeaNUT/pull/456/files"
-  },
-  "PR_kwDOR50T8s8AAAABIq7Njw": {
-    "categories": ["documentation", "localization"],
-    "reason": "Adds a full Indonesian README and chooser links. The scripts only register the translated README and its test exemption. https://github.com/career-ops-hq/career-ops/pull/5323/files"
+    "reason": "Indonesian UI catalog, registration and regression tests for selecting, persisting and falling back from that locale. Documentation articles and search content stay in English. https://github.com/alibaba/open-code-review/pull/2112/files"
   },
   "PR_kwDOR50T8s8AAAABI-0jdg": {
     "categories": ["code"],
@@ -39,10 +23,6 @@
     "categories": ["documentation", "localization"],
     "reason": "Adds a full Indonesian README and WebUI catalog. Code and tests extend existing locale detection and selection to id. https://github.com/HKUDS/LightRAG/pull/3799/files"
   },
-  "PR_kwDOBluU3s8AAAABDy_kcQ": {
-    "categories": ["documentation", "localization"],
-    "reason": "Adds a full Indonesian README and a TOML catalog plus its manifest entry. https://github.com/IridiumIO/CompactGUI/pull/666/files"
-  },
   "PR_kwDOFHL0rM8AAAABE665bw": {
     "categories": ["localization"],
     "reason": "Adds the Indonesian catalog and switcher registration. The README only lists and credits the language. https://github.com/lissy93/dashy/pull/2359/files"
@@ -54,10 +34,6 @@
   "PR_kwDOAZbRZs8AAAABCMww8A": {
     "categories": ["localization"],
     "reason": "Adds translated account email and SMS templates with the existing controls and placeholders. These messages are not project documentation. https://github.com/tinode/chat/pull/1013/files"
-  },
-  "PR_kwDOAwdfj88AAAABCaQF1w": {
-    "categories": ["localization"],
-    "reason": "Adds Android Indonesian strings.xml resources with the same keys and placeholders. No project documentation changed. https://github.com/tinode/tindroid/pull/172/files"
   },
   "PR_kwDOAumdXM8AAAABCTfANw": {
     "categories": ["localization"],

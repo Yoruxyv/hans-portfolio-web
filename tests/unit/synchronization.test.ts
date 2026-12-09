@@ -272,6 +272,18 @@ describe('GitHub response handling', () => {
 
 function filePage(target: URL, detail: string, fileCount: number) {
   if (detail === 'missing-files') return Response.json([]);
+  if (detail === 'new-translation') {
+    return Response.json([
+      { filename: 'docs/fr/install.md' },
+      { filename: 'src/locales/fr.json' },
+      {
+        filename: 'scripts/check-translation-sync.js',
+        patch: "@@ -1 +1,2 @@\n const translatedGuides = [\n+  'docs/fr/install.md',",
+        additions: 1,
+        deletions: 0,
+      },
+    ]);
+  }
   const next = target.searchParams.get('page') === '2';
   const files = next
     ? [{ filename: 'docs/readme.id.md', previous_filename: 'docs/readme.en.md' }]
@@ -328,6 +340,19 @@ it('rediscovers changes to stars in either direction and uses the current rename
     'code',
     'documentation',
     'localization',
+  ]);
+});
+
+it('classifies a newly discovered merge from its file diff without a reviewed override', async () => {
+  const snapshot = await synchronize(archive(130, 100, 'new-translation', 3), now);
+  expect(snapshot.repositories[0]?.pulls).toEqual([
+    {
+      id: 'github-node-3',
+      number: 3,
+      title: 'Historical merge',
+      mergedAt: merged,
+      categories: ['documentation', 'localization'],
+    },
   ]);
 });
 

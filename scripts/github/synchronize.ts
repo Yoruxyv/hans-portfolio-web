@@ -55,9 +55,7 @@ async function filesFor(client: Client, path: string, count: number) {
   ) {
     throw new GitHubError('Changed files did not reconcile with the pull request.');
   }
-  return files.flatMap((file) =>
-    file.previous_filename ? [file.filename, file.previous_filename] : [file.filename],
-  );
+  return files;
 }
 
 /** Read every merged candidate before applying current destination metadata. */
@@ -123,13 +121,13 @@ export async function synchronize(client: Client, now = new Date()) {
       pulls: [],
     };
     const currentPath = `/repos/${owner}/${name}/pulls/${pull.number}`;
-    const paths = await filesFor(client, currentPath, pull.changed_files);
+    const files = await filesFor(client, currentPath, pull.changed_files);
     repository.pulls.push({
       id: pull.node_id,
       title: pull.title,
       number: pull.number,
       mergedAt: pull.merged_at,
-      categories: classify(pull.node_id, paths),
+      categories: classify(pull.node_id, files),
     });
     repositories.set(repoId, repository);
   }
