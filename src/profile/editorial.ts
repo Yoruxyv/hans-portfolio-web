@@ -15,6 +15,13 @@ export const profileContentSchema = z.strictObject({
   }),
   introduction: text,
   biography: z.tuple([text, text]),
+  windowNote: z.strictObject({
+    kicker: text,
+    heading: text,
+    paragraphs: z.tuple([text, text, text]),
+    workLabel: text,
+    contributionsLabel: text,
+  }),
   exploring: text,
   interests: z
     .array(

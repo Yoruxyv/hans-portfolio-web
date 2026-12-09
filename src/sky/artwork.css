@@ -609,6 +609,10 @@ body.motion-off .painting-parallax {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+.sky-discovery-window .discovery-label {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
 .sky-discovery-moon .discovery-label {
   left: auto;
   right: 0;
@@ -666,6 +670,118 @@ body.motion-off .painting-parallax {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+@property --desk-flight {
+  syntax: '<number>';
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes desk-star-flight {
+  0% {
+    --desk-flight: 0;
+    background-size:
+      0 0,
+      0 0,
+      0 0;
+  }
+  14% {
+    background-size:
+      20px 16px,
+      4px 4px,
+      3px 3px;
+  }
+  58% {
+    background-size:
+      16px 13px,
+      5px 5px,
+      3px 3px;
+  }
+  100% {
+    --desk-flight: 1;
+    background-size:
+      0 0,
+      0 0,
+      0 0;
+  }
+}
+@keyframes desk-backdrop-reveal {
+  from {
+    background-color: #03091b26;
+    backdrop-filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body:not(.motion-off)
+    .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible)) {
+    animation: night-open 330ms 270ms ease-out backwards;
+  }
+  body:not(.motion-off)
+    .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible))::backdrop {
+    --desk-travel-x: calc(50vw - var(--desk-star-x));
+    --desk-travel-y: calc(50vh - var(--desk-star-y));
+    --desk-near-dust: max(0, var(--desk-flight) - 0.07);
+    --desk-far-dust: max(0, var(--desk-flight) - 0.15);
+    background-image:
+      radial-gradient(ellipse, #fff7d8 8%, #ffe7a9 19%, #ffbe6288 36%, #ffbe6200 72%),
+      radial-gradient(circle, #ffe6a9aa 16%, #ffc77900 67%),
+      radial-gradient(circle, #ffc77977 14%, #ffc77900 70%);
+    /* The dust follows the same arc a little behind the wisp. */
+    background-position:
+      calc(var(--desk-star-x) + var(--desk-travel-x) * var(--desk-flight) - 8px)
+        calc(
+          var(--desk-star-y) + var(--desk-travel-y) * var(--desk-flight) - 200px *
+            var(--desk-flight) * (1 - var(--desk-flight)) - 7px
+        ),
+      calc(var(--desk-star-x) + var(--desk-travel-x) * var(--desk-near-dust) - 2px)
+        calc(
+          var(--desk-star-y) + var(--desk-travel-y) * var(--desk-near-dust) - 200px *
+            var(--desk-near-dust) * (1 - var(--desk-near-dust))
+        ),
+      calc(var(--desk-star-x) + var(--desk-travel-x) * var(--desk-far-dust) - 1px)
+        calc(
+          var(--desk-star-y) + var(--desk-travel-y) * var(--desk-far-dust) - 200px *
+            var(--desk-far-dust) * (1 - var(--desk-far-dust)) + 2px
+        );
+    background-repeat: no-repeat;
+    animation:
+      desk-star-flight 460ms linear both,
+      desk-backdrop-reveal 540ms ease-out;
+  }
+  body:not(.motion-off)
+    .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible))
+    > :is(h2, p, .desk-links) {
+    animation: night-open 195ms calc(350ms + var(--desk-reveal-offset, 0ms)) ease-out
+      backwards;
+  }
+  .desk-dialog > p:nth-child(3) {
+    --desk-reveal-offset: 45ms;
+  }
+  .desk-dialog > p:nth-child(4) {
+    --desk-reveal-offset: 90ms;
+  }
+  .desk-dialog > p:nth-child(5) {
+    --desk-reveal-offset: 135ms;
+  }
+  .desk-dialog > .desk-links {
+    --desk-reveal-offset: 180ms;
+  }
+  .desk-dialog > .desk-signoff {
+    --desk-reveal-offset: 225ms;
+  }
+  @supports (overlay: auto) {
+    body:not(.motion-off) .desk-dialog,
+    body:not(.motion-off) .desk-dialog::backdrop {
+      transition:
+        opacity 140ms ease-out,
+        display 140ms allow-discrete,
+        overlay 140ms allow-discrete;
+    }
+    .desk-dialog:not([open]),
+    .desk-dialog:not([open])::backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
   }
 }
 .desk-close {

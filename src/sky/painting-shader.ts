@@ -55,7 +55,7 @@ export const paintingFragment = `
     return colour + vec3(.36,.18,.041) * light * mix(.10,1.0,pigment) * u_motion;
   }
 
-  vec3 celestialLight(vec3 colour, vec2 uv){
+  vec3 celestialLight(vec3 colour, vec2 uv, float hover){
     if (uv.y > .60) return colour;
     float light = glowAt(uv, vec2(.902,.185), vec2(.142,.160)) * (.78 + .19*sin(u_time*.64));
     light += glowAt(uv, vec2(.614,.092), vec2(.071,.083)) * (.62 + .24*sin(u_time*1.01+1.2));
@@ -64,7 +64,8 @@ export const paintingFragment = `
     light += glowAt(uv, vec2(.122,.071), vec2(.055,.069)) * (.52 + .26*sin(u_time*1.31+4.0));
     light += glowAt(uv, vec2(.246,.193), vec2(.051,.061)) * (.56 + .25*sin(u_time*1.09+5.2));
     float pigment = smoothstep(.015,.42,colour.r-colour.b);
-    return colour + vec3(.105,.066,.019) * light * mix(.55,1.0,pigment) * u_motion;
+    return colour + vec3(.105,.066,.019) * light * mix(.55,1.0,pigment)
+      * (1.0 + hover * pigment * .66) * u_motion;
   }
 
 
@@ -115,7 +116,7 @@ export const paintingFragment = `
    vec2 displaced = clamp(uv + depthOffset(uv) + (flow * mask + moonWind) * u_motion, vec2(.002), vec2(.998));
    vec3 colour = texture2D(u_image, displaced).rgb;
    colour = surfaceLight(colour, displaced);
-   colour = villageLight(celestialLight(colour, displaced), displaced);
+   colour = villageLight(celestialLight(colour, displaced, proximity * proximity * u_pointer.z), displaced);
    colour += vec3(.033,.025,.011) * lunarWake * u_motion;
    colour += vec3(.035,.026,.008) * ring * pulseLife * mask * (1.0 - u_pulse.w) * u_motion;
    gl_FragColor = vec4(colour, 1.0);

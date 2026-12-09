@@ -65,8 +65,12 @@ export function mountDiscovery(
   const open = bindDialog(desk, close, signal);
   windowButton.addEventListener(
     'click',
-    () => {
+    (event) => {
       windowButton.dataset.found = 'true';
+      desk.toggleAttribute('data-window-flight', event.detail > 0);
+      const { x, y, width, height } = windowButton.getBoundingClientRect();
+      desk.style.setProperty('--desk-star-x', `${x + width / 2}px`);
+      desk.style.setProperty('--desk-star-y', `${y + height / 2}px`);
       open(windowButton);
     },
     { signal },

@@ -319,7 +319,8 @@ test('the moon and window discoveries preserve keyboard access', async ({ page }
   await windowButton.focus();
   await page.keyboard.press('Enter');
   const desk = page.getByRole('dialog');
-  await expect(desk.getByRole('heading', { name: /Small details/ })).toBeVisible();
+  await expect(desk.getByRole('heading', { name: 'Oh, you found me.' })).toBeVisible();
+  await expect(desk).toHaveCSS('animation-name', 'none');
   await page.keyboard.press('Escape');
   await expect(windowButton).toBeFocused();
   const windowAccess = await new AxeBuilder({ page })
@@ -333,6 +334,29 @@ test('the moon and window discoveries preserve keyboard access', async ({ page }
     throw new Error('Desk requires an in-page destination.');
   await jump.click();
   await expect(page.locator(target).getByRole('heading').first()).toBeFocused();
+});
+
+test('the window star leaves native dialog interaction available', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('./');
+  const windowButton = page.locator('#window-discovery');
+  const desk = page.locator('#desk-dialog');
+  const close = desk.getByRole('button', { name: 'Close work note' });
+
+  await windowButton.click();
+  await expect(desk).toHaveCSS('animation-name', 'night-open');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(desk.getByRole('link', { name: /^Explore/ })).toBeFocused();
+  await expect(desk).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('Escape');
+  await expect(windowButton).toBeFocused();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await windowButton.click();
+  await expect(desk).toHaveCSS('animation-name', 'none');
+  await expect(desk.getByRole('heading')).toHaveCSS('opacity', '1');
+  await expect(close).toBeFocused();
 });
 
 test('capture representative layouts with deterministic reduced motion', async ({

@@ -36,6 +36,34 @@
       "minItems": 2,
       "maxItems": 2
     },
+    "windowNote": {
+      "type": "object",
+      "properties": {
+        "kicker": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "heading": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "paragraphs": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "string", "minLength": 1, "pattern": "\\S" },
+            { "type": "string", "minLength": 1, "pattern": "\\S" },
+            { "type": "string", "minLength": 1, "pattern": "\\S" }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "workLabel": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "contributionsLabel": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      },
+      "required": [
+        "kicker",
+        "heading",
+        "paragraphs",
+        "workLabel",
+        "contributionsLabel"
+      ],
+      "additionalProperties": false
+    },
     "exploring": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "interests": {
       "minItems": 1,
@@ -85,6 +113,7 @@
     "education",
     "introduction",
     "biography",
+    "windowNote",
     "exploring",
     "interests",
     "collaboration",
