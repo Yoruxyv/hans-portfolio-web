@@ -585,7 +585,10 @@ function createPainting(
     }
     gl = context;
     try {
-      if (updateRenderBudget(context) && !fine.matches) return boot2d();
+      if (updateRenderBudget(context) && !fine.matches) {
+        boot2d();
+        return;
+      }
       const mask = new Image();
       mask.src = media(depthMask.file);
       await mask.decode();
