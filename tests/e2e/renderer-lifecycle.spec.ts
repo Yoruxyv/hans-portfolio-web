@@ -44,6 +44,35 @@ test('painting falls back when the depth mask cannot be loaded', async ({ page }
   await expect(page.getByRole('button', { name: 'Pause animation' })).toBeEnabled();
 });
 
+test('software WebGL keeps the animated hero within a smaller render budget', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.addInitScript(() => {
+    const gl = WebGLRenderingContext.prototype;
+    const getParameter: unknown = Object.getOwnPropertyDescriptor(
+      gl,
+      'getParameter',
+    )?.value;
+    if (typeof getParameter !== 'function') throw new Error('Missing WebGL API');
+    gl.getParameter = function (parameter: number): unknown {
+      const info = this.getExtension('WEBGL_debug_renderer_info');
+      return info?.UNMASKED_RENDERER_WEBGL === parameter
+        ? 'SwiftShader'
+        : Reflect.apply(getParameter, this, [parameter]);
+    };
+  });
+  await page.goto('./');
+
+  await expect(page.locator('.painted-scene')).toHaveAttribute(
+    'data-painting-renderer',
+    'webgl',
+  );
+  const canvas = page.locator('#living-painting');
+  await expect(canvas).toHaveAttribute('width', '640');
+  await expect(canvas).toHaveAttribute('data-motion', 'running');
+});
+
 test('context loss switches to one canvas and releases it on teardown', async ({
   page,
 }) => {

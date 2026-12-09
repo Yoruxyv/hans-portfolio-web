@@ -102,6 +102,7 @@ function createPainting(
   let lastReport = -1;
   let drawnFrames = 0;
   let interactions = 0;
+  let softwareRendering = false;
   let gl: WebGLRenderingContext | null = null;
   let context2d: CanvasRenderingContext2D | null = null;
   let patches: Patch[] = [];
@@ -146,7 +147,13 @@ function createPainting(
     const width = surface.clientWidth;
     const height = surface.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(window.devicePixelRatio, 1.25, 1600 / width, 1280 / height);
+    const widthLimit = softwareRendering ? (fine.matches ? 640 : 384) : 1600;
+    const ratio = Math.min(
+      window.devicePixelRatio,
+      1.25,
+      widthLimit / width,
+      1280 / height,
+    );
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== w || canvas.height !== h) {
@@ -213,7 +220,8 @@ function createPainting(
   function tick(now: number) {
     raf = 0;
     if (!active() || !ready || lost) return;
-    const interval = target.active > 0 ? 1000 / 45 : 1000 / 30;
+    const fps = softwareRendering ? 20 : 30;
+    const interval = 1000 / (target.active > 0 ? fps * 1.5 : fps);
     if (!lastFrame || now - lastFrame >= interval - 0.4) {
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.08) : 1 / 30;
       lastFrame = now;
@@ -310,6 +318,7 @@ function createPainting(
       gl.deleteProgram(program);
     }
     gl = null;
+    softwareRendering = false;
     program = texture = depthTexture = buffer = uniforms = null;
   }
   function makePatches() {
@@ -474,6 +483,7 @@ function createPainting(
   function updatePointerCapability() {
     target.active = 0;
     updateTexel();
+    if (softwareRendering) resize();
   }
 
   function verifyWebGL(context: WebGLRenderingContext) {
@@ -561,6 +571,13 @@ function createPainting(
     }
     gl = context;
     try {
+      const info = context.getExtension('WEBGL_debug_renderer_info');
+      // Software rasterizers compete for CPU time with the rest of the page.
+      softwareRendering =
+        !!info &&
+        /swiftshader|llvmpipe|softpipe|software rasterizer|basic render driver/i.test(
+          String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)),
+        );
       const mask = new Image();
       mask.src = media(depthMask.file);
       await mask.decode();
