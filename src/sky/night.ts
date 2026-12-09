@@ -64,7 +64,7 @@ function createEngine(
     scrollImpulse = 0,
     scrollYLast = window.scrollY;
   let ripples: Ripple[] = [];
-  let nextMeteor = 8;
+  let nextMeteor = 22;
   const pointer = {
     x: 0,
     y: 0,
@@ -565,7 +565,7 @@ function createEngine(
     ripples = ripples.filter((wave) => elapsed - wave.born < 1.65);
     moveStars(dt);
     if (elapsed >= nextMeteor) {
-      nextMeteor = elapsed + 12 + random() * 9;
+      nextMeteor = elapsed + 34 + random() * 22;
       if (!shots.length) launchStar();
     }
     paint();

@@ -17,6 +17,17 @@
     "I enjoy understanding why software behaves the way it does and turning that curiosity into practical tools.",
     "My projects span developer tools, systems, and desktop and mobile applications. I also contribute code, documentation, and Indonesian localization to open-source projects, with an interest in making software more reliable and easier to use."
   ],
+  "windowNote": {
+    "kicker": "A LITTLE NOTE FROM ME",
+    "heading": "Oh, you found me.",
+    "paragraphs": [
+      "Most of what you'll find here started with curiosity. I wanted to understand how something worked, fix something that bothered me, or make a tool a little easier for someone else to use.",
+      "I'm still learning, and building things is how I do that.",
+      "Thanks for taking the time to look around."
+    ],
+    "workLabel": "Explore my work",
+    "contributionsLabel": "See my contributions"
+  },
   "exploring": "Python, TypeScript, desktop & mobile",
   "interests": [
     {

@@ -1,12 +1,11 @@
 ---
-import { projectSelections } from '@/projects/definition';
 import { profile } from '@/profile/editorial';
-const { featured } = projectSelections;
+const { name, windowNote } = profile;
 ---
 
 <dialog class="desk-dialog" id="desk-dialog" aria-labelledby="desk-title" data-no-sky>
   <div class="desk-top">
-    <p class="desk-kicker">A window into my work</p>
+    <p class="desk-kicker">{windowNote.kicker}</p>
     <button
       class="desk-close"
       id="desk-close"
@@ -24,26 +23,17 @@ const { featured } = projectSelections;
       </svg>
     </button>
   </div>
-  <h2 id="desk-title">
-    Small details,
-    <br />
-    worth spending time on.
-  </h2>
-  <p>
-    Comparing worker counts in Tachyron. Making a cache integration easier to inspect in
-    Semantix. Helping an open-source project read naturally in Indonesian.
-  </p>
-  <p>
-    Different kinds of work, with the same question: what would make this clearer, more
-    useful, or easier to trust?
-  </p>
+  <h2 id="desk-title">{windowNote.heading}</h2>
+  {windowNote.paragraphs.map((paragraph) => (
+    <p>{paragraph}</p>
+  ))}
   <div class="desk-links">
-    <a href={featured ? `#project-${featured.id}` : '#projects'} data-desk-jump>
-      {featured ? `Explore ${featured.name}` : 'Explore my work'}
+    <a href="#projects" data-desk-jump>
+      {windowNote.workLabel}
     </a>
     <a href="#contributions" data-desk-jump>
-      See my contributions
+      {windowNote.contributionsLabel}
     </a>
   </div>
-  <p class="desk-signoff">{profile.name.given}.</p>
+  <p class="desk-signoff">{name.given}.</p>
 </dialog>

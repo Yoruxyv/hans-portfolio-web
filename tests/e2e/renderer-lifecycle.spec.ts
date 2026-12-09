@@ -30,6 +30,76 @@ for (const fault of ['program', 'buffer', 'texture', 'binding', 'upload'] as con
   });
 }
 
+test('painting falls back when the depth mask cannot be loaded', async ({ page }) => {
+  await page.route('**/*painting-depth*.png', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto('./');
+
+  await expect(page.locator('.painted-scene')).toHaveAttribute(
+    'data-painting-renderer',
+    'canvas2d',
+  );
+  await expect(page.locator('#living-painting')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Pause animation' })).toBeEnabled();
+});
+
+function reportSoftwareWebGL() {
+  const gl = WebGLRenderingContext.prototype;
+  const getParameter: unknown = Object.getOwnPropertyDescriptor(
+    gl,
+    'getParameter',
+  )?.value;
+  if (typeof getParameter !== 'function') throw new Error('Missing WebGL API');
+  gl.getParameter = function (parameter: number): unknown {
+    const info = this.getExtension('WEBGL_debug_renderer_info');
+    return info?.UNMASKED_RENDERER_WEBGL === parameter
+      ? 'SwiftShader'
+      : Reflect.apply(getParameter, this, [parameter]);
+  };
+}
+
+test('software WebGL keeps the animated hero within a smaller render budget', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.addInitScript(reportSoftwareWebGL);
+  await page.goto('./');
+
+  await expect(page.locator('.painted-scene')).toHaveAttribute(
+    'data-painting-renderer',
+    'webgl',
+  );
+  const canvas = page.locator('#living-painting');
+  await expect(canvas).toHaveAttribute('width', '640');
+  await expect(canvas).toHaveAttribute('data-motion', 'running');
+});
+
+test.describe('touch with software graphics', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('uses Canvas 2D without loading the WebGL depth mask', async ({ page }) => {
+    await page.addInitScript(reportSoftwareWebGL);
+    const maskRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/painting-depth.png'))
+        maskRequests.push(request.url());
+    });
+    await page.goto('./');
+
+    await expect(page.locator('.painted-scene')).toHaveAttribute(
+      'data-painting-renderer',
+      'canvas2d',
+    );
+    await expect(page.locator('#living-painting')).toHaveCount(1);
+    await expect(page.locator('#living-painting')).toHaveAttribute(
+      'data-motion',
+      'running',
+    );
+    expect(maskRequests).toEqual([]);
+  });
+});
+
 test('context loss switches to one canvas and releases it on teardown', async ({
   page,
 }) => {

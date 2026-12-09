@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { z } from 'zod';
 import provenance from '@/content/provenance.json';
+import { depthMask } from '@/shared/painting-depth';
 import { projectSelections } from './definition';
 
 export const projectMediaDirectory = 'src/assets/project-screenshots';
@@ -43,7 +44,7 @@ export const publicArtwork = [
   ...provenance.artwork.delivery.renditions,
 ];
 const publicImages = new Set(
-  [...publicArtwork, provenance.profile_avatar].map(({ file }) => file),
+  [...publicArtwork, provenance.profile_avatar, depthMask].map(({ file }) => file),
 );
 
 export const sha256 = (bytes: Buffer) =>
