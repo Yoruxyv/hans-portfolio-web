@@ -1,5 +1,5 @@
 import provenance from '@/content/provenance.json';
-import { media } from './media';
+import { media } from '@/shared/media';
 
 export const painting = provenance.artwork;
 export const paintingSrcset = painting.delivery.renditions

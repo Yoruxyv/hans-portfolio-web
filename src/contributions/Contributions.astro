@@ -1,5 +1,5 @@
 ---
-import { stories } from '@/contributions/stories';
+import { stories } from './stories';
 import {
   author,
   categories,
@@ -10,8 +10,8 @@ import {
   repositoryUrl,
   summarize,
   type Snapshot,
-} from '@/contributions/model';
-import Spark from './Spark.astro';
+} from './model';
+import Spark from '@/components/Spark.astro';
 interface Props {
   snapshot: Snapshot;
 }

@@ -23,6 +23,10 @@ test('benchmark evidence, story comparison, and modal keyboard control', async (
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
+  test.skip(
+    process.env.PORTFOLIO_VISUAL_CONTENT !== '1',
+    'Run against the pinned benchmark fixture.',
+  );
   const opener = page.getByRole('button', { name: /View benchmark results/ }).first();
   await opener.click();
   const dialog = page.getByRole('dialog');
@@ -58,6 +62,10 @@ test('benchmark remembers the device and workers while switching devices and reo
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
+  test.skip(
+    process.env.PORTFOLIO_VISUAL_CONTENT !== '1',
+    'Run against the pinned benchmark fixture.',
+  );
   const opener = page.getByRole('button', { name: /View benchmark results/ }).first();
   await opener.click();
   const dialog = page.getByRole('dialog');
@@ -78,6 +86,35 @@ test('benchmark remembers the device and workers while switching devices and reo
   await expect(activePanel).toBeVisible();
   await expect(workers).toHaveAttribute('aria-pressed', 'true');
   await expect(activePanel.locator('details')).not.toHaveAttribute('open');
+});
+
+test('the current project and story rows open their own accessible dialogs', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const dialog = page.getByRole('dialog');
+  await expect(page.locator('#projects')).toBeVisible();
+  for (const [trigger, prefix, kicker] of [
+    ['data-open-project', 'project', 'Inside the project'],
+    ['data-open-story', 'story', 'A contribution, up close'],
+  ] as const) {
+    const opener = page.locator('[' + trigger + ']').first();
+    if (!(await opener.count())) continue;
+    const key = await opener.getAttribute(trigger);
+    if (!key) throw new Error('Every evidence trigger needs an editorial key.');
+    const template = page.locator('#evidence-' + prefix + '-' + key);
+    await expect(template).toHaveCount(1);
+    const title = await template.getAttribute('data-title');
+    if (!title) throw new Error('Every evidence template needs a title.');
+    await opener.click();
+    await expect(
+      dialog.getByRole('heading', { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(dialog.getByText(kicker, { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+  }
 });
 
 test('responsive anchors, copy feedback, and axe checks', async ({ page, context }) => {
@@ -277,7 +314,7 @@ test('the moon and window discoveries preserve keyboard access', async ({ page }
   await page.keyboard.press('Enter');
   await expect(moon).toHaveAttribute('data-found', 'true');
   const windowButton = page.getByRole('button', {
-    name: 'Open a window into Hans’s work',
+    name: /^Open a window into .+’s work$/,
   });
   await windowButton.focus();
   await page.keyboard.press('Enter');
@@ -286,8 +323,12 @@ test('the moon and window discoveries preserve keyboard access', async ({ page }
   await page.keyboard.press('Escape');
   await expect(windowButton).toBeFocused();
   await page.keyboard.press('Enter');
-  await desk.getByRole('link', { name: 'Explore Tachyron' }).click();
-  await expect(page.locator('#title-tachyron')).toBeFocused();
+  const jump = desk.getByRole('link', { name: /^Explore/ });
+  const target = await jump.getAttribute('href');
+  if (!target?.startsWith('#'))
+    throw new Error('Desk requires an in-page destination.');
+  await jump.click();
+  await expect(page.locator(target).getByRole('heading').first()).toBeFocused();
 });
 
 test('capture representative layouts with deterministic reduced motion', async ({

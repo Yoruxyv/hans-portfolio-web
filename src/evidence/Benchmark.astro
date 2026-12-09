@@ -1,8 +1,8 @@
 ---
-import record from '@/evidence/tachyron/record.json';
-import { summarizeMeasurements } from '@/evidence/measurements';
+import record from './tachyron/record.json';
+import { summarizeMeasurements } from './measurements';
 import { formatDate } from '@/contributions/model';
-import Spark from './Spark.astro';
+import Spark from '@/components/Spark.astro';
 
 const startDevice = 'Device D';
 const startWorkers = 4;

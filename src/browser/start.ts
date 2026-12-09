@@ -2,10 +2,10 @@ import { mountDiscovery } from '@/sky/discovery';
 import { mountNight } from '@/sky/night';
 import { mountPainting } from '@/sky/painting';
 import { reducedMotionQuery } from '@/sky/preference';
-import { mountArchive } from './archive';
-import { mountContact } from './contact';
-import { mountLightbox } from './dialogs';
-import { mountEvidence } from './evidence';
+import { mountArchive } from '@/contributions/archive.browser';
+import { mountContact } from '@/profile/contact.browser';
+import { mountLightbox } from '@/projects/screenshot.browser';
+import { mountEvidence } from '@/evidence/studio.browser';
 import { mountNavigation } from './navigation';
 
 function motionTitle(playing: boolean, reduced: boolean) {

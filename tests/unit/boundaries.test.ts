@@ -107,6 +107,17 @@ it('rejects an Astro module in a browser-owned folder and browser execution from
   ]);
 });
 
+it('enforces the browser phase of a feature-owned controller', async () => {
+  const errors = await fixture({
+    'src/pages/index.astro': "---\nimport '../profile/contact.browser';\n---",
+    'src/profile/contact.browser.ts': "import 'node:fs';",
+  });
+  expect(errors).toEqual([
+    'Browser dependency in Astro frontmatter: src/pages/index.astro → src/profile/contact.browser.ts (src/pages/index.astro:2)',
+    'Unapproved browser dependency: src/profile/contact.browser.ts → node:fs (src/profile/contact.browser.ts:1)',
+  ]);
+});
+
 it('rejects side-effect imports and reexports even if all named bindings are types', async () => {
   const errors = await fixture({
     'src/pages/index.astro': `<p>é</p>
