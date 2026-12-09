@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { classify, classifyAutomatically } from '../../scripts/github/classify';
+import {
+  classify,
+  classifyAutomatically,
+} from '../../scripts/github/contributions/classify';
 
 function changed(filename: string, added: string[], removed: string[] = []) {
   return {

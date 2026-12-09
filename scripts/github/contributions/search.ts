@@ -1,5 +1,5 @@
 import { externalMergedPullQuery } from '@/contributions/model';
-import { GitHubError, type Client } from './client';
+import { GitHubError, type Client } from '../client';
 import { searchResult } from './schema';
 
 const pageSize = 100;

@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createClient } from '../../scripts/github/client';
-import { discover } from '../../scripts/github/search';
-import { synchronize } from '../../scripts/github/synchronize';
-import { publishSnapshot } from '../../scripts/github/publish';
+import { discover } from '../../scripts/github/contributions/search';
+import { synchronize } from '../../scripts/github/contributions/synchronize';
+import { publishSnapshot } from '../../scripts/github/contributions/publish';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const merged = '2025-01-01T01:00:00Z';

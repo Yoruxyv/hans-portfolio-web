@@ -48,14 +48,14 @@ it('preserves area labels for the relocated sync entrypoints', () => {
   expect(
     labelChanges(
       'refactor: move sync',
-      [{ filename: 'scripts/github/sync.ts' }],
+      [{ filename: 'scripts/github/contributions/sync.ts' }],
       new Set(),
     ).add,
   ).toEqual(['refactor', 'area:data-sync', 'area:ci']);
   expect(
     labelChanges(
       'refactor: move sync',
-      [{ filename: 'scripts/github/sync-profile.ts' }],
+      [{ filename: 'scripts/github/profile/sync.ts' }],
       new Set(),
     ).add,
   ).toEqual(['refactor', 'area:ci']);

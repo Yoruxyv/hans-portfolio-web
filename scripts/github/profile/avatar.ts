@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { githubAccount } from '@/profile/identity';
 import { avatarByteLimit } from '@/profile/snapshot';
-import { GitHubError } from './client';
+import { GitHubError } from '../client';
 
 const origin = 'https://avatars.githubusercontent.com';
 const accountPath = `/u/${githubAccount.id}`;

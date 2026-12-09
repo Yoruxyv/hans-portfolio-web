@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { classify } from '../../scripts/github/classify';
-import { detectLanguages } from '../../scripts/github/languages';
+import { classify } from '../../scripts/github/contributions/classify';
+import { detectLanguages } from '../../scripts/github/contributions/languages';
 
 it.each([
   ['src/main.zig', 'Zig'],

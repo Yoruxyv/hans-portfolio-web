@@ -7,8 +7,8 @@ import {
   snapshotSchema,
   type Repository,
 } from '@/contributions/model';
+import { GitHubError, type Client } from '../client';
 import { classify } from './classify';
-import { GitHubError, type Client } from './client';
 import { discover } from './search';
 import { changedFiles, pullDetails, repositoryDetails } from './schema';
 

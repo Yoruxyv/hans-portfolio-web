@@ -9,7 +9,7 @@ import {
   summarize,
 } from '@/contributions/model';
 import { loadSnapshot } from '@/contributions/load';
-import { eligible } from '../../scripts/github/synchronize';
+import { eligible } from '../../scripts/github/contributions/synchronize';
 import { summarizeMeasurements } from '@/evidence/measurements';
 
 describe('eligibility', () => {

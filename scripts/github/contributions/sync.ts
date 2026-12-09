@@ -3,12 +3,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import '@/projects/definition';
 import { summarize } from '@/contributions/model';
-import { createClient, GitHubError } from './client';
+import { createClient, GitHubError } from '../client';
 import { publishSnapshot } from './publish';
 import { synchronize } from './synchronize';
 
 const destination = fileURLToPath(
-  new URL('../../src/contributions/live.json', import.meta.url),
+  new URL('../../../src/contributions/live.json', import.meta.url),
 );
 
 const reportPath = process.env.PORTFOLIO_SYNC_REPORT;

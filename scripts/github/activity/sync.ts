@@ -1,7 +1,7 @@
 import { loadProfile } from '@/profile/load';
-import { observeActivity } from './observe-activity';
-import { createClient, GitHubError } from './client';
-import { publishJson } from './publish';
+import { createClient, GitHubError } from '../client';
+import { publishJson } from '../publish';
+import { observeActivity } from './observe';
 
 try {
   const profile = await loadProfile(true);
