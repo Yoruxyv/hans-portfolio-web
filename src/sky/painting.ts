@@ -433,8 +433,14 @@ function createPainting(
     texture = requireResource(context.createTexture(), 'texture');
     bindTexture(context, context.TEXTURE0, texture);
     uploadSelectedImage(context);
-    const imageUniform = context.getUniformLocation(linked, 'u_image');
-    const depthUniform = context.getUniformLocation(linked, 'u_depth');
+    const imageUniform = requireResource(
+      context.getUniformLocation(linked, 'u_image'),
+      'image sampler',
+    );
+    const depthUniform = requireResource(
+      context.getUniformLocation(linked, 'u_depth'),
+      'depth sampler',
+    );
     const bindings = {
       time: context.getUniformLocation(linked, 'u_time'),
       pointer: context.getUniformLocation(linked, 'u_pointer'),
@@ -442,11 +448,7 @@ function createPainting(
       motion: context.getUniformLocation(linked, 'u_motion'),
       texel: context.getUniformLocation(linked, 'u_texel'),
     };
-    if (
-      !imageUniform ||
-      !depthUniform ||
-      Object.values(bindings).some((location) => location === null)
-    ) {
+    if (Object.values(bindings).some((location) => location === null)) {
       throw new Error('Painting shader bindings unavailable');
     }
     context.uniform1i(imageUniform, 0);
@@ -468,6 +470,12 @@ function createPainting(
         fine.matches ? 1.05 : 0.68,
       );
   }
+
+  function updatePointerCapability() {
+    target.active = 0;
+    updateTexel();
+  }
+
   function verifyWebGL(context: WebGLRenderingContext) {
     if (context.isContextLost() || context.getError() !== context.NO_ERROR) {
       throw new Error('Painting WebGL setup or texture upload failed');
@@ -726,14 +734,7 @@ function createPainting(
     );
     document.addEventListener('visibilitychange', sync, { signal });
     reduced.addEventListener('change', sync, { signal });
-    fine.addEventListener(
-      'change',
-      () => {
-        target.active = 0;
-        updateTexel();
-      },
-      { signal },
-    );
+    fine.addEventListener('change', updatePointerCapability, { signal });
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(([entry]) => {
         visible = entry?.isIntersecting ?? false;
