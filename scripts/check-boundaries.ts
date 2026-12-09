@@ -15,12 +15,21 @@ const browser = /^src\/(?:browser|sky)\//;
 const clientOwned = /^src\/(?:browser|sky|shared)\//;
 const acquisition = /^scripts\/github\//;
 const acquisitionForbidden =
-  /^src\/(?:browser|sky|components|pages|content|evidence)\/|^src\/profile\/(?!(?:identity|snapshot)\.ts$)|^src\/projects\/(?!repositories\.ts$)|^src\/contributions\/load\.|^src\/activity\/(?!model\.ts$)/;
+  /^src\/(?:browser|sky|components|pages)\/|^src\/content\/(?!projects\.json$|provenance\.json$)|^src\/evidence\/(?!tachyron\/record\.json$)|^src\/profile\/(?!(?:identity|snapshot)\.ts$)|^src\/projects\/(?!definition\.ts$)|^src\/contributions\/load\.|^src\/activity\/(?!model\.ts$)/;
 const portable = new Map<string, Set<string>>([
   ['src/contributions/model.ts', new Set(['zod', 'src/profile/identity.ts'])],
   ['src/profile/identity.ts', new Set()],
   ['src/profile/snapshot.ts', new Set(['zod', 'src/profile/identity.ts'])],
-  ['src/projects/repositories.ts', new Set()],
+  [
+    'src/projects/definition.ts',
+    new Set([
+      'zod',
+      'src/content/projects.json',
+      'src/content/provenance.json',
+      'src/evidence/tachyron/record.json',
+      'src/profile/snapshot.ts',
+    ]),
+  ],
   ['src/activity/model.ts', new Set(['zod'])],
 ]);
 

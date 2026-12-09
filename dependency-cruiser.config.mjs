@@ -14,7 +14,7 @@ export default {
       severity: 'error',
       from: { path: '^scripts/github/' },
       to: {
-        path: '^src/(?:(?:browser|components|content|pages|sky)/|profile/(?!(?:identity|snapshot)\\.ts$)|projects/(?!repositories\\.ts$)|activity/(?!model\\.ts$))',
+        path: '^src/(?:(?:browser|components|pages|sky)/|content/(?!projects\\.json$|provenance\\.json$)|evidence/(?!tachyron/record\\.json$)|profile/(?!(?:identity|snapshot)\\.ts$)|projects/(?!definition\\.ts$)|activity/(?!model\\.ts$))',
       },
     },
     {
@@ -24,9 +24,9 @@ export default {
       to: { path: '^scripts/|^src/(?!profile/identity\\.ts$)' },
     },
     {
-      name: 'identity-and-repositories-have-no-dependencies',
+      name: 'identity-has-no-dependencies',
       severity: 'error',
-      from: { path: '^src/(?:profile/identity|projects/repositories)\\.ts$' },
+      from: { path: '^src/profile/identity\\.ts$' },
       to: {},
     },
   ],

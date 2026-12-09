@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import '@/projects/definition';
 import { summarize } from '@/contributions/model';
 import { createClient, GitHubError } from './github/client';
 import { publishSnapshot } from './github/publish';

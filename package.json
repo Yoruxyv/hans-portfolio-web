@@ -11,6 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "sync": "tsx scripts/sync.ts && npm run sync:profile && npm run sync:activity",
+    "content:schema": "tsx scripts/project-schema.ts",
     "typecheck": "astro check",
     "lint": "eslint . --max-warnings 0",
     "style": "tsx scripts/check-styles.ts",
@@ -26,7 +27,7 @@
     "links:check": "tsx scripts/check-links.ts",
     "assets:check": "tsx scripts/check-assets.ts",
     "lighthouse:check": "tsx scripts/lighthouse.ts",
-    "quality": "npm run format:check && npm run imports:check && npm run boundaries:check && npm run lint && npm run style && npm run typecheck && npm test && npm run build && npm run links:check && npm run assets:check && npm run test:e2e && npm run lighthouse:check",
+    "quality": "npm run format:check && npm run content:schema -- --check && npm run imports:check && npm run boundaries:check && npm run lint && npm run style && npm run typecheck && npm test && npm run build && npm run links:check && npm run assets:check && npm run test:e2e && npm run lighthouse:check",
     "sync:profile": "tsx scripts/sync-profile.ts",
     "sync:activity": "tsx scripts/sync-activity.ts"
   },

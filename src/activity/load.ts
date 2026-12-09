@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { repositories } from '@/projects/repositories';
+import { projectSelections } from '@/projects/definition';
 import { freshObservation } from '@/shared/freshness';
 import {
   activitySnapshotSchema,
@@ -20,7 +20,9 @@ export async function loadActivity(
     throw new Error(
       'The public activity snapshot is stale or future-dated. Refresh before building.',
     );
-  const approved = new Set<number>(Object.values(repositories).map((repo) => repo.id));
+  const approved = new Set<number>(
+    projectSelections.recent.map(({ repository }) => repository.id),
+  );
   const identities = new Set(
     snapshot.items.map((entry) => `${entry.repositoryId}:${entry.number}`),
   );

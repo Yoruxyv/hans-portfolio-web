@@ -6,6 +6,7 @@ import {
   newestFirst,
   type RecentMerge,
 } from '@/activity/model';
+import { projectSelections } from '@/projects/definition';
 import { githubAccount } from '@/profile/identity';
 import type { ProfileSnapshot } from '@/profile/snapshot';
 import type { Client } from './client';
@@ -134,10 +135,13 @@ export async function observeActivity(
     encodeURIComponent(profile.profile.login) +
     '/events/public?per_page=100';
   const events = await client(url, publicEvents, 'Public project activity');
+  const recentIds = new Set(
+    projectSelections.recent.map(({ repository }) => repository.id),
+  );
   const verified = [];
   for (const candidate of relevantCandidates(
     events,
-    profile.repositories,
+    profile.repositories.filter(({ id }) => recentIds.has(id)),
     now - activityWindowMs,
   ))
     verified.push(await verifyMerge(client, candidate, now));

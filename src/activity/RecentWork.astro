@@ -1,14 +1,10 @@
 ---
 import { formatDate } from '@/contributions/model';
-import { projects } from '@/projects/catalog';
-import { repositoryByProject } from '@/projects/repositories';
+import { recentProjects } from '@/projects/catalog';
 import { loadActivity } from './load';
 const snapshot = await loadActivity(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
-const projectsByRepository = new Map<number, (typeof projects)[number]>(
-  projects.map((project) => [repositoryByProject(project.id).id, project]),
-);
 const items = snapshot?.items.map((merge) => {
-  const project = projectsByRepository.get(merge.repositoryId);
+  const project = recentProjects.get(merge.repositoryId);
   if (!project) throw new Error('Recent work requires a curated project.');
   return {
     ...merge,
