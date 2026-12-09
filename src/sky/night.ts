@@ -330,8 +330,8 @@ function createEngine(
   function paintConstellation(context: CanvasRenderingContext2D) {
     // Three nearby stars at the same parallax depth, with no added sprites.
     const phase = ((elapsed % 48) - 10) / 5;
-    if (phase <= 0 || phase >= 1 || heroBottom > 0 || shots.length || !canAnimate())
-      return;
+    if (phase <= 0 || phase >= 1) return;
+    if (heroBottom > 0 || shots.length || !canAnimate()) return;
     const left = masterStars[6];
     const middle = masterStars[51];
     const right = masterStars[36];
@@ -339,12 +339,11 @@ function createEngine(
     const a = starPosition(left);
     const b = starPosition(middle);
     const c = starPosition(right);
-    const reach = Math.min(width, height) * 0.27;
-    if (
-      Math.hypot(a.x - b.x, a.y - b.y) > reach ||
-      Math.hypot(b.x - c.x, b.y - c.y) > reach
-    )
-      return;
+    const span = Math.max(
+      Math.hypot(a.x - b.x, a.y - b.y),
+      Math.hypot(b.x - c.x, b.y - c.y),
+    );
+    if (span > Math.min(width, height) * 0.27) return;
     context.globalAlpha =
       Math.min(1, phase * 4, (1 - phase) * 4) *
       Math.min(readability(a.x, a.y), readability(b.x, b.y), readability(c.x, c.y));
