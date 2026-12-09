@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { parse } from 'yaml';
@@ -22,16 +22,21 @@ const languagesSchema = z.record(
   }),
 );
 
-async function download(path: string, expected: string) {
-  const base = new URL('https://raw.githubusercontent.com/github-linguist/linguist/');
-  const response = await fetch(new URL(upstream.commit + '/' + path, base), {
-    redirect: 'error',
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!response.ok) throw new Error('Could not retrieve the pinned Linguist input.');
-  const bytes = Buffer.from(await response.arrayBuffer());
+function verifyDigest(bytes: Buffer, expected: string, name: string) {
   if (createHash('sha256').update(bytes).digest('hex') !== expected)
-    throw new Error('The pinned Linguist input failed SHA-256 verification.');
+    throw new Error(`Linguist ${name} failed SHA-256 verification.`);
+}
+
+async function downloadLanguages() {
+  const base = new URL('https://raw.githubusercontent.com/github-linguist/linguist/');
+  const response = await fetch(
+    new URL(`${upstream.commit}/lib/linguist/languages.yml`, base),
+    { redirect: 'error', signal: AbortSignal.timeout(30_000) },
+  );
+  if (!response.ok)
+    throw new Error('Could not retrieve the pinned Linguist languages.');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  verifyDigest(bytes, upstream.languagesSha256, 'languages.yml');
   return bytes;
 }
 
@@ -48,10 +53,10 @@ function index(values: [string, number][]) {
   );
 }
 
-const [source, license] = await Promise.all([
-  download('lib/linguist/languages.yml', upstream.languagesSha256),
-  download('LICENSE', upstream.licenseSha256),
-]);
+const folder = new URL('./', import.meta.url);
+const license = await readFile(new URL('LICENSE', folder));
+verifyDigest(license, upstream.licenseSha256, 'LICENSE');
+const source = await downloadLanguages();
 const input = languagesSchema.parse(parse(source.toString('utf8')));
 const entries = Object.entries(input)
   .sort(([left], [right]) => (left < right ? -1 : Number(left > right)))
@@ -72,12 +77,9 @@ const registry = {
   languages: entries.map(({ name, type }) => ({ name, type })),
   ...indexes,
 };
-const folder = new URL('./', import.meta.url);
 const destination = new URL('registry.json', folder);
 const config = await resolveConfig(fileURLToPath(destination));
 const contents = await format(JSON.stringify(registry), { ...config, parser: 'json' });
-await mkdir(folder, { recursive: true });
-await writeFile(new URL('LICENSE', folder), license);
 await writeFile(destination, contents);
 console.log(
   'Generated Linguist lookups for ' + entries.length.toString() + ' languages.',
