@@ -144,15 +144,15 @@ async function validateInventory(
   used: Set<string>,
   publicDirectory: string,
 ) {
-  for (const file of filenames) {
-    if (!used.has(file)) throw new Error(`Project media lacks provenance: ${file}.`);
-  }
-  for (const file of await readdir(publicDirectory)) {
-    if (imageExtension.test(file) && !publicImages.has(file))
-      throw new Error(
-        `Unreferenced public image: ${file}. Keep project originals in ${projectMediaDirectory}.`,
-      );
-  }
+  const unrecorded = [...filenames].find((file) => !used.has(file));
+  if (unrecorded) throw new Error(`Project media lacks provenance: ${unrecorded}.`);
+  const unreferenced = (await readdir(publicDirectory)).find(
+    (file) => imageExtension.test(file) && !publicImages.has(file),
+  );
+  if (unreferenced)
+    throw new Error(
+      `Unreferenced public image: ${unreferenced}. Keep project originals in ${projectMediaDirectory}.`,
+    );
 }
 
 export async function validateProjectMedia(
