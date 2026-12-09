@@ -23,7 +23,19 @@ Feature-owned browser code uses `.browser.ts`. Astro frontmatter stays on the bu
 
 Data acquisition writes local snapshots before Astro compiles the site. Astro frontmatter can read the snapshots, load project data and emit HTML. Astro client scripts and browser controllers use rendered data and browser APIs. The dependency checks inspect both ASTs, follow authored dependencies transitively and enforce the permitted directions.
 
-When a checker reports a chain through a shared module, follow that chain back to its first browser entry. Move file access or acquisition into build-time code and pass the minimum rendered data the browser needs. Use `import type` for dependencies intended to disappear from the emitted module, since named-list type specifiers can preserve a module load under this project’s TypeScript settings. [Boundary checker](../scripts/check-boundaries.ts) · [Dependency Cruiser configuration](../dependency-cruiser.config.mjs)
+When a checker reports a chain through a shared module, follow that chain back to its first browser entry. Move file access or acquisition into build-time code and pass the minimum rendered data the browser needs. Use `import type` for dependencies intended to disappear from the emitted module, since named-list type specifiers can preserve a module load under this project’s TypeScript settings. [Boundary checker](../scripts/quality/check-boundaries.ts) · [Dependency Cruiser configuration](../dependency-cruiser.config.mjs)
+
+## Development script ownership
+
+| Directory                     | Owns                                                                                                        | Commands                                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [build](../scripts/build)     | Hosting base paths, the Playwright static server, link checking and live artifact reconciliation.           | `links:check`. Playwright and CI invoke the server and reconciler.                                 |
+| [content](../scripts/content) | Authored content validation and editor schema generation.                                                   | `content:check`, `content:schema`                                                                  |
+| [github](../scripts/github)   | The three sync entrypoints, GitHub acquisition and validation, reviewed overrides and snapshot publication. | `sync`, `sync:profile`, `sync:activity`                                                            |
+| [media](../scripts/media)     | Shipped media budgets, screenshot inspection and responsive artwork generation.                             | `assets:check`, `media:inspect`, `python scripts/media/generate-artwork.py`                        |
+| [quality](../scripts/quality) | Style and dependency checks, import normalization and Lighthouse.                                           | `style`, `boundaries:check`, `imports:preview`, `imports:fix`, `imports:check`, `lighthouse:check` |
+
+Run the npm commands from the repository root. `npm run quality` runs the existing verification chain. The Lighthouse runner uses the build folder's static server. Acquisition modules stay within their existing dependency policy, and the sync CLI entrypoints handle orchestration.
 
 ## CSS and responsive behavior
 

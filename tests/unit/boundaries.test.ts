@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
-import { boundaryViolations } from '../../scripts/check-boundaries';
+import { boundaryViolations } from '../../scripts/quality/check-boundaries';
 
 async function fixture(files: Record<string, string>) {
   const root = await mkdtemp(join(tmpdir(), 'portfolio-boundaries-'));
@@ -148,5 +148,16 @@ it('allows the portable identity contract but rejects runtime dependencies from 
   expect(errors).toEqual([
     'Non-portable contract dependency: src/profile/identity.ts → node:fs',
     'UI or content dependency in GitHub acquisition: scripts/github/client.ts → src/profile/content.ts (scripts/github/client.ts:1)',
+  ]);
+});
+
+it('allows sync entrypoints to load snapshots while acquisition modules stay isolated', async () => {
+  const errors = await fixture({
+    'scripts/github/sync-activity.ts': "import '../../src/profile/load';",
+    'scripts/github/observe-activity.ts': "import '../../src/profile/load';",
+    'src/profile/load.ts': 'export const snapshot = {};',
+  });
+  expect(errors).toEqual([
+    'UI or content dependency in GitHub acquisition: scripts/github/observe-activity.ts → src/profile/load.ts (scripts/github/observe-activity.ts:1)',
   ]);
 });

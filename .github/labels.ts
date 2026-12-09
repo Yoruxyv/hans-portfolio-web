@@ -14,7 +14,10 @@ const categories = new Map([
 const paths: [string, RegExp][] = [
   ['area:frontend', /^src\/(?:components|pages|styles|browser)\//],
   ['area:content', /^src\/(?:content|evidence)\/|^public\//],
-  ['area:data-sync', /^(?:scripts\/github\/|scripts\/sync\.ts$|src\/contributions\/)/],
+  [
+    'area:data-sync',
+    /^(?:scripts\/github\/(?!sync-(?:profile|activity)\.ts$)|src\/contributions\/)/,
+  ],
   ['area:animation', /^src\/sky\//],
   ['area:accessibility', /^src\/browser\/dialogs\.ts$|^tests\/e2e\//],
   ['area:testing', /^(?:tests\/|playwright\.config|vitest\.config)/],

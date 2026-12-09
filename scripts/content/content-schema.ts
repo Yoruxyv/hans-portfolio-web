@@ -10,7 +10,7 @@ for (const [name, schema] of Object.entries({
   profile: profileContentSchema,
   stories: contributionStoriesSchema,
 })) {
-  const path = new URL(`../src/content/${name}.schema.json`, import.meta.url);
+  const path = new URL(`../../src/content/${name}.schema.json`, import.meta.url);
   const output = await format(JSON.stringify(z.toJSONSchema(schema, { io: 'input' })), {
     parser: 'json',
     printWidth: 88,
