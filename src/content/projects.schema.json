@@ -37,38 +37,22 @@
                 "type": "string",
                 "enum": ["standard", "featured", "portrait"]
               },
-              "description": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
-              },
+              "description": { "type": "string", "minLength": 1, "pattern": "\\S" },
               "role": { "type": "string", "minLength": 1, "pattern": "\\S" },
               "tech": {
                 "minItems": 1,
                 "type": "array",
                 "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
               },
-              "headline": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
-              },
+              "headline": { "type": "string", "minLength": 1, "pattern": "\\S" },
               "notes": {
                 "minItems": 1,
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "heading": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
-                    },
-                    "text": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
-                    }
+                    "heading": { "type": "string", "minLength": 1, "pattern": "\\S" },
+                    "text": { "type": "string", "minLength": 1, "pattern": "\\S" }
                   },
                   "required": ["heading", "text"],
                   "additionalProperties": false
@@ -81,11 +65,7 @@
                 "items": {
                   "type": "object",
                   "properties": {
-                    "label": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
-                    },
+                    "label": { "type": "string", "minLength": 1, "pattern": "\\S" },
                     "target": {
                       "anyOf": [
                         { "type": "string", "const": "repository" },
@@ -102,11 +82,7 @@
                         { "type": "string", "format": "uri" }
                       ]
                     },
-                    "detail": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
-                    }
+                    "detail": { "type": "string", "minLength": 1, "pattern": "\\S" }
                   },
                   "required": ["label", "target", "detail"],
                   "additionalProperties": false

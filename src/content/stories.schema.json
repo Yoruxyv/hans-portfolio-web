@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "const": "./stories.schema.json" },
+    "stories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "kind": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "headline": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "repository": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+\\/(?!\\.{1,2}$)[\\w.-]+$"
+          },
+          "number": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "problem": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "teaser": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "validation": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "change": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "before": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "after": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "code": { "type": "boolean" },
+          "excerptNote": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "beforeSource": { "type": "string", "format": "uri" },
+          "afterSource": { "type": "string", "format": "uri" },
+          "testSource": {
+            "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }]
+          },
+          "beforeLabel": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "afterLabel": { "type": "string", "minLength": 1, "pattern": "\\S" }
+        },
+        "required": [
+          "id",
+          "kind",
+          "headline",
+          "repository",
+          "number",
+          "problem",
+          "title",
+          "teaser",
+          "validation",
+          "change",
+          "date",
+          "before",
+          "after",
+          "code",
+          "excerptNote",
+          "beforeSource",
+          "afterSource"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["stories"],
+  "additionalProperties": false
+}

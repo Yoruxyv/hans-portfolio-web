@@ -1,6 +1,7 @@
 ---
-import { avatar, contactEmail, emailLink, socialLinks } from './content';
-import { githubAccount, githubProfileUrl, profileName } from './identity';
+import { avatar, contactEmail, emailLink } from './content';
+import { githubAccount, githubProfileUrl } from './identity';
+import { profile } from './editorial';
 import { media } from '@/shared/media';
 import { loadProfile } from './load';
 import { avatarPath } from './snapshot';
@@ -24,10 +25,13 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
           loading="lazy"
         />
       </div>
-      <h3 class="profile-name">{profileName}</h3>
+      <h3 class="profile-name">{profile.displayName}</h3>
       <p class="profile-handle">@{githubAccount.login}</p>
-      <p class="profile-location">Indonesia · Informatics student</p>
-      <nav class="socials profile-socials" aria-label="Connect with Hans">
+      <p class="profile-location">{profile.profileLocation}</p>
+      <nav
+        class="socials profile-socials"
+        aria-label={'Connect with ' + profile.name.given}
+      >
         <a href={githubProfileUrl} target="_blank" rel="noopener noreferrer">
           <svg
             viewBox="0 0 24 24"
@@ -39,7 +43,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
           </svg>
           <span>GitHub</span>
         </a>
-        <a href={socialLinks.linkedin} target="_blank" rel="noopener noreferrer">
+        <a href={profile.socials.linkedin} target="_blank" rel="noopener noreferrer">
           <svg
             viewBox="0 0 24 24"
             fill="currentColor"
@@ -50,7 +54,10 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
           </svg>
           <span>LinkedIn</span>
         </a>
-        <a href={emailLink} aria-label="Email Hans via your email application">
+        <a
+          href={emailLink}
+          aria-label={'Email ' + profile.name.given + ' via your email application'}
+        >
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -65,7 +72,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
           </svg>
           <span>Email</span>
         </a>
-        <a href={socialLinks.instagram} target="_blank" rel="noopener noreferrer">
+        <a href={profile.socials.instagram} target="_blank" rel="noopener noreferrer">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -87,56 +94,47 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
     <div class="about-copy">
       <p class="eyebrow">The person behind the commits</p>
       <h2 id="about-title">
-        Hi, I’m Hans.
+        Hi, I’m {profile.name.given}.
         <br />
         <em>Always curious.</em>
       </h2>
       <p>
-        I’m an Informatics student at Universitas Mikroskil, Indonesia. I enjoy
-        understanding why software behaves the way it does and turning that curiosity
-        into practical tools.
+        {profile.educationIntro} {profile.biography[0]}
       </p>
-      <p>
-        My projects span developer tools, systems, and desktop and mobile applications.
-        I also contribute code, documentation, and Indonesian localization to
-        open-source projects, with an interest in making software more reliable and
-        easier to use.
-      </p>
+      <p>{profile.biography[1]}</p>
       <div class="about-details">
         <div>
-          <span>Studying</span>
-          <strong>Informatics · Universitas Mikroskil</strong>
+          <span>{profile.studyLabel}</span>
+          <strong>{profile.educationNote}</strong>
         </div>
         <div>
           <span>Exploring</span>
-          <strong>Python, TypeScript, desktop &amp; mobile</strong>
+          <strong>{profile.exploring}</strong>
         </div>
       </div>
     </div>
     <section class="about-interests" aria-labelledby="interests-title">
       <h3 id="interests-title">A few things I enjoy</h3>
       <dl class="interest-list">
-        <div>
-          <dt>Favourite artist</dt>
-          <dd>
-            <a
-              href="https://yorushika.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Yorushika, official artist website (opens in a new tab)"
-            >
-              Yorushika
-            </a>
-          </dd>
-        </div>
-        <div>
-          <dt>On my learning list</dt>
-          <dd>Rust</dd>
-        </div>
-        <div>
-          <dt>Outside of coding</dt>
-          <dd>Japanese culture</dd>
-        </div>
+        {profile.interests.map(({ label, value, link }) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>
+              {link ? (
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={link.accessibleName}
+                >
+                  {value}
+                </a>
+              ) : (
+                value
+              )}
+            </dd>
+          </div>
+        ))}
       </dl>
     </section>
     <aside
@@ -148,12 +146,8 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
         ✳
       </span>
       <div>
-        <h3 id="collaboration-title">Open to collaboration</h3>
-        <p>
-          I’m open to volunteering on open-source projects, whether through code,
-          testing, documentation, or Indonesian localization. If you maintain a project
-          and could use an extra hand, I’d be happy to hear from you.
-        </p>
+        <h3 id="collaboration-title">{profile.collaboration.title}</h3>
+        <p>{profile.collaboration.invitation}</p>
         <div class="collaboration-contact contact-panel" data-no-sky>
           <div class="contact-actions">
             <button

@@ -1,0 +1,60 @@
+import { z } from 'zod';
+import authored from '@/content/profile.json';
+import { publicLink, text } from '@/content/editorial-schema';
+
+export const profileContentSchema = z.strictObject({
+  $schema: z.literal('./profile.schema.json').optional(),
+  name: z.strictObject({ given: text, family: text }),
+  role: text,
+  location: text,
+  education: z.strictObject({
+    status: z.enum(['student', 'graduate']),
+    article: z.enum(['a', 'an']),
+    program: text,
+    institution: text,
+  }),
+  introduction: text,
+  biography: z.tuple([text, text]),
+  exploring: text,
+  interests: z
+    .array(
+      z.strictObject({
+        label: text,
+        value: text,
+        link: z.strictObject({ href: publicLink, accessibleName: text }).optional(),
+      }),
+    )
+    .min(1),
+  collaboration: z.strictObject({ title: text, invitation: text }),
+  socials: z.strictObject({ linkedin: publicLink, instagram: publicLink }),
+});
+
+export function parseProfileContent(input: unknown) {
+  const result = profileContentSchema.safeParse(input);
+  if (!result.success)
+    throw new Error(
+      result.error.issues
+        .map(
+          ({ path, message }) =>
+            `src/content/profile.json · ${path.join('.') || 'profile'} · ${message}`,
+        )
+        .join('\n'),
+    );
+  const content = result.data;
+  const { name, education, location, role } = content;
+  const displayName = `${name.given} ${name.family}`;
+  const credential = `${education.program} ${education.status}`;
+  const studying = education.status === 'student';
+  return {
+    ...content,
+    displayName,
+    educationIntro: `I’m ${education.article} ${credential} ${studying ? 'at' : 'of'} ${education.institution}, ${location}.`,
+    educationNote: `${education.program} · ${education.institution}`,
+    studyLabel: studying ? 'Studying' : 'Education',
+    profileLocation: `${location} · ${credential}`,
+    heroEyebrow: `${role} · ${location}`,
+    description: `${displayName}. ${role}, ${credential}, and open-source contributor. Explore highlighted projects and the qualifying merged contribution archive.`,
+  };
+}
+
+export const profile = parseProfileContent(authored);

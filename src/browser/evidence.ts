@@ -144,8 +144,9 @@ export function mountEvidence(signal: AbortSignal) {
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     '[data-open-project], [data-open-story]',
   )) {
+    const { openProject, openStory } = button.dataset;
     const template = document.getElementById(
-      `evidence-${button.dataset.openProject ?? button.dataset.openStory ?? ''}`,
+      `evidence-${openProject ? 'project-' + openProject : 'story-' + (openStory ?? '')}`,
     );
     if (!(template instanceof HTMLTemplateElement)) continue;
     button.addEventListener(

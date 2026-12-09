@@ -1,0 +1,47 @@
+{
+  "$schema": "./profile.schema.json",
+  "name": {
+    "given": "Hans",
+    "family": "Valerie"
+  },
+  "role": "Software developer",
+  "location": "Indonesia",
+  "education": {
+    "status": "student",
+    "article": "an",
+    "program": "Informatics",
+    "institution": "Universitas Mikroskil"
+  },
+  "introduction": "I build developer tools, explore how systems behave, and contribute to the open-source projects I learn from.",
+  "biography": [
+    "I enjoy understanding why software behaves the way it does and turning that curiosity into practical tools.",
+    "My projects span developer tools, systems, and desktop and mobile applications. I also contribute code, documentation, and Indonesian localization to open-source projects, with an interest in making software more reliable and easier to use."
+  ],
+  "exploring": "Python, TypeScript, desktop & mobile",
+  "interests": [
+    {
+      "label": "Favourite artist",
+      "value": "Yorushika",
+      "link": {
+        "href": "https://yorushika.com/",
+        "accessibleName": "Yorushika, official artist website (opens in a new tab)"
+      }
+    },
+    {
+      "label": "On my learning list",
+      "value": "Rust"
+    },
+    {
+      "label": "Outside of coding",
+      "value": "Japanese culture"
+    }
+  ],
+  "collaboration": {
+    "title": "Open to collaboration",
+    "invitation": "I’m open to volunteering on open-source projects, whether through code, testing, documentation, or Indonesian localization. If you maintain a project and could use an extra hand, I’d be happy to hear from you."
+  },
+  "socials": {
+    "linkedin": "https://www.linkedin.com/in/hans-valerie",
+    "instagram": "https://www.instagram.com/Yoruxyv/"
+  }
+}

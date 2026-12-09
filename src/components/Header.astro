@@ -1,11 +1,12 @@
 ---
-import { githubAccount, githubProfileUrl, profileName } from '@/profile/identity';
+import { githubAccount, githubProfileUrl } from '@/profile/identity';
+import { profile } from '@/profile/editorial';
 const brand = githubAccount.login.toLowerCase();
 ---
 
 <header class="site-header" id="site-header">
   <div class="header-inner shell">
-    <a href="#top" class="brand" aria-label={`${brand}. ${profileName}, home`}>
+    <a href="#top" class="brand" aria-label={`${brand}. ${profile.displayName}, home`}>
       <span class="brand-mark" aria-hidden="true"></span>
       {brand}.
     </a>
