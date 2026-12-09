@@ -107,6 +107,15 @@ function createEngine(
       bright,
     };
   });
+  function constellationStar(index: number) {
+    const star = masterStars[index];
+    if (!star) throw new RangeError('Missing constellation star');
+    return star;
+  }
+  // Three nearby stars at the same parallax depth, with no added sprites.
+  const left = constellationStar(6);
+  const middle = constellationStar(51);
+  const right = constellationStar(36);
   function data(name: string, value: string | boolean | number) {
     const string = String(value);
     if (layer.dataset[name] !== string) layer.dataset[name] = string;
@@ -152,14 +161,7 @@ function createEngine(
     }
   }
   function canAnimate() {
-    return (
-      !dead &&
-      Boolean(context) &&
-      enabled &&
-      !reduce.matches &&
-      !document.hidden &&
-      heroBottom < height - 12
-    );
+    return pauseReason() === 'none';
   }
   function pauseReason() {
     if (dead) return 'disposed';
@@ -176,9 +178,10 @@ function createEngine(
     lastTimestamp = 0;
   }
   function sync() {
-    const running = canAnimate();
+    const reason = pauseReason();
+    const running = reason === 'none';
     data('running', running);
-    data('pauseReason', pauseReason());
+    data('pauseReason', reason);
     if (running) {
       if (!frame) frame = window.requestAnimationFrame(tick);
     } else stop();
@@ -328,19 +331,12 @@ function createEngine(
     context.globalAlpha = 1;
   }
   function paintConstellation(context: CanvasRenderingContext2D) {
-    // Three nearby stars at the same parallax depth, with no added sprites.
     const phase = ((elapsed % 48) - 10) / 5;
     const fade = Math.min(1, phase * 4, (1 - phase) * 4);
     if (fade <= 0) return;
     if (heroBottom > 0) return;
     if (shots.length) return;
     if (!canAnimate()) return;
-    const left = masterStars[6];
-    const middle = masterStars[51];
-    const right = masterStars[36];
-    if (!left) return;
-    if (!middle) return;
-    if (!right) return;
     const a = starPosition(left);
     const b = starPosition(middle);
     const c = starPosition(right);
