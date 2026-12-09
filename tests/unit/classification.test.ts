@@ -113,7 +113,7 @@ it('recognizes a source dictionary and a locale type union with only a new optio
 
 it('keeps Code when a sync script changes its behavior or the patch is incomplete', () => {
   const doc = { filename: 'docs/fr/install.md' };
-  const sync = changed('scripts/sync-docs.ts', ["  'docs/fr/install.md',"]);
+  const sync = changed('scripts/sync-docs.js', ["  'docs/fr/install.md',"]);
   expect(classify('behavior', [doc, { ...sync, additions: 2 }])).toEqual([
     'code',
     'documentation',
@@ -154,20 +154,87 @@ it('recognizes executable Markdown regression fixtures, regular guides and unkno
   ).toEqual([]);
 });
 
-it('keeps reviewed metadata and mixed-purpose judgments authoritative', () => {
-  expect(
-    classify('PR_kwDOKsiuYs8AAAABEBwTyg', [
-      { filename: 'Language.xml' },
-      { filename: 'Languages.cs' },
-    ]),
-  ).toEqual(['localization']);
+it('keeps reviewed mixed-purpose judgments authoritative', () => {
   expect(
     classify('PR_kwDOR50T8s8AAAABI-0jdg', [
       { filename: 'README.md' },
       { filename: 'jobstreet.ts' },
     ]),
   ).toEqual(['code']);
-  expect(classify('PR_kwDOBwBgL86rgPqW', [{ filename: 'CONTRIBUTORS.md' }])).toEqual(
-    [],
-  );
+});
+
+it.each([
+  ['<language name="fr">', '</language>'],
+  ['<fr>', '</fr>'],
+])(
+  'recognizes an XML catalog block %s and static culture registration automatically',
+  (opening, closing) => {
+    expect(
+      classify('new-culture', [
+        changed('src/Language.xml', [
+          opening,
+          '<item name="welcome" value="Bienvenue" />',
+          closing,
+        ]),
+        changed('src/Settings.cs', [
+          'new { Text = "Français", Value = "fr" },',
+          '"fr-FR" => "fr",',
+        ]),
+      ]),
+    ).toEqual(['localization']);
+  },
+);
+
+it('recognizes compiled gettext only in a locale scope and preserves Modelica or Motoko elsewhere', () => {
+  expect(
+    classify('compiled-resource', [{ filename: 'locales/fr/LC_MESSAGES/messages.mo' }]),
+  ).toEqual(['localization']);
+  expect(classify('source', [{ filename: 'src/Main.mo' }])).toEqual(['code']);
+});
+
+it('recognizes archive roster entries and locale credits without suppressing guidance', () => {
+  expect(
+    classify('new-profile', [
+      changed('CONTRIBUTORS.md', ['', '- [@hans](https://github.com/hans)']),
+    ]),
+  ).toEqual([]);
+  expect(
+    classify('guidance', [
+      changed('CONTRIBUTORS.md', ['New contributors should test on Windows.']),
+    ]),
+  ).toEqual(['documentation']);
+  expect(
+    classify('new-locale', [
+      { filename: 'locales/fr.yaml' },
+      changed('README.md', [
+        '- 🇫🇷 **French**: `fr` - Contributed by **[@hans](https://github.com/hans)**',
+      ]),
+    ]),
+  ).toEqual(['localization']);
+});
+
+it('treats Ruff policy changes as engineering while leaving general project metadata unclassified', () => {
+  const file = changed('pyproject.toml', [], ['  "RUF003", # example rule']);
+  expect(
+    classify('lint-rule', [
+      { ...file, patch: file.patch.replace(' @@', ' @@ lint.ignore = [') },
+    ]),
+  ).toEqual(['code']);
+  expect(
+    classify('metadata', [changed('pyproject.toml', ['description = "An example"'])]),
+  ).toEqual([]);
+});
+
+it('keeps ambiguous source names in All without a category until the patch establishes purpose', () => {
+  expect(classify('ambiguous-ts', [{ filename: 'src/screen.ts' }])).toEqual([]);
+  expect(
+    classify('xml-ts', [changed('screen.ts', ['<TS version="2.1">', '</TS>'])]),
+  ).toEqual([]);
+  expect(
+    classify('typed-source', [
+      changed('src/screen.ts', ['export const screen = "home";']),
+    ]),
+  ).toEqual(['code']);
+  const partial = changed('src/screen.ts', ['  mountScreen();']);
+  expect(classify('typed-partial', [{ ...partial, additions: 2 }])).toEqual(['code']);
 });

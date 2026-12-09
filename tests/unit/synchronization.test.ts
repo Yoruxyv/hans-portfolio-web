@@ -289,6 +289,9 @@ function filePage(target: URL, detail: string, fileCount: number) {
     ? [{ filename: 'docs/readme.id.md', previous_filename: 'docs/readme.en.md' }]
     : numbers(0, Math.min(100, fileCount)).map((index) => ({
         filename: `src/file${index}.ts`,
+        patch: '@@ -1 +1,2 @@\n // Existing module\n+export const enabled = true;',
+        additions: 1,
+        deletions: 0,
       }));
   return Response.json(files);
 }

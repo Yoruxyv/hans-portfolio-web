@@ -1,50 +1,30 @@
 {
-  "PR_kwDOKsiuYs8AAAABEBwTyg": {
-    "categories": ["localization"],
-    "reason": "Language.xml adds 238 translations and the C# changes only register the new locale. https://github.com/AlexanderPro/SmartContextMenu/pull/72/files"
-  },
-  "PR_kwDOBTBSOM8AAAABD9Xzmw": {
-    "categories": ["documentation", "localization"],
-    "reason": "Adds a full Indonesian README and XML catalog. C# edits only add the language option and culture mapping. https://github.com/AlexanderPro/SmartSystemMenu/pull/193/files"
-  },
   "PR_kwDOSgbPIs8AAAABSJkmfQ": {
     "categories": ["localization"],
-    "reason": "Indonesian UI catalog, registration and regression tests for selecting, persisting and falling back from that locale. Documentation articles and search content stay in English. https://github.com/alibaba/open-code-review/pull/2112/files"
+    "reason": "The Indonesian UI catalog is paired with cross-component regression tests, locale persistence and an empty documentation loader. The tests exercise the existing locale and English fallback rather than independent features. https://github.com/alibaba/open-code-review/pull/2112/files"
   },
   "PR_kwDOR50T8s8AAAABI-0jdg": {
     "categories": ["code"],
-    "reason": "Implements bounded Jobstreet pagination and partial-scan reporting. The support table only describes the code change. https://github.com/career-ops-hq/career-ops/pull/5395/files"
+    "reason": "The provider adds bounded Jobstreet pagination and partial-scan reporting. The support-table prose and example settings describe the same behavior, a relationship that patches alone cannot establish for arbitrary documentation. https://github.com/career-ops-hq/career-ops/pull/5395/files"
   },
   "PR_kwDOE-CMbM8AAAABC1DA8w": {
     "categories": ["localization"],
-    "reason": "Adds an Indonesian gettext catalog and locale registration. The README adds a supported-language table row. https://github.com/dgtlmoon/changedetection.io/pull/4402/files"
+    "reason": "The Indonesian gettext catalogs are paired with a Flask and timeago locale-alias mapping in Python. The mapping only wires the translation into the existing behavior. https://github.com/dgtlmoon/changedetection.io/pull/4402/files"
   },
   "PR_kwDOM6XxNM8AAAABB2Rddw": {
     "categories": ["documentation", "localization"],
-    "reason": "Adds a full Indonesian README and WebUI catalog. Code and tests extend existing locale detection and selection to id. https://github.com/HKUDS/LightRAG/pull/3799/files"
-  },
-  "PR_kwDOFHL0rM8AAAABE665bw": {
-    "categories": ["localization"],
-    "reason": "Adds the Indonesian catalog and switcher registration. The README only lists and credits the language. https://github.com/lissy93/dashy/pull/2359/files"
+    "reason": "Adds a full Indonesian README and WebUI catalog. The Python, frontend and browser detection changes and tests enable the same locale across existing paths. Their purpose is clear in review but spans several unlike executable patterns. https://github.com/HKUDS/LightRAG/pull/3799/files"
   },
   "PR_kwDOHsqsMs8AAAABGUEEIg": {
     "categories": ["localization"],
-    "reason": "Adds Indonesian app and store strings. Generated Dart, platform declarations and locale list changes register the translation. https://github.com/saber-notes/saber/pull/1840/files"
+    "reason": "Adds Indonesian app and store strings. The generated Dart changes and platform declarations register those strings, while filenames and patches cannot generally establish which executable output was generated. https://github.com/saber-notes/saber/pull/1840/files"
   },
   "PR_kwDOAZbRZs8AAAABCMww8A": {
     "categories": ["localization"],
-    "reason": "Adds translated account email and SMS templates with the existing controls and placeholders. These messages are not project documentation. https://github.com/tinode/chat/pull/1013/files"
+    "reason": "Adds translated account email and SMS templates with the same operational placeholders and targets. The shared templ file type cannot distinguish localized messages from application template logic. https://github.com/tinode/chat/pull/1013/files"
   },
   "PR_kwDOAumdXM8AAAABCTfANw": {
     "categories": ["localization"],
-    "reason": "Adds the Indonesian UI catalog and service-worker messages plus their existing-loader registration. https://github.com/tinode/webapp/pull/154/files"
-  },
-  "PR_kwDOGC3Yqs8AAAABCL3KDg": {
-    "categories": ["code"],
-    "reason": "Enables Ruff RUF003 enforcement by removing its ignore entry in pyproject.toml. https://github.com/xdslproject/xdsl/pull/6422/files"
-  },
-  "PR_kwDOBwBgL86rgPqW": {
-    "categories": [],
-    "reason": "Only adds a profile entry in CONTRIBUTORS.md. No documentation content or other functionality changed. https://github.com/zero-to-mastery/start-here-guidelines/pull/23617/files"
+    "reason": "Adds the Indonesian catalog and service-worker notification messages. The runtime loader changes only register the locale and its payloads, which could otherwise be indistinguishable from notification behavior changes. https://github.com/tinode/webapp/pull/154/files"
   }
 }

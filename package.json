@@ -12,6 +12,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "sync": "tsx scripts/github/sync.ts && npm run sync:profile && npm run sync:activity",
+    "languages:generate": "tsx scripts/github/linguist/generate.ts",
     "content:schema": "tsx scripts/content/content-schema.ts",
     "typecheck": "astro check",
     "lint": "eslint . --max-warnings 0",

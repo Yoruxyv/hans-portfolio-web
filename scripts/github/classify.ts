@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { z } from 'zod';
 import { categories, type Category } from '@/contributions/model';
+import { detectLanguages } from './languages';
 import overrides from './overrides.json' with { type: 'json' };
 import type { ChangedFile } from './schema';
 
@@ -19,12 +20,16 @@ const reviewed = z
 const localeDirectory =
   /^(?:i18n(?:\.min)?|l10n|locales?|locali[sz]ation|languages|translations?|po)$/i;
 const localeShape = /^[a-z]{2,3}(?:[-_](?:[a-z]{2}|[a-z]{4}|\d{3}))?$/i;
-const dedicatedCatalog = /\.(?:po|pot|mo|xlf|xliff|arb|strings|stringsdict)$/i;
-const catalogData = /\.(?:json|ya?ml|toml|xml|properties)$/i;
+const dedicatedCatalog = /\.(?:po|pot|xlf|xliff|arb|strings|stringsdict)$/i;
 const documentation = /\.(?:md|mdx|rst|adoc)$/i;
 const testFixture = /(?:^|\/)(?:mdtest|(?:__tests__|tests?|spec)\/fixtures)(?:\/|$)/i;
-const codePath =
-  /\.(?:py|[cm]?[jt]sx?|rs|go|java|kt|swift|dart|vue|svelte|astro|c|cpp|cs|rb|php|sh|css|scss|html|sql)$/i;
+const engineeringData = new Set([
+  'Caddyfile',
+  'Nginx',
+  'SQL',
+  'Protocol Buffer',
+  'GraphQL',
+]);
 const quotedValue = /^['"](?<value>[\w./-]+)['"],?$/;
 const languageNames = new Intl.DisplayNames('en', {
   type: 'language',
@@ -112,27 +117,99 @@ function dictionaryKind(diff: Diff | undefined) {
     : 'mixed';
 }
 
-function resource(path: string, diff: Diff | undefined) {
-  const inLocaleDirectory = path.split('/').some((part) => localeDirectory.test(part));
+function isRuffPolicyEdit(basename: string, file: ChangedFile, diff: Diff | undefined) {
+  if (!diff || !/^(?:pyproject|\.?ruff)\.toml$/i.test(basename)) return false;
+  const section =
+    /^(?:@@[^\n]*\blint\.(?:ignore|select)\b|[ +-]\s*\[tool\.ruff\.lint\])/m;
+  const lines = substantive([...diff.added, ...diff.removed]);
+  const rule = /^['"][A-Z]{1,5}\d{2,4}['"],?\s*(?:#.*)?$/;
+  return (
+    Boolean(file.patch && section.test(file.patch) && lines.length) &&
+    lines.every((line) => rule.test(line))
+  );
+}
+
+function infrastructureFile(path: string, basename: string) {
+  const workflow = /(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/i;
+  const manifest = /^(?:(?:docker-)?compose(?:\.[\w-]+)?|chart|kustomization)\.ya?ml$/i;
+  return workflow.test(path) || manifest.test(basename);
+}
+
+function engineeringLanguage(
+  candidates: ReturnType<typeof detectLanguages>,
+  patch: string | undefined,
+) {
+  const codeCandidate = ({ type, name }: (typeof candidates)[number]) =>
+    type === 'programming' || type === 'markup' || engineeringData.has(name);
+  if (!candidates.some(codeCandidate)) return false;
+  if (candidates.every(codeCandidate)) return true;
+  const source =
+    /^[+ -]\s*(?:(?:import|export|package|class|func|fn|def|const|let|type|return|if|for|while)\s+[^<]|[\w.]+\([^\n]*\);\s*$)/m;
+  return Boolean(patch && source.test(patch));
+}
+
+function translationData(
+  path: string,
+  scoped: boolean,
+  language: string | undefined,
+  data: boolean,
+) {
+  if (dedicatedCatalog.test(path)) return true;
+  if (!language) return false;
+  if (scoped && /\.mo$/i.test(path)) return true;
+  return data && (scoped || /(?:\/values-|\.i18n\.)/i.test(path));
+}
+
+function xmlCatalogLocale(path: string, diff: Diff | undefined) {
+  if (
+    !diff ||
+    diff.removed.length ||
+    !/(?:^|\/)(?:languages?|locales?|translations?)\.xml$/i.test(path)
+  )
+    return undefined;
+  const [first, ...contents] = diff.added.filter(Boolean);
+  const wrapper = /^<(?<tag>language)\s+(?:name|id|code)="(?<language>[\w-]+)">$/.exec(
+    first ?? '',
+  )?.groups;
+  const simpleTag = /^<([a-z]{2,3}(?:-[\w]+)?)>$/i.exec(first ?? '')?.[1];
+  const language = locale(wrapper?.language ?? simpleTag);
+  const end = contents.at(-1);
+  if (!language || end !== `</${wrapper?.tag ?? simpleTag ?? ''}>`) return undefined;
+  const items = contents.slice(0, -1);
+  const item = /^<item\s+name="[^"]+"\s+value="[^"]*"\s*\/>$/;
+  return items.length && items.every((line) => item.test(line)) ? language : undefined;
+}
+
+function resource(path: string, file: ChangedFile, diff: Diff | undefined) {
+  const scoped = path.split('/').some((part) => localeDirectory.test(part));
   const test = testFixture.test(path);
   const doc = documentation.test(path) && !test;
-  const language = pathLocale(path, doc);
-  const executable = codePath.test(path);
+  const xmlCatalog = xmlCatalogLocale(path, diff);
+  const language = xmlCatalog ?? pathLocale(path, doc);
+  const candidates = detectLanguages(path, file.patch);
+  const executable = engineeringLanguage(candidates, file.patch);
+  const data = candidates.length > 0 && candidates.every(({ type }) => type === 'data');
   const dictionary =
-    language && inLocaleDirectory && executable ? dictionaryKind(diff) : undefined;
-  const localized =
-    dedicatedCatalog.test(path) ||
-    Boolean(dictionary) ||
-    (Boolean(language) &&
-      (doc ||
-        (catalogData.test(path) &&
-          (inLocaleDirectory || /(?:\/values-|\.i18n\.)/i.test(path)))));
+    language && scoped && candidates.some(({ type }) => type === 'programming')
+      ? dictionaryKind(diff)
+      : undefined;
+  const localized = Boolean(
+    xmlCatalog ||
+    dictionary ||
+    (doc && language) ||
+    translationData(path, scoped, language, data),
+  );
+  const basename = posix.basename(path);
+  const engineering =
+    executable ||
+    infrastructureFile(path, basename) ||
+    isRuffPolicyEdit(basename, file, diff);
   return {
     path,
     doc,
     language,
     localized,
-    code: executable ? dictionary !== 'catalog' : test && !localized,
+    code: dictionary === 'mixed' || (!doc && !localized && (engineering || test)),
   };
 }
 
@@ -269,6 +346,7 @@ function localeEntry(
   const target = quotedValue.exec(line)?.groups?.value;
   if (target && assets.has(target.replace(/^\.\//, '').toLowerCase())) return true;
   if (catalogImport(line, path, assets)) return true;
+  if (cultureEntry(line, locales)) return true;
   const mapping =
     /^['"]?(?<locale>[\w-]+)['"]?:\s*(?:(?<binding>\w+)|\(\) => import\(['"](?<path>[\w./-]+)['"]\)),?$/.exec(
       line,
@@ -279,6 +357,20 @@ function localeEntry(
       (mapping.path && catalogReference(path, mapping.path, assets)),
     );
   return registryObject(line, locales, bindings);
+}
+
+function cultureEntry(line: string, locales: Set<string>) {
+  const option =
+    /^new\s+\{\s*(?:Text|Name|Label)\s*=\s*"[^"]+",\s*(?:Value|Locale|Code)\s*=\s*"([\w-]+)"\s*\},?$/.exec(
+      line,
+    )?.[1];
+  if (option) return locales.has(option.toLowerCase());
+  const mapping = /^"([\w-]+)"\s*=>\s*"([\w-]+)",?$/.exec(line);
+  const source = locale(mapping?.[1]);
+  const target = locale(mapping?.[2]);
+  return Boolean(
+    source && target && locales.has(target) && source.startsWith(target + '-'),
+  );
 }
 
 function registryOnly(
@@ -312,25 +404,33 @@ function registryOnly(
 
 function localeTableOnly(diff: Diff | undefined, locales: Set<string>) {
   const lines = diff && [...diff.added, ...diff.removed].filter(Boolean);
+  const table = /^\|\s*\x60([\w-]+)\x60\s*\|\s*[^|]+\|\s*$/;
+  const credit =
+    /^[-*]\s+(?:\p{Regional_Indicator}{2}\s+)?\*\*[^*]+\*\*:\s*\x60([\w-]+)\x60\s+-\s+Contributed by\s+\*\*\[@[\w-]+\]\(https:\/\/github\.com\/[\w-]+\/?\)\*\*$/u;
   return Boolean(
     lines?.length &&
     lines.every((line) => {
-      const language = /^\|\s*\x60([\w-]+)\x60\s*\|\s*[^|]+\|\s*$/.exec(line)?.[1];
+      const language = table.exec(line)?.[1] ?? credit.exec(line)?.[1];
       return Boolean(language && locales.has(language.toLowerCase()));
     }),
   );
 }
 
+function contributorRoster(path: string, diff: Diff | undefined) {
+  if (!diff || !/(?:^|\/)contributors\.md$/i.test(path)) return false;
+  const lines = [...diff.added, ...diff.removed].filter(Boolean);
+  const entry = /^[-*]\s+\[@?[\w-]+\]\(https:\/\/github\.com\/[\w-]+\/?\)$/;
+  return lines.length > 0 && lines.every((line) => entry.test(line));
+}
+
 /** Suppress supporting edits only when primary localization evidence and a complete patch agree. */
-export function classify(id: string, files: ChangedFile[]): Category[] {
-  const override = Object.hasOwn(reviewed, id) ? reviewed[id] : undefined;
-  if (override) return override.categories;
+export function classifyAutomatically(files: ChangedFile[]): Category[] {
   const records = files.map((file) => {
     const diff = completeDiff(file);
     const paths = file.previous_filename
       ? [file.filename, file.previous_filename]
       : [file.filename];
-    return { diff, resources: paths.map((path) => resource(path, diff)) };
+    return { diff, resources: paths.map((path) => resource(path, file, diff)) };
   });
   const localized = records.flatMap(({ resources }) =>
     resources.filter((item) => item.localized),
@@ -343,10 +443,19 @@ export function classify(id: string, files: ChangedFile[]): Category[] {
   if (localized.length) result.add('localization');
   for (const { diff, resources } of records) {
     for (const { path, doc, localized: translation, code } of resources) {
-      if (doc && (translation || !localeTableOnly(diff, locales)))
+      if (
+        doc &&
+        (translation ||
+          (!localeTableOnly(diff, locales) && !contributorRoster(path, diff)))
+      )
         result.add('documentation');
       if (code && !registryOnly(diff, path, locales, assets)) result.add('code');
     }
   }
   return categories.filter((category) => result.has(category));
+}
+
+export function classify(id: string, files: ChangedFile[]): Category[] {
+  const override = Object.hasOwn(reviewed, id) ? reviewed[id] : undefined;
+  return override?.categories ?? classifyAutomatically(files);
 }
