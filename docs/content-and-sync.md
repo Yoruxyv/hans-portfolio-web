@@ -3,15 +3,25 @@
 ## Change the portfolio
 
 - Edit biography and interests in [About](../src/profile/About.astro), the public account in [identity](../src/profile/identity.ts), and the public contact source in [contact.json](../src/profile/contact.json).
-  | Project change                   | Edit                                                                                                                                                                         | Verify                                                   |
-  | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-  | Add a project                    | Add a record to [projects.json](../src/content/projects.json), using the repository's verified GitHub ID and slug. Add a screenshot record and image for a highlighted card. | Offline build, link and asset checks, then live refresh. |
-  | Hide, reorder or feature a card  | Change its highlighted flag, move the record in the array, or change its card variant. Set at most one visible card to featured.                                             | Offline build and preview at narrow and wide widths.     |
-  | Change Recent work eligibility   | Set recentWork on the project's catalog record.                                                                                                                              | Refresh profile then activity and verify the live build. |
-  | Edit project writing and sources | Edit the card in projects.json. Use repository for the approved live destination. Tachyron's historical evidence is bound to its repository.                                 | Preview the card and its details.                        |
-  | Replace a screenshot             | Update [provenance.json](../src/content/provenance.json) and public/media, and update the card's screenshot key and caption as needed.                                       | Run the link and asset checks against the build.         |
+  | Project change                   | Edit                                                                                                                                                                                   | Verify                                                            |
+  | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+  | Add a project                    | Add a record to [projects.json](../src/content/projects.json), using the repository's verified GitHub ID and slug. Add a screenshot record and image for a highlighted card.           | Offline build, link and asset checks, then live refresh.          |
+  | Hide, reorder or feature a card  | Change its highlighted flag, move the record in the array, or change its card variant. Set at most one visible card to featured.                                                       | Offline build and preview at narrow and wide widths.              |
+  | Change Recent work eligibility   | Set recentWork on the project's catalog record.                                                                                                                                        | Refresh profile then activity and verify the live build.          |
+  | Edit project writing and sources | Edit the card in projects.json. Use repository for the approved live destination. Tachyron's historical evidence is bound to its repository.                                           | Preview the card and its details.                                 |
+  | Replace a screenshot             | Update [provenance.json](../src/content/provenance.json) and the [project screenshots](../src/assets/project-screenshots), and update the card's screenshot key and caption as needed. | Run npm run content:check, then check the built links and assets. |
 
 Edit the selected narrative contribution stories in [stories.json](../src/content/stories.json). Keep the dated [historical contribution fixture](../src/contributions/historical.json) and [Tachyron records](../src/evidence/tachyron) intact.
+
+### Preparing a screenshot
+
+From the repository root, inspect a local capture before changing the catalog. Cite a pinned source and record the applicable rights. Use a new local path if you want the helper to write a lossless WebP. The default preview only reads the input.
+
+```powershell
+npm run media:inspect -- ./capture.png --source "https://example.org/source" --rights "Original screenshot by the project author" --webp
+```
+
+Use `--replace <screenshot-key>` to estimate replacement instead of addition. Include `--output ./capture.webp` to write the derivative. The helper rejects existing destinations. Keep both the original and derivative in `src/assets/project-screenshots/` if converting an upstream file, and record the original Git blob and byte facts in provenance. The static build serves the screenshots selected by the visible cards. Run `npm run content:check` before committing.
 
 ## Refresh
 

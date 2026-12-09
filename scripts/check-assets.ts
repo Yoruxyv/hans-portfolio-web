@@ -1,9 +1,15 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import provenance from '@/content/provenance.json';
 import { loadProfile } from '@/profile/load';
+import {
+  imageExtension,
+  lazyImageBudget,
+  publicArtwork,
+  selectedScreenshotNames,
+} from '@/projects/media';
 import { avatarPath } from '@/profile/snapshot';
 
 const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
@@ -14,11 +20,17 @@ const budgets = {
   stylesheetGzip: 20 * kib,
   font: 74 * kib,
   hero: 770 * kib,
-  lazyImages: 1360 * kib,
+  lazyImages: lazyImageBudget,
 };
 
 const assets = await readdir('dist/_astro');
-const media = await readdir('dist/media');
+const artworkPaths = new Set(publicArtwork.map(({ file }) => 'media/' + file));
+const lazyImagePaths = (await readdir('dist', { recursive: true, withFileTypes: true }))
+  .filter((entry) => entry.isFile() && imageExtension.test(entry.name))
+  .map((entry) =>
+    relative('dist', join(entry.parentPath, entry.name)).split(sep).join('/'),
+  )
+  .filter((path) => !artworkPaths.has(path));
 async function total(
   directory: string,
   files: string[],
@@ -49,8 +61,8 @@ const measured = {
   javascriptGzip: await total('dist/_astro', assets, /\.js$/, true),
   stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
   font: await total('dist/_astro', assets, /\.woff2$/),
-  hero: await total('dist/media', media, /\.jpg$/),
-  lazyImages: (await total('dist/media', media, /\.png$/)) + (avatar?.length ?? 0),
+  hero: (await readFile(join('dist/media', provenance.artwork.file))).length,
+  lazyImages: await total('dist', lazyImagePaths, imageExtension),
 };
 for (const key of Object.keys(measured)) {
   const budget = Object.entries(budgets).find(([name]) => name === key)?.[1];
@@ -65,7 +77,9 @@ for (const key of Object.keys(measured)) {
 const images = [
   provenance.artwork,
   ...provenance.artwork.delivery.renditions,
-  ...provenance.project_screenshots,
+  ...provenance.project_screenshots.filter(({ name }) =>
+    selectedScreenshotNames.has(name),
+  ),
   provenance.profile_avatar,
 ];
 for (const item of images) {

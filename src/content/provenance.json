@@ -76,7 +76,8 @@
       "width": 1440,
       "height": 640,
       "bytes": 98099,
-      "unchanged_source_bytes": true
+      "unchanged_source_bytes": true,
+      "rights": "Rights remain with the upstream source."
     },
     {
       "name": "semantix",
@@ -91,7 +92,8 @@
       "width": 1440,
       "height": 960,
       "bytes": 76529,
-      "unchanged_source_bytes": true
+      "unchanged_source_bytes": true,
+      "rights": "Rights remain with the upstream source."
     },
     {
       "name": "repoditor",
@@ -106,22 +108,29 @@
       "width": 1918,
       "height": 1015,
       "bytes": 83076,
-      "unchanged_source_bytes": true
+      "unchanged_source_bytes": true,
+      "rights": "Rights remain with the upstream source."
     },
     {
       "name": "pangankita",
-      "file": "pangankita.png",
+      "file": "pangankita.webp",
       "source_url": "https://github.com/PanganKita-Labs/android/blob/main/docs/screenshots/home-page/homepage-widget-render.png",
       "source_repository": "PanganKita-Labs/android",
       "source_path": "docs/screenshots/home-page/homepage-widget-render.png",
       "source_git_blob_sha": "44240005c02a988d697a159a2d53ae6892dc88fa",
-      "sha256": "970241f3267f9ec034fbe9d4e6c8d1a8d54d1af808bdd853f4620448757a63cd",
-      "format": "PNG",
-      "mode": "RGBA",
+      "sha256": "8ed9da8c74547d876d495b000c2264825f6d3293ee1899675d3252ffc6b29b7a",
+      "format": "WEBP",
+      "mode": "RGB",
       "width": 1080,
       "height": 2338,
-      "bytes": 733316,
-      "unchanged_source_bytes": true
+      "bytes": 393204,
+      "unchanged_source_bytes": false,
+      "rights": "Rights remain with the upstream source.",
+      "original": {
+        "file": "pangankita.png",
+        "bytes": 733316,
+        "sha256": "970241f3267f9ec034fbe9d4e6c8d1a8d54d1af808bdd853f4620448757a63cd"
+      }
     }
   ],
   "project_screenshots_fetched_at": "2026-12-07T02:55:06.859475+00:00",
