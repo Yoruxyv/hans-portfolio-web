@@ -3,13 +3,19 @@ import { loadActivity } from '@/activity/load';
 import type { ActivitySnapshot } from '@/activity/model';
 import { githubAccount } from '@/profile/identity';
 import type { ProfileSnapshot } from '@/profile/snapshot';
-import { repositories } from '@/projects/repositories';
+import { projectSelections } from '@/projects/definition';
 import { createClient } from '../../scripts/github/client';
 import { observeActivity } from '../../scripts/github/observe-activity';
 
 const now = Date.parse('2026-12-08T08:00:00Z');
-const tachyron = repositories.tachyron;
-const semantix = repositories.semantix;
+function repositoryFixture(key: string) {
+  const repo = projectSelections.approved.find(({ id }) => id === key)?.repository;
+  if (!repo)
+    throw new Error('The activity test needs its approved repository fixture.');
+  return repo;
+}
+const tachyron = repositoryFixture('tachyron');
+const semantix = repositoryFixture('semantix');
 const profile: ProfileSnapshot = {
   version: 1,
   observedAt: new Date(now).toISOString(),

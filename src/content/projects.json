@@ -1,0 +1,283 @@
+{
+  "$schema": "./projects.schema.json",
+  "introduction": "from Python systems and developer tools to desktop and mobile applications.",
+  "projects": [
+    {
+      "id": "tachyron",
+      "name": "Tachyron",
+      "repository": {
+        "id": 1424011579,
+        "slug": "Yoruxyv/tachyron"
+      },
+      "highlighted": true,
+      "recentWork": true,
+      "card": {
+        "variant": "featured",
+        "screenshot": "tachyron",
+        "description": "A Python image-processing and benchmarking workbench for comparing worker counts, inspecting outcomes, and checking output parity.",
+        "role": "Personal project",
+        "tech": ["Python", "React", "TypeScript"],
+        "headline": "Measure the tradeoff. Inspect the result.",
+        "notes": [
+          {
+            "heading": "What I’m building",
+            "text": "A Python image-processing workbench with a React dashboard, local execution modes, and optional distributed execution."
+          },
+          {
+            "heading": "The engineering question",
+            "text": "Changing worker counts can change elapsed time and memory use. The workbench makes those differences observable instead of assuming that additional parallelism always helps."
+          },
+          {
+            "heading": "How I make it inspectable",
+            "text": "Recorded batch measurements, workload and hardware context, and decoded-output checks connect a result to the experiment that produced it."
+          },
+          {
+            "heading": "What this example establishes",
+            "text": "The explorer presents one committed experiment across five machines. Its results remain specific to the synthetic image workload and those recorded sessions."
+          }
+        ],
+        "scope": "Recorded measurements, not a live benchmark.",
+        "sources": [
+          {
+            "label": "Source repository",
+            "target": "repository",
+            "detail": "Code, documentation, and project scope"
+          },
+          {
+            "label": "Experiment report",
+            "target": "report",
+            "detail": "Workload, protocol, results, and limits"
+          },
+          {
+            "label": "Raw batch observations",
+            "target": "observations",
+            "detail": "Warm-ups and all measured batches"
+          },
+          {
+            "label": "Configuration summaries",
+            "target": "summaries",
+            "detail": "Mean times, spread, speedups, and memory"
+          },
+          {
+            "label": "Hardware records",
+            "target": "hardware",
+            "detail": "Recorded CPU identifiers and system context"
+          },
+          {
+            "label": "Experiment protocol",
+            "target": "protocol",
+            "detail": "Configuration and execution version"
+          }
+        ],
+        "kind": "Systems & observability",
+        "stage": "Source available",
+        "caption": "Tachyron dashboard · image-processing run comparison",
+        "facts": [
+          "Compare worker configurations and inspect distributed runs with task storage, authenticated workers, and replay.",
+          "Per-image receipts and decoded-output parity checks keep run results inspectable. Benchmark results remain workload-specific."
+        ],
+        "details": [
+          "Process PNG or JPEG folders into resized grayscale PNGs and inspect per-image outcomes.",
+          "Compare recorded runs in a local dashboard, or use the CLI and loopback API for automation.",
+          "Benchmark, fixed-worker, and adaptive modes expose different ways to run and measure the same processing pipeline.",
+          "Optional distributed modes use Cassandra task storage, authenticated workers, and JetStream ingress and replay.",
+          "Repeated measurements and per-image receipts make individual runs inspectable.",
+          "Decoded-output checks help compare pipeline results, with benchmark conclusions kept specific to their workload and devices."
+        ],
+        "evidence": "tachyron-cross-device"
+      }
+    },
+    {
+      "id": "semantix",
+      "name": "Semantix",
+      "repository": {
+        "id": 1300138574,
+        "slug": "Yoruxyv/semantix"
+      },
+      "highlighted": true,
+      "recentWork": true,
+      "card": {
+        "variant": "standard",
+        "screenshot": "semantix",
+        "description": "An asynchronous Python library that reuses cached responses for semantically similar prompts, with configurable storage and an optional dashboard.",
+        "role": "Personal project",
+        "tech": ["Python", "FastAPI", "React"],
+        "headline": "Make cached responses part of an existing Python application.",
+        "notes": [
+          {
+            "heading": "What I’m building",
+            "text": "An asynchronous Python library for semantic response caching, with configurable matching, retention, storage, and an optional monitoring dashboard."
+          },
+          {
+            "heading": "The integration decision",
+            "text": "The embedded library uses the application’s own async generation function. The server and dashboard are optional rather than prerequisites for using the cache."
+          },
+          {
+            "heading": "The verification boundary",
+            "text": "A confirmed hit checks candidate validity, retention, and revisions before a cached response is returned. Matching quality still depends on the embedding model and the workload."
+          },
+          {
+            "heading": "A small, inspectable example",
+            "text": "The repository includes a credential-free example for miss, write, and confirmed-hit behavior. Its deterministic toy embeddings demonstrate the integration contract, not real-world semantic accuracy."
+          }
+        ],
+        "scope": "Source available. The displayed snapshot does not claim a published PyPI release or measured production savings.",
+        "sources": [
+          {
+            "label": "Source repository",
+            "target": "repository",
+            "detail": "Code, documentation, and project scope"
+          },
+          {
+            "label": "Credential-free example",
+            "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/examples/custom_integration.py",
+            "detail": "Pinned source from the reviewed example"
+          },
+          {
+            "label": "Guide",
+            "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/README.md",
+            "detail": "Pinned source from the reviewed example"
+          },
+          {
+            "label": "Resultcontract",
+            "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/src/semantix_cache/models.py",
+            "detail": "Pinned source from the reviewed example"
+          }
+        ],
+        "kind": "Python library",
+        "stage": "Source available · PyPI pending",
+        "caption": "Semantix · optional monitoring dashboard",
+        "facts": [
+          "Async semantic lookup with configurable matching policies and storage, embedded in an existing Python application.",
+          "Confirmed hits validate candidates, retention, and revisions before returning a cached response."
+        ],
+        "details": [
+          "The embedded semantix-cache library runs inside an existing Python application and uses its own async generation function.",
+          "The source is available; version 0.1.0 has not yet been published to PyPI.",
+          "Validated embeddings and cosine similarity support semantic lookup, with namespace, retention, and matching policies configured by the application.",
+          "Storage options include memory, SQLite, MySQL, PostgreSQL/pgvector, and Redis or Valkey; the server and dashboard are optional.",
+          "Confirmed hits check candidate validity, retention, and revision before returning a cached response.",
+          "The credential-free example demonstrates miss, write, and confirmed-hit behavior; semantic match quality depends on the application's embeddings and workload."
+        ]
+      }
+    },
+    {
+      "id": "repoditor",
+      "name": "RepoDitor",
+      "repository": {
+        "id": 1325243527,
+        "slug": "Yoruxyv/RepoDitor"
+      },
+      "highlighted": true,
+      "recentWork": true,
+      "card": {
+        "variant": "standard",
+        "screenshot": "repoditor",
+        "description": "A Windows desktop application for inspecting and editing local R.E.P.O. saves, with typed operations, validation, and backups.",
+        "role": "Personal project",
+        "tech": ["Tauri", "React", "Python"],
+        "headline": "Give save editing clear boundaries.",
+        "notes": [
+          {
+            "heading": "What I’m building",
+            "text": "A Windows desktop application for inspecting and editing supported local R.E.P.O. save data through focused workspaces."
+          },
+          {
+            "heading": "The architecture decision",
+            "text": "The Tauri shell and React interface call narrow, typed operations. The Python backend owns save parsing, validation, backups, game semantics, and encrypted writes."
+          },
+          {
+            "heading": "What matters in the workflow",
+            "text": "Edits need to respect the save format and supported game semantics. Backups and validation are part of the editing workflow, with the application running separately from the game."
+          },
+          {
+            "heading": "How releases are checked",
+            "text": "Release documentation includes checksum verification and a manual in-game compatibility check. Compatibility claims should be read against the corresponding release and supported game version."
+          }
+        ],
+        "scope": "A desktop project with supported save operations. Check the repository and release documentation for the current compatibility scope.",
+        "sources": [
+          {
+            "label": "Source repository",
+            "target": "repository",
+            "detail": "Code, documentation, and project scope"
+          }
+        ],
+        "kind": "Desktop application",
+        "stage": "Desktop releases",
+        "caption": "RepoDitor · desktop application with sample save data",
+        "facts": [
+          "Typed desktop operations, with save parsing, validation, backups, and encrypted writes owned by the Python backend.",
+          "Supported edits follow the save format and game semantics, with checksum verification and manual in-game compatibility checks."
+        ],
+        "details": [
+          "Inspect local R.E.P.O. run data through focused workspaces for players, upgrades, items, and other supported save fields.",
+          "The standalone desktop application runs separately from the game and includes its Python backend.",
+          "A Tauri desktop shell and React interface call narrow typed operations.",
+          "The Python backend owns save parsing, validation, backups, game semantics, and encrypted writes.",
+          "Supported edits are constrained by the save data and established game semantics.",
+          "Release documentation includes checksum verification and a manual in-game compatibility check."
+        ]
+      }
+    },
+    {
+      "id": "pangankita",
+      "name": "PanganKita",
+      "repository": {
+        "id": 1376730145,
+        "slug": "PanganKita-Labs/android"
+      },
+      "highlighted": true,
+      "recentWork": true,
+      "card": {
+        "variant": "portrait",
+        "screenshot": "pangankita",
+        "description": "A Flutter team prototype exploring nearby discovery and pickup of surplus food in Indonesia.",
+        "role": "Team lead & software quality",
+        "tech": ["Flutter", "Dart"],
+        "headline": "Make a team prototype clear enough to review.",
+        "notes": [
+          {
+            "heading": "My role",
+            "text": "Team lead and software quality work on a Flutter prototype with Vincent Lawi, Jensen, and Wellson. This is a team project, with design and implementation shared across the group."
+          },
+          {
+            "heading": "The product idea",
+            "text": "Explore discovery and pickup of surplus food in Indonesia through customer-facing discovery, search, product details, nearby merchants, and sample order states."
+          },
+          {
+            "heading": "Making the work reviewable",
+            "text": "A documented app walkthrough and screenshot catalog help reviewers inspect the prototype’s screens and interactions."
+          },
+          {
+            "heading": "The current boundary",
+            "text": "The educational prototype uses example content and temporary local state. Live authentication, reservations, payments, messaging, and pickup confirmation are not implemented in this snapshot."
+          }
+        ],
+        "scope": "Educational team prototype. Product outcomes and environmental impact are goals for future validation.",
+        "sources": [
+          {
+            "label": "Source repository",
+            "target": "repository",
+            "detail": "Code, documentation, and project scope"
+          }
+        ],
+        "kind": "Mobile team prototype",
+        "stage": "Team prototype",
+        "caption": "PanganKita · educational prototype with example content",
+        "facts": [
+          "Team lead and software quality work on a Flutter discovery-and-pickup prototype for surplus food.",
+          "An educational prototype with example data and temporary local state. Live payments and reservations are not implemented."
+        ],
+        "details": [
+          "Explore a pickup-first surplus-food marketplace concept for Indonesia.",
+          "The current educational prototype demonstrates customer-facing screens with example data and temporary local state.",
+          "The Flutter interface covers discovery, search, product details, nearby merchants, and sample order states.",
+          "Live account authentication, reservations, payments, messaging, and pickup confirmation are not implemented in the prototype.",
+          "A documented app walkthrough and screenshot catalog make the prototype's screens and interactions reviewable.",
+          "Product outcomes and environmental impact remain goals for future validation."
+        ]
+      }
+    }
+  ]
+}

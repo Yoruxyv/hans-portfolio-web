@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { avatarBytes, loadProfile } from '@/profile/load';
 import { githubAccount } from '@/profile/identity';
 import { avatarByteLimit } from '@/profile/snapshot';
-import { repositories } from '@/projects/repositories';
+import { projectSelections } from '@/projects/definition';
 import { acquireAvatar } from '../../scripts/github/avatar';
 import { createClient } from '../../scripts/github/client';
 import { observeProfile } from '../../scripts/github/observe-profile';
@@ -20,6 +20,7 @@ const publicUser = {
   email: 'ignored@example.invalid',
   bio: 'Ignored profile content',
 };
+const repositories = projectSelections.approved.map(({ repository }) => repository);
 const requestedAt = new Date('2026-12-08T08:10:00Z');
 
 function rasterResponse(bytes: Uint8Array, type = 'image/png') {
@@ -37,7 +38,7 @@ function apiFetch(patch?: { user?: object; repo?: object }) {
     const url = new URL(requestUrl(input));
     if (url.pathname === `/user/${githubAccount.id}`)
       return Promise.resolve(Response.json({ ...publicUser, ...patch?.user }));
-    const requested = Object.values(repositories).find(
+    const requested = repositories.find(
       (item) => '/repos/' + item.slug === url.pathname,
     );
     if (!requested) return Promise.resolve(new Response(null, { status: 404 }));
@@ -47,6 +48,7 @@ function apiFetch(patch?: { user?: object; repo?: object }) {
         full_name: requested.slug,
         default_branch: 'main',
         private: false,
+        visibility: 'public',
         ...patch?.repo,
       }),
     );
@@ -74,7 +76,7 @@ it('observes only approved public identity and project fields and serves the ava
   expect(init?.credentials).toBe('omit');
   expect(snapshot.profile).toEqual(githubAccount);
   expect(snapshot.repositories).toEqual(
-    Object.values(repositories).map((entry) => ({
+    repositories.map((entry) => ({
       id: entry.id,
       slug: entry.slug,
       defaultBranch: 'main',
@@ -95,6 +97,46 @@ it('observes only approved public identity and project fields and serves the ava
   ).resolves.toEqual(snapshot);
 });
 
+it('accepts a redirected same-owner rename with the approved repository ID', async () => {
+  const original = repositories.find(({ slug }) => slug.endsWith('/semantix'));
+  if (!original) throw new Error('Expected the approved Semantix fixture.');
+  const renamed = original.slug + '-renamed';
+  const api = apiFetch();
+  const fetcher: typeof fetch = (input, init) => {
+    const url = new URL(requestUrl(input));
+    if (url.pathname === '/repos/' + original.slug)
+      return Promise.resolve(
+        new Response(null, { status: 301, headers: { Location: '/repos/' + renamed } }),
+      );
+    if (url.pathname === '/repos/' + renamed)
+      return Promise.resolve(
+        Response.json({
+          id: original.id,
+          full_name: renamed,
+          default_branch: 'main',
+          private: false,
+          visibility: 'public',
+        }),
+      );
+    return api(input, init);
+  };
+  const snapshot = await observeProfile(
+    createClient({ fetch: fetcher }),
+    (url) => acquireAvatar(url, imageFetcher),
+    () => requestedAt,
+  );
+  expect(snapshot.repositories.find(({ id }) => id === original.id)?.slug).toBe(
+    renamed,
+  );
+  await expect(
+    loadProfile(
+      true,
+      () => Promise.resolve(JSON.stringify(snapshot)),
+      requestedAt.getTime(),
+    ),
+  ).resolves.toEqual(snapshot);
+});
+
 it.each([
   ['another account', { user: { id: 42 } }, /unexpected GitHub response/],
   ['renamed login', { user: { login: 'replacement' } }, /account login changed/],
@@ -103,6 +145,11 @@ it.each([
     'transferred repository',
     { repo: { full_name: 'another/example' } },
     /approved repository identity/,
+  ],
+  [
+    'internal repository',
+    { repo: { visibility: 'internal' } },
+    /unexpected GitHub response/,
   ],
   ['private repository', { repo: { private: true } }, /unexpected GitHub response/],
 ] as const)(

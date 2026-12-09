@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { githubAccount } from '@/profile/identity';
 import { githubLogin, githubSlug, profileSnapshotSchema } from '@/profile/snapshot';
-import { repositories, repositoryOwnerPrefix } from '@/projects/repositories';
+import { projectSelections, repositoryOwnerPrefix } from '@/projects/definition';
 import { acquireAvatar } from './avatar';
 import { GitHubError, type Client } from './client';
 
@@ -16,12 +16,13 @@ const apiRepo = z.object({
   id: z.number().int().positive(),
   full_name: githubSlug,
   private: z.literal(false),
+  visibility: z.literal('public'),
   default_branch: z.string().min(1).max(255),
 });
 
 async function approvedRepository(
   client: Client,
-  definition: (typeof repositories)[keyof typeof repositories],
+  definition: (typeof projectSelections.approved)[number]['repository'],
 ) {
   const repo = await client(
     '/repos/' + definition.slug,
@@ -48,8 +49,8 @@ export async function observeProfile(
       'GitHub account login changed. Verify the approved identity before refreshing.',
     );
   const projects = [];
-  for (const definition of Object.values(repositories))
-    projects.push(await approvedRepository(client, definition));
+  for (const { repository } of projectSelections.approved)
+    projects.push(await approvedRepository(client, repository));
   const avatar = await fetchAvatar(user.avatar_url);
   return profileSnapshotSchema.parse({
     version: 1,

@@ -1,5 +1,6 @@
 ---
 import { projects } from './catalog';
+import { projectDefinition } from './definition';
 import { media } from '@/shared/media';
 import Spark from '@/components/Spark.astro';
 ---
@@ -13,8 +14,8 @@ import Spark from '@/components/Spark.astro';
       </h2>
     </div>
     <p>
-      {projects.length === 4 ? 'Four' : projects.length} highlighted projects, from
-      Python systems and developer tools to desktop and mobile applications.
+      {projects.length === 4 ? 'Four' : projects.length} highlighted projects,{' '}
+      {projectDefinition.introduction}
     </p>
   </div>
   <div class="project-grid">
@@ -23,8 +24,8 @@ import Spark from '@/components/Spark.astro';
         class:list={[
           'project',
           {
-            'project-featured': project.id === 'tachyron',
-            'project-mobile': project.id === 'pangankita',
+            'project-featured': project.variant === 'featured',
+            'project-mobile': project.variant === 'portrait',
           },
         ]}
         id={`project-${project.id}`}
@@ -50,7 +51,7 @@ import Spark from '@/components/Spark.astro';
             <span class="image-inspect">Inspect screenshot</span>
           </button>
           <p class="image-caption">{project.caption}</p>
-          {project.id === 'tachyron' && (
+          {project.evidence && (
             <button
               class="experiment-invitation"
               type="button"

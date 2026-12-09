@@ -1,3 +1,8 @@
+---
+import { projectSelections } from '@/projects/definition';
+const { featured } = projectSelections;
+---
+
 <dialog class="desk-dialog" id="desk-dialog" aria-labelledby="desk-title" data-no-sky>
   <div class="desk-top">
     <p class="desk-kicker">A window into my work</p>
@@ -32,8 +37,8 @@
     useful, or easier to trust?
   </p>
   <div class="desk-links">
-    <a href="#project-tachyron" data-desk-jump>
-      Explore Tachyron
+    <a href={featured ? `#project-${featured.id}` : '#projects'} data-desk-jump>
+      {featured ? `Explore ${featured.name}` : 'Explore my work'}
     </a>
     <a href="#contributions" data-desk-jump>
       See my contributions

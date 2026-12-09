@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "const": "./projects.schema.json" },
+    "introduction": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "projects": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "repository": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "slug": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+\\/(?!\\.{1,2}$)[\\w.-]+$"
+              }
+            },
+            "required": ["id", "slug"],
+            "additionalProperties": false
+          },
+          "highlighted": { "type": "boolean" },
+          "recentWork": { "type": "boolean" },
+          "card": {
+            "type": "object",
+            "properties": {
+              "variant": {
+                "type": "string",
+                "enum": ["standard", "featured", "portrait"]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "role": { "type": "string", "minLength": 1, "pattern": "\\S" },
+              "tech": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+              },
+              "headline": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "notes": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "heading": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": ["heading", "text"],
+                  "additionalProperties": false
+                }
+              },
+              "scope": { "type": "string", "minLength": 1, "pattern": "\\S" },
+              "sources": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "target": {
+                      "anyOf": [
+                        { "type": "string", "const": "repository" },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "report",
+                            "summaries",
+                            "observations",
+                            "hardware",
+                            "protocol"
+                          ]
+                        },
+                        { "type": "string", "format": "uri" }
+                      ]
+                    },
+                    "detail": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": ["label", "target", "detail"],
+                  "additionalProperties": false
+                }
+              },
+              "kind": { "type": "string", "minLength": 1, "pattern": "\\S" },
+              "stage": { "type": "string", "minLength": 1, "pattern": "\\S" },
+              "screenshot": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "caption": { "type": "string", "minLength": 1, "pattern": "\\S" },
+              "facts": {
+                "type": "array",
+                "prefixItems": [
+                  { "type": "string", "minLength": 1, "pattern": "\\S" },
+                  { "type": "string", "minLength": 1, "pattern": "\\S" }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "details": {
+                "minItems": 1,
+                "type": "array",
+                "items": { "type": "string", "minLength": 1, "pattern": "\\S" }
+              },
+              "evidence": { "type": "string", "const": "tachyron-cross-device" }
+            },
+            "required": [
+              "variant",
+              "description",
+              "role",
+              "tech",
+              "headline",
+              "notes",
+              "scope",
+              "sources",
+              "kind",
+              "stage",
+              "screenshot",
+              "caption",
+              "facts",
+              "details"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "name", "repository", "highlighted", "recentWork"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["introduction", "projects"],
+  "additionalProperties": false
+}

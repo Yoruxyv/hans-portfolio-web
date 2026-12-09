@@ -37,7 +37,7 @@ import Spark from './Spark.astro';
   <div id="work-content"></div>
 </dialog>
 {projects.map((project) => {
-  const benchmark = project.id === 'tachyron';
+  const benchmark = project.evidence === 'tachyron-cross-device';
   const choices = benchmark
     ? [
         ['overview', 'Overview'],

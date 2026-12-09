@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { repositories, repositoryOwnerPrefix } from '@/projects/repositories';
+import { projectSelections, repositoryOwnerPrefix } from '@/projects/definition';
 import { freshObservation } from '@/shared/freshness';
 import { githubAccount } from './identity';
 import {
@@ -31,7 +31,7 @@ export function avatarBytes(data: ProfileSnapshot['avatar']) {
 
 function verifyRepositories(observed: ProfileSnapshot['repositories']) {
   const byId = new Map(observed.map((repo) => [repo.id, repo]));
-  const approved = Object.values(repositories);
+  const approved = projectSelections.approved.map(({ repository }) => repository);
   if (byId.size !== observed.length || byId.size !== approved.length)
     throw new Error(
       'The project snapshot must contain each approved repository exactly once.',
