@@ -106,13 +106,21 @@ The existing daily workflow and manual trigger provide a refresh path for static
 
 ## Language registry maintenance
 
-The [generated registry](../scripts/github/linguist/registry.json) projects language names, types, filenames, extensions and interpreters from GitHub Linguist. Lookup uses an exact basename first, then the longest known extension, then a shebang if the patch exposes the first line. It returns language candidates for the purpose rules. Known engineering paths such as Actions workflows and Compose manifests carry their own purpose evidence, and the classifier treats SQL, protocol definitions and selected infrastructure languages as engineering even where Linguist lists them as data. A filename shared by code and unrelated data needs patch evidence before it contributes Code. [Pinned Linguist v9.8.1 dataset](https://github.com/github-linguist/linguist/blob/c09135bc6c34671e03daa576b228b2f8863ab44d/lib/linguist/languages.yml)
+The [generated registry](../scripts/github/linguist/registry.json) projects language names, types, filenames, extensions and interpreters from GitHub Linguist. Lookup uses an exact basename first, then the longest known extension, then a shebang if the patch exposes the first line. It returns language candidates for the purpose rules. [Pinned Linguist v9.8.1 dataset](https://github.com/github-linguist/linguist/blob/c09135bc6c34671e03daa576b228b2f8863ab44d/lib/linguist/languages.yml)
 
 To upgrade, choose a published Linguist release and update the release, immutable commit SHA and both input SHA-256 digests in the [generator](../scripts/github/linguist/generate.ts). Run `npm run languages:generate` from the repository root and rerun it to verify identical output. Review and commit the registry and the [upstream MIT notice](../scripts/github/linguist/LICENSE) together. The generator downloads the two pinned files. Regular builds and synchronization read the checked-in JSON and have no Linguist runtime dependency.
+
+## Classification policy
+
+- Programming and markup candidates can contribute Code. SQL, Protocol Buffer, GraphQL, Caddyfile and Nginx carry engineering definitions even where Linguist calls them data. A name shared by code and unrelated data needs patch evidence. Root GitHub Actions workflows, Compose and Kustomize manifests need a complete patch with changed settings. Partial fragments in shared manifests can remain uncategorized.
+- Documentation extensions, ordinary test fixture directories, dedicated translation formats, locale paths and Android resource qualifiers identify common file roles. A profile-only roster entry in `CONTRIBUTORS.md` stays uncategorized.
+- A complete patch and a changed catalog or translated guide can establish that simple registration, imports, language picker entries, locale-list assertions or sync-list entries support localization. An unrelated source edit or new written guidance retains its own category. A locale picker-shaped record alone needs a localization path or catalog binding.
 
 ## Exceptional classifications
 
 Use the audited PR's title, description, complete changed-file list and relevant diffs to establish its purpose. Replay the same inputs through `classifyAutomatically` and through `classify`, then compare each result with the reviewed category set. Remove a redundant [override](../scripts/github/overrides.json) when the automatic result matches that set. Retain a stable PR node ID entry only when the evidence supports a specific correction and general rules would risk misclassifying unrelated contributions. Record the competing interpretation and link to the PR's file diff. Recheck the live labels and counts after a registry or rule update.
+
+PR metadata can explain an otherwise ambiguous diff during review. The xDSL description explains that deleting an ignore entry restores enforcement, while the `feat(pages)` prefix on OpenCodeReview #2112 describes a UI translation with supporting code. Titles, descriptions and repository labels can use different conventions or be incomplete. Automatic categories use paths and patches, and reviewed exceptions record supporting metadata alongside the diff. [xDSL #6422](https://github.com/xdslproject/xdsl/pull/6422) · [OpenCodeReview #2112](https://github.com/alibaba/open-code-review/pull/2112)
 
 ## Activity timeline
 

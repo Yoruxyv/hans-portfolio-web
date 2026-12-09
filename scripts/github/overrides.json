@@ -1,7 +1,19 @@
 {
+  "PR_kwDOKsiuYs8AAAABEBwTyg": {
+    "categories": ["localization"],
+    "reason": "Adds 238 translations in the project's XML catalog. The C# picker and culture redirect add the same locale to the existing behavior. The XML shape and C# literals need project context. https://github.com/AlexanderPro/SmartContextMenu/pull/72/files"
+  },
+  "PR_kwDOBTBSOM8AAAABD9Xzmw": {
+    "categories": ["documentation", "localization"],
+    "reason": "Adds a translated README and Indonesian entries in the project's XML catalog. The C# changes register that locale in the existing picker and culture mapping. The XML shape and C# literals need project context. https://github.com/AlexanderPro/SmartSystemMenu/pull/193/files"
+  },
   "PR_kwDOSgbPIs8AAAABSJkmfQ": {
     "categories": ["localization"],
     "reason": "The Indonesian UI catalog is paired with cross-component regression tests, locale persistence and an empty documentation loader. The tests exercise the existing locale and English fallback rather than independent features. https://github.com/alibaba/open-code-review/pull/2112/files"
+  },
+  "PR_kwDOHy0Bzc8AAAABU0T9Qw": {
+    "categories": ["code"],
+    "reason": "Fixes the B014 autofix in Rust and adds a Markdown fixture with executable input and expected diagnostics. The project's test harness establishes the fixture's role. https://github.com/astral-sh/ruff/pull/31587/files"
   },
   "PR_kwDOR50T8s8AAAABI-0jdg": {
     "categories": ["code"],
@@ -15,6 +27,10 @@
     "categories": ["documentation", "localization"],
     "reason": "Adds a full Indonesian README and WebUI catalog. The Python, frontend and browser detection changes and tests enable the same locale across existing paths. Their purpose is clear in review but spans several unlike executable patterns. https://github.com/HKUDS/LightRAG/pull/3799/files"
   },
+  "PR_kwDOFHL0rM8AAAABE665bw": {
+    "categories": ["localization"],
+    "reason": "Adds the Indonesian catalog and switcher registration. The README line only attributes the catalog; a project's prose format is insufficient to infer that relationship generally. https://github.com/lissy93/dashy/pull/2359/files"
+  },
   "PR_kwDOHsqsMs8AAAABGUEEIg": {
     "categories": ["localization"],
     "reason": "Adds Indonesian app and store strings. The generated Dart changes and platform declarations register those strings, while filenames and patches cannot generally establish which executable output was generated. https://github.com/saber-notes/saber/pull/1840/files"
@@ -26,5 +42,9 @@
   "PR_kwDOAumdXM8AAAABCTfANw": {
     "categories": ["localization"],
     "reason": "Adds the Indonesian catalog and service-worker notification messages. The runtime loader changes only register the locale and its payloads, which could otherwise be indistinguishable from notification behavior changes. https://github.com/tinode/webapp/pull/154/files"
+  },
+  "PR_kwDOGC3Yqs8AAAABCL3KDg": {
+    "categories": ["code"],
+    "reason": "Enables Ruff RUF003 enforcement by removing its ignore entry in pyproject.toml. The changed fragment and PR description confirm the linter policy; the shared manifest and deleted list item alone are ambiguous. https://github.com/xdslproject/xdsl/pull/6422/files"
   }
 }

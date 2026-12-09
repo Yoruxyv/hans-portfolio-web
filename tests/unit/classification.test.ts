@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { classify } from '../../scripts/github/classify';
+import { classify, classifyAutomatically } from '../../scripts/github/classify';
 
 function changed(filename: string, added: string[], removed: string[] = []) {
   return {
@@ -57,7 +57,6 @@ it('counts new catalog imports, locale picker entries, literal loader entries an
         ["expect(codes).toEqual(['en', 'fr']);"],
         ["expect(codes).toEqual(['en']);"],
       ),
-      changed('README.md', ['| `fr` | French |']),
     ]),
   ).toEqual(['localization']);
 });
@@ -137,8 +136,8 @@ it('keeps Code when a sync script changes its behavior or the patch is incomplet
 
 it('recognizes executable Markdown regression fixtures, regular guides and unknown data', () => {
   expect(
-    classify('ruff-like', [
-      { filename: 'crates/linter/resources/mdtest/regression.md' },
+    classifyAutomatically([
+      { filename: 'crates/linter/tests/fixtures/regression.md' },
       { filename: 'crates/linter/src/rules/fix.rs' },
     ]),
   ).toEqual(['code']);
@@ -163,27 +162,38 @@ it('keeps reviewed mixed-purpose judgments authoritative', () => {
   ).toEqual(['code']);
 });
 
-it.each([
-  ['<language name="fr">', '</language>'],
-  ['<fr>', '</fr>'],
-])(
-  'recognizes an XML catalog block %s and static culture registration automatically',
-  (opening, closing) => {
-    expect(
-      classify('new-culture', [
-        changed('src/Language.xml', [
-          opening,
-          '<item name="welcome" value="Bienvenue" />',
-          closing,
-        ]),
-        changed('src/Settings.cs', [
-          'new { Text = "Français", Value = "fr" },',
-          '"fr-FR" => "fr",',
-        ]),
+it('uses Android locale resource paths and keeps independent Kotlin behavior', () => {
+  const strings = changed('app/src/main/res/values-ja/strings.xml', [
+    '<resources>',
+    '  <string name="continue_button">続ける</string>',
+    '</resources>',
+  ]);
+  expect(classifyAutomatically([strings])).toEqual(['localization']);
+  expect(
+    classifyAutomatically([
+      strings,
+      changed('app/src/main/RetryQueue.kt', ['  delay(backoff.nextDelay())']),
+      changed('app/src/test/RetryQueueTest.kt', [
+        '  assertEquals(2, request.attempts)',
       ]),
-    ).toEqual(['localization']);
-  },
-);
+    ]),
+  ).toEqual(['code', 'localization']);
+});
+
+it('leaves unfamiliar XML data unclassified and keeps independent C# behavior', () => {
+  const options = changed('src/Language.xml', [
+    '<fr>',
+    '  <item name="country" value="Belgium" />',
+    '</fr>',
+  ]);
+  expect(classifyAutomatically([options])).toEqual([]);
+  expect(
+    classifyAutomatically([
+      options,
+      changed('src/RetryPolicy.cs', ['return Backoff.Exponential(attempt);']),
+    ]),
+  ).toEqual(['code']);
+});
 
 it('recognizes compiled gettext only in a locale scope and preserves Modelica or Motoko elsewhere', () => {
   expect(
@@ -192,10 +202,13 @@ it('recognizes compiled gettext only in a locale scope and preserves Modelica or
   expect(classify('source', [{ filename: 'src/Main.mo' }])).toEqual(['code']);
 });
 
-it('recognizes archive roster entries and locale credits without suppressing guidance', () => {
+it('recognizes archive roster entries and preserves new written guidance', () => {
   expect(
     classify('new-profile', [
-      changed('CONTRIBUTORS.md', ['', '- [@hans](https://github.com/hans)']),
+      changed('docs/CONTRIBUTORS.md', [
+        '',
+        '- [@new-reviewer](https://github.com/new-reviewer/)',
+      ]),
     ]),
   ).toEqual([]);
   expect(
@@ -203,26 +216,82 @@ it('recognizes archive roster entries and locale credits without suppressing gui
       changed('CONTRIBUTORS.md', ['New contributors should test on Windows.']),
     ]),
   ).toEqual(['documentation']);
-  expect(
-    classify('new-locale', [
-      { filename: 'locales/fr.yaml' },
-      changed('README.md', [
-        '- 🇫🇷 **French**: `fr` - Contributed by **[@hans](https://github.com/hans)**',
-      ]),
-    ]),
-  ).toEqual(['localization']);
 });
 
-it('treats Ruff policy changes as engineering while leaving general project metadata unclassified', () => {
-  const file = changed('pyproject.toml', [], ['  "RUF003", # example rule']);
+it('uses reviewed context for the xDSL lint-policy change in a shared manifest', () => {
+  const file = changed('pyproject.toml', [], ['  "RUF003",']);
+  const files = [{ ...file, patch: file.patch.replace(' @@', ' @@ lint.ignore = [') }];
+  expect(classifyAutomatically(files)).toEqual([]);
+  expect(classify('PR_kwDOGC3Yqs8AAAABCL3KDg', files)).toEqual(['code']);
+});
+
+it('keeps a locale guide and a similarly keyed shipping option when a catalog is added', () => {
   expect(
-    classify('lint-rule', [
-      { ...file, patch: file.patch.replace(' @@', ' @@ lint.ignore = [') },
+    classifyAutomatically([
+      changed('locales/fr.yaml', ['checkout: Commander']),
+      changed('README.md', [
+        '| `fr` | Delivery requires an address in mainland France. |',
+      ]),
+      changed('src/shipping.js', ["{ code: 'fr', label: 'France' },"]),
     ]),
-  ).toEqual(['code']);
-  expect(
-    classify('metadata', [changed('pyproject.toml', ['description = "An example"'])]),
-  ).toEqual([]);
+  ).toEqual(['code', 'documentation', 'localization']);
+});
+
+it.each([
+  ['Zig cross-compilation', 'build.zig', '    target = b.standardTargetOptions(.{});'],
+  [
+    'CMake linkage',
+    'CMakeLists.txt',
+    'target_link_libraries(worker PRIVATE Threads::Threads)',
+  ],
+  ['Nix shell build inputs', 'flake.nix', '    packages = [ pkgs.openssl ];'],
+  ['Bazel test timeout', 'tests/BUILD.bazel', '    timeout = "long",'],
+  ['Terraform replica settings', 'ops/compute.tf', '  instance_type = "t3.small"'],
+  ['Ruby dependency group', 'build/Gemfile', 'gem "rake", require: false'],
+  [
+    'Go workflow race checks',
+    '.github/workflows/test.yml',
+    '      - run: go test -race ./...',
+  ],
+  [
+    'Compose dependency health',
+    'ops/compose.override.yaml',
+    '      condition: service_healthy',
+  ],
+  ['Kustomize image pin', 'ops/prod/kustomization.yaml', '    newTag: "2.4.1"'],
+])('recognizes an unseen %s change', (_change, filename, setting) => {
+  expect(classifyAutomatically([changed(filename, [setting])])).toEqual(['code']);
+});
+
+it.each([
+  ['Cargo package metadata', 'Cargo.toml', ['description = "Fast text search"']],
+  ['Python package settings without context', 'pyproject.toml', ['  "ABC001",']],
+  [
+    'Helm chart metadata',
+    'deploy/chart/Chart.yaml',
+    ['description: Text search workers'],
+  ],
+  ['workflow comment only', '.github/workflows/test.yml', ['  # Run on Linux', '  ']],
+  [
+    'workflow example',
+    'docs/examples/.github/workflows/test.yml',
+    ['  run: dotnet test'],
+  ],
+])('keeps unseen %s unclassified', (_change, filename, lines) => {
+  expect(classifyAutomatically([changed(filename, lines)])).toEqual([]);
+});
+
+it('requires complete evidence for structured infrastructure edits and preserves YAML nesting', () => {
+  const change = changed(
+    'ops/kustomization.yaml',
+    ['    replicas: 3'],
+    ['  replicas: 3'],
+  );
+  expect(classifyAutomatically([change])).toEqual(['code']);
+  expect(classifyAutomatically([{ ...change, additions: 2 }])).toEqual([]);
+  expect(classifyAutomatically([{ filename: change.filename }])).toEqual([]);
+  const same = changed('ops/compose.yaml', ['  image: redis  '], ['  image: redis']);
+  expect(classifyAutomatically([same])).toEqual([]);
 });
 
 it('keeps ambiguous source names in All without a category until the patch establishes purpose', () => {

@@ -55,9 +55,9 @@ it.each([
   'server/nginx.conf',
   'data/schema.proto',
   'migrations/001.sql',
-  '.github/workflows/test.yml',
-  'ops/docker-compose.override.yml',
-  'charts/app/Chart.yaml',
+  'build/Makefile',
+  'ci/Jenkinsfile',
+  'ops/Dockerfile',
   'build/Gemfile',
 ])('treats %s as engineering infrastructure', (filename) => {
   expect(classify('new-infra', [{ filename }])).toEqual(['code']);
