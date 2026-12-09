@@ -24,6 +24,20 @@ The visual suite uses the frozen contribution fixture, bundled avatar, pinned Li
 
 Lighthouse saves all reports to `.quality/lighthouse/`. Inspect the HTML fingerprint, Lighthouse versions, browser benchmark index, LCP and Total Blocking Time when a score shifts. Use a controlled build comparison and preserve every measurement. The CLI can replay the same harness over an already-built directory with `npm run lighthouse:check -- --baseline DIRECTORY`.
 
+## Windows Astro compiler file lock
+
+If Windows reports `EPERM` for a file under `node_modules/@astrojs/compiler` during install or verification, stop the dev server, preview and test commands for this checkout with `Ctrl+C`. Close this workspace in VS Code to release its Astro and TypeScript language servers. If the error persists, use Resource Monitor’s **CPU → Associated Handles** search with the filename from the error to identify the owner, then exit that specific process normally.
+
+From PowerShell in the repository root, reinstall from the lockfile and verify Astro before opening the workspace again.
+
+```powershell
+npm ci
+if ($LASTEXITCODE -ne 0) { throw 'Dependency install failed.' }
+npm run typecheck
+```
+
+If a handle still cannot be released, save your work and restart Windows before retrying. Keep `package-lock.json`, local settings, credentials and generated live snapshots in place throughout recovery.
+
 ## Hosted checks and maintenance
 
 [Quality](../.github/workflows/quality.yml) runs the static and security verification, pinned screenshots and authenticated live reconciliation and Lighthouse audits on eligible maintainer-owned PRs. The aggregate `Quality gate` requires each mandatory job and permits live verification to skip only when its PR is ineligible. [Security](../.github/workflows/security.yml) includes dependency, secret and CodeQL checks. [CodeScene configuration](../.codescene) expresses code-health and test-file policies. Review the current PR results and live required status contexts before merging.

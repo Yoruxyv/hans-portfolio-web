@@ -1,11 +1,41 @@
 import { expect, it, vi } from 'vitest';
 import { loadActivity } from '@/activity/load';
 import type { ActivitySnapshot } from '@/activity/model';
+import { formatActivityTitle, formatSyncTime } from '@/activity/presentation';
 import { githubAccount } from '@/profile/identity';
 import type { ProfileSnapshot } from '@/profile/snapshot';
 import { projectSelections } from '@/projects/definition';
 import { createClient } from '../../scripts/github/client';
 import { observeActivity } from '../../scripts/github/observe-activity';
+
+it('presents a recognized scope and breaking marker with the exact PR title text', () => {
+  expect(formatActivityTitle('feat(api/client)!: use the public HTTP API')).toEqual({
+    type: 'Feature',
+    title: 'use the public HTTP API',
+    scope: 'api/client',
+    breaking: true,
+  });
+  expect(
+    formatActivityTitle('docs: guide operators through a first stream'),
+  ).toMatchObject({
+    type: 'Documentation',
+    title: 'guide operators through a first stream',
+  });
+});
+
+it.each([
+  'buildkite: Update the pipeline',
+  'Fix: Handle an empty response',
+  'fix:  Preserve spacing',
+  'Update CLI usage (fix: --help)',
+  'feat!: ',
+])('preserves the whole title for %s', (title) => {
+  expect(formatActivityTitle(title)).toEqual({ type: 'Merged PR', title });
+});
+
+it('displays the synchronization instant in UTC to the minute', () => {
+  expect(formatSyncTime('2026-12-09T02:05:59.000Z')).toBe('9 Dec 2026, 02:05 UTC');
+});
 
 const now = Date.parse('2026-12-08T08:00:00Z');
 function repositoryFixture(key: string) {

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dev:live": "tsx scripts/build/dev-live.ts",
     "build": "astro build",
     "preview": "astro preview",
     "sync": "tsx scripts/github/sync.ts && npm run sync:profile && npm run sync:activity",

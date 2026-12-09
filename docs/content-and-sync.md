@@ -28,17 +28,65 @@ npm run media:inspect -- ./capture.png --source "https://example.org/source" --r
 
 Use `--replace <screenshot-key>` to estimate replacement instead of addition. Include `--output ./capture.webp` to write the derivative. The helper rejects existing destinations. Keep both the original and derivative in `src/assets/project-screenshots/` if converting an upstream file, and record the original Git blob and byte facts in provenance. The static build serves the screenshots selected by the visible cards. Run `npm run content:check` before committing.
 
-## Refresh
+## Local preview commands
 
-Use the existing GitHub CLI login or another authorized read credential. The CLI passes it through `GH_TOKEN` only for the acquisition commands.
+Run these examples in the repository root with Node 24 and `npm ci` already completed. Open the URL printed by Astro and stop the server with `Ctrl+C`. Offline development uses the bundled data. Authenticated development refreshes all three public snapshots once per launch, then starts Astro with live data enabled. `npm run dev:live -- --port 4325` passes a port through to Astro.
 
-```sh
-GH_TOKEN="$(gh auth token)" npm run sync
-PORTFOLIO_REQUIRE_LIVE=1 PORTFOLIO_BASE=/hans-portfolio-web/ npm run build
-PORTFOLIO_REQUIRE_LIVE=1 PORTFOLIO_BASE=/hans-portfolio-web/ npm run assets:check
+### Windows PowerShell
+
+```powershell
+# Offline development
+$env:PORTFOLIO_REQUIRE_LIVE = '0'
+npm run dev
+
+# Authenticated live development. Sign in once if GH_TOKEN is unset.
+gh auth login --hostname github.com
+npm run dev:live
+
+# Offline static preview
+$env:PORTFOLIO_REQUIRE_LIVE = '0'
+npm run build
+if ($LASTEXITCODE -ne 0) { throw 'Static build failed.' }
+npm run preview
 ```
 
-For a PowerShell session, set `$env:GH_TOKEN = (gh auth token)` for the refresh and then remove it with `Remove-Item Env:GH_TOKEN`. Set the build variables in that shell before running the live build and asset check. `npm run sync:profile` refreshes just the public profile, avatar and approved project metadata.
+### Linux Bash
+
+```bash
+# Offline development
+PORTFOLIO_REQUIRE_LIVE=0 npm run dev
+
+# Authenticated live development. Sign in once if GH_TOKEN is unset.
+gh auth login --hostname github.com
+npm run dev:live
+
+# Offline static preview
+PORTFOLIO_REQUIRE_LIVE=0 npm run build && npm run preview
+```
+
+### Live static preview
+
+After a successful live development refresh, stop the dev server and build with the snapshots it just wrote. Use the same base path for the build and preview to reproduce GitHub Pages locally. The static build and preview need the snapshots, and the acquisition commands handle authentication.
+
+```powershell
+# Windows PowerShell
+$env:PORTFOLIO_REQUIRE_LIVE = '1'
+$env:PORTFOLIO_BASE = '/hans-portfolio-web/'
+npm run build
+if ($LASTEXITCODE -ne 0) { throw 'Live build failed.' }
+npm run preview
+Remove-Item Env:PORTFOLIO_REQUIRE_LIVE, Env:PORTFOLIO_BASE
+```
+
+```bash
+# Linux Bash
+PORTFOLIO_REQUIRE_LIVE=1 PORTFOLIO_BASE=/hans-portfolio-web/ npm run build &&
+  PORTFOLIO_BASE=/hans-portfolio-web/ npm run preview
+```
+
+## Refresh
+
+Use `npm run sync` to fetch snapshots without starting a server. The sync entry points read `GH_TOKEN`. If an authorized token is already in your environment, run the command directly. Otherwise PowerShell users can set `$env:GH_TOKEN = (gh auth token --hostname github.com)` temporarily and remove it with `Remove-Item Env:GH_TOKEN` after the command. In Bash, run `( token=$(gh auth token --hostname github.com) && GH_TOKEN="$token" npm run sync )`. Keep credentials out of committed files and logs. `npm run sync:profile` refreshes just the public profile, avatar and approved project metadata.
 
 The contribution archive and profile each carry a successful observation time and a separate validated schema. Live build readers allow 36 hours of age and five minutes of future clock drift. Each refresh validates a complete result and renames a temporary file over the previous snapshot. The downloadable site artifact contains the approved public projection and locally served media. The source checkout ignores generated JSON.
 
@@ -54,10 +102,10 @@ A fixture build serves the bundled PNG, historic contribution rows and curated p
 
 The existing daily workflow and manual trigger provide a refresh path for static hosting. Generated snapshots provide evidence through workflow artifacts. Empty heartbeat commits would add repository activity without a new public observation.
 
-## Recent work
+## Activity timeline
 
-[Recent Work](../src/activity/RecentWork.astro) is rendered from a validated live snapshot. The [observer](../scripts/github/observe-activity.ts) considers the newest page of public GitHub events, checks up to ten unique candidates, and displays up to four verified merges from the last 30 days. Pull request details must agree with the approved account ID, the tracked repository and its default branch. The observed detail record supplies the merge date. The feed sorts by newest merge first, then ascending repository ID and descending pull request number for ties.
+“What I've been busy with.” renders a validated live snapshot. The [observer](../scripts/github/observe-activity.ts) considers the newest page of public GitHub events, checks up to ten unique candidates, and displays up to four verified merges from the last 30 days. Pull request details must agree with the approved account ID, the tracked repository and its default branch. The observed detail record supplies the merge date. The feed sorts by newest merge first, then ascending repository ID and descending pull request number for ties.
 
-The feed uses only projects explicitly enabled for Recent work. It checks labels, title markers and changed paths to exclude automated dependency, release and deployment-only work. It takes activity from recorded merges, with separate history and eligibility from the external contribution archive. A valid empty snapshot displays an explicit empty state. Fixture builds omit the live section. Missing or stale production snapshots fail live verification. Public events can arrive with a delay and the displayed check date records the observed input window. [GitHub public events API](https://docs.github.com/en/rest/activity/events?apiVersion=2026-03-10)
+The feed uses only projects with `recentWork` enabled. It checks labels, title markers and changed paths to exclude automated dependency, release and deployment-only work. It takes activity from recorded merges, with separate history and eligibility from the external contribution archive. The timeline shows the GitHub PR title and link, with recognized Conventional Commit prefixes displayed as activity labels. A valid empty snapshot displays an explicit empty state. Fixture builds omit the live section. Missing or stale production snapshots fail live verification. Public events can arrive with a delay, and the UTC sync timestamp records the last successful observation. [GitHub public events API](https://docs.github.com/en/rest/activity/events?apiVersion=2026-03-10)
 
 Run `npm run sync:activity` to recompute just the recent feed using a fresh verified profile snapshot. It shares the authenticated API client and atomic publication with the other acquisition commands.

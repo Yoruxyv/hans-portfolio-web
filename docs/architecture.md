@@ -11,7 +11,7 @@
 | [src/profile](../src/profile)             | About markup, styles, contact interaction, approved account and build-time profile data.      |
 | [src/projects](../src/projects)           | Catalog validation, project cards, screenshot validation and screenshot inspection.           |
 | [src/contributions](../src/contributions) | Archive markup, filter interaction, stories, snapshot contracts and the historical fixture.   |
-| [src/activity](../src/activity)           | Recent work markup and validated snapshot.                                                    |
+| [src/activity](../src/activity)           | Activity timeline markup, PR title presentation and validated snapshot.                       |
 | [src/evidence](../src/evidence)           | Detail dialogs and interactions, benchmark presentation and historical evidence.              |
 | [src/components](../src/components)       | Page chrome, hero, closing and shared presentation.                                           |
 | [src/browser](../src/browser)             | Browser entry, navigation and the shared native dialog binding.                               |
@@ -27,13 +27,13 @@ When a checker reports a chain through a shared module, follow that chain back t
 
 ## Development script ownership
 
-| Directory                     | Owns                                                                                                        | Commands                                                                                           |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [build](../scripts/build)     | Hosting base paths, the Playwright static server, link checking and live artifact reconciliation.           | `links:check`. Playwright and CI invoke the server and reconciler.                                 |
-| [content](../scripts/content) | Authored content validation and editor schema generation.                                                   | `content:check`, `content:schema`                                                                  |
-| [github](../scripts/github)   | The three sync entrypoints, GitHub acquisition and validation, reviewed overrides and snapshot publication. | `sync`, `sync:profile`, `sync:activity`                                                            |
-| [media](../scripts/media)     | Shipped media budgets, screenshot inspection and responsive artwork generation.                             | `assets:check`, `media:inspect`, `python scripts/media/generate-artwork.py`                        |
-| [quality](../scripts/quality) | Style and dependency checks, import normalization and Lighthouse.                                           | `style`, `boundaries:check`, `imports:preview`, `imports:fix`, `imports:check`, `lighthouse:check` |
+| Directory                     | Owns                                                                                                                  | Commands                                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [build](../scripts/build)     | Local live preview, hosting base paths, the Playwright static server, link checking and live artifact reconciliation. | `dev:live`, `links:check`. Playwright and CI invoke the server and reconciler.                     |
+| [content](../scripts/content) | Authored content validation and editor schema generation.                                                             | `content:check`, `content:schema`                                                                  |
+| [github](../scripts/github)   | The three sync entrypoints, GitHub acquisition and validation, reviewed overrides and snapshot publication.           | `sync`, `sync:profile`, `sync:activity`                                                            |
+| [media](../scripts/media)     | Shipped media budgets, screenshot inspection and responsive artwork generation.                                       | `assets:check`, `media:inspect`, `python scripts/media/generate-artwork.py`                        |
+| [quality](../scripts/quality) | Style and dependency checks, import normalization and Lighthouse.                                                     | `style`, `boundaries:check`, `imports:preview`, `imports:fix`, `imports:check`, `lighthouse:check` |
 
 Run the npm commands from the repository root. `npm run quality` runs the existing verification chain. The Lighthouse runner uses the build folder's static server. Acquisition modules stay within their existing dependency policy, and the sync CLI entrypoints handle orchestration.
 
