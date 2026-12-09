@@ -1,12 +1,16 @@
-import { siteBase } from '../../scripts/site-base';
+import { siteBase } from '../../scripts/build/site-base';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { canonicalSpecifier, importsIn, normalize } from '../../scripts/imports';
-import { evaluateAudits } from '../../scripts/lighthouse-budget';
-import { brokenLinks } from '../../scripts/check-links';
-import { startServer } from '../../scripts/static-server';
+import {
+  canonicalSpecifier,
+  importsIn,
+  normalize,
+} from '../../scripts/quality/imports';
+import { evaluateAudits } from '../../scripts/quality/lighthouse-budget';
+import { brokenLinks } from '../../scripts/build/check-links';
+import { startServer } from '../../scripts/build/static-server';
 import ts from 'typescript';
 import { labelChanges } from '../../.github/labels';
 import manifest from '../../package.json';
@@ -38,6 +42,23 @@ it('labels a grouped Dependabot PR and retains existing ecosystem labels', () =>
     new Set(['dependencies', 'javascript', 'github_actions']),
   );
   expect(changes).toEqual({ add: ['maintenance', 'area:ci'], remove: [] });
+});
+
+it('preserves area labels for the relocated sync entrypoints', () => {
+  expect(
+    labelChanges(
+      'refactor: move sync',
+      [{ filename: 'scripts/github/sync.ts' }],
+      new Set(),
+    ).add,
+  ).toEqual(['refactor', 'area:data-sync', 'area:ci']);
+  expect(
+    labelChanges(
+      'refactor: move sync',
+      [{ filename: 'scripts/github/sync-profile.ts' }],
+      new Set(),
+    ).add,
+  ).toEqual(['refactor', 'area:ci']);
 });
 
 function audits(scores: number[] = [95, 95, 95, 95, 95]) {

@@ -80,7 +80,7 @@ async function existsWithCase(directory: string, parts: string[]) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const directory = fileURLToPath(new URL('../dist/', import.meta.url));
+  const directory = fileURLToPath(new URL('../../dist/', import.meta.url));
   const errors = await brokenLinks(
     await readFile(resolve(directory, 'index.html'), 'utf8'),
     directory,

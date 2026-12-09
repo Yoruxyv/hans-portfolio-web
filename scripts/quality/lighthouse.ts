@@ -3,11 +3,11 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import lighthouse, { desktopConfig } from 'lighthouse';
 import { launch } from 'chrome-launcher';
 import { auditCount, evaluateAudits, profiles } from './lighthouse-budget';
-import { startServer } from './static-server';
+import { startServer } from '../build/static-server';
 
 const baseline = process.argv[2] === '--baseline';
 const directory = new URL(
-  baseline ? '../.quality/v14-lighthouse/' : '../.quality/lighthouse/',
+  baseline ? '../../.quality/v14-lighthouse/' : '../../.quality/lighthouse/',
   import.meta.url,
 );
 const server = await startServer(

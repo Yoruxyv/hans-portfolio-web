@@ -60,6 +60,6 @@ it('requires verified production and a positive current Pages status before publ
     '${{ steps.pages.outputs.enabled }}',
   );
   expect(verification.jobs.site.steps.map(({ run }) => run).join('\n')).toContain(
-    'tsx scripts/check-live-build.ts',
+    'tsx scripts/build/check-live-build.ts',
   );
 });

@@ -48,7 +48,7 @@ function astroStyles(input: string): StyleBlock[] {
 const options = { formatter: 'string', maxWarnings: 0 } as const;
 const styles = await stylelint.lint({ ...options, files: 'src/**/*.css' });
 const results = [styles];
-const source = fileURLToPath(new URL('../src/', import.meta.url));
+const source = fileURLToPath(new URL('../../src/', import.meta.url));
 
 for (const file of (await walk(source)).filter((path) => path.endsWith('.astro'))) {
   for (const { code, line } of astroStyles(await readFile(file, 'utf8'))) {

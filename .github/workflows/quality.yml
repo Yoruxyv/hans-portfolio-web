@@ -53,7 +53,7 @@ jobs:
           npm run build
           npm run links:check
           npm run assets:check
-          npx --no-install tsx scripts/check-live-build.ts | tee .quality/live-build.json
+          npx --no-install tsx scripts/build/check-live-build.ts | tee .quality/live-build.json
       - name: Measure the authenticated production build
         run: npm run lighthouse:check
       - name: Preserve live-sync evidence

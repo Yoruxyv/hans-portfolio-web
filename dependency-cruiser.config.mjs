@@ -14,7 +14,7 @@ export default {
     {
       name: 'acquisition-does-not-depend-on-ui',
       severity: 'error',
-      from: { path: '^scripts/github/' },
+      from: { path: '^scripts/github/(?!sync(?:-profile|-activity)?\\.ts$)' },
       to: {
         path: '^src/(?:(?:browser|components|pages|sky)/|content/(?!projects\\.json$|provenance\\.json$)|evidence/(?!tachyron/record\\.json$)|profile/(?!(?:identity|snapshot)\\.ts$)|projects/(?!definition\\.ts$)|activity/(?!model\\.ts$))',
       },

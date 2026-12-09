@@ -6,7 +6,7 @@ import { parse } from '@astrojs/compiler/sync';
 import type { Node as AstroNode } from '@astrojs/compiler/types';
 import ts from 'typescript';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const source = join(root, 'src');
 const code = /\.(?:astro|[cm]?[jt]sx?)$/;
 const ignored = new Set([

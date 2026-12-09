@@ -10,11 +10,12 @@ import {
   walk,
 } from './imports';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const browser =
   /^src\/(?:browser\/|sky\/(?!artwork\.ts$)[^/]+\.ts$|(?:profile|projects|contributions|evidence)\/[^/]+\.browser\.ts$)/;
 const shared = /^src\/shared\//;
-const acquisition = /^scripts\/github\//;
+// CLI entrypoints orchestrate acquisition and can read build-time snapshots.
+const acquisition = /^scripts\/github\/(?!sync(?:-profile|-activity)?\.ts$)/;
 const acquisitionForbidden =
   /^src\/(?:browser|sky|components|pages)\/|^src\/content\/(?!projects\.json$|provenance\.json$)|^src\/evidence\/(?!tachyron\/record\.json$)|^src\/profile\/(?!(?:identity|snapshot)\.ts$)|^src\/projects\/(?!definition\.ts$)|^src\/contributions\/load\.|^src\/activity\/(?!model\.ts$)/;
 const portable = new Map<string, Set<string>>([

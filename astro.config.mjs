@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
-import { siteBase } from './scripts/site-base.ts';
+import { siteBase } from './scripts/build/site-base.ts';
 
 const visualFixture = process.env.PORTFOLIO_VISUAL_CONTENT === '1';
 if (visualFixture && process.env.PORTFOLIO_REQUIRE_LIVE === '1') {

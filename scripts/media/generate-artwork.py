@@ -13,7 +13,7 @@ def sha256(data):
 
 
 def main():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     data = json.loads((root / "src/content/provenance.json").read_text(encoding="utf-8"))
     artwork = data["artwork"]
     delivery = artwork["delivery"]
