@@ -1,3 +1,7 @@
+import { media } from '@/shared/media';
+import { depthMask } from '@/shared/painting-depth';
+import { paintingFragment } from './painting-shader';
+
 type Patch = {
   x: number;
   y: number;
@@ -9,7 +13,7 @@ type Patch = {
   image: HTMLCanvasElement;
 };
 type Uniforms = Record<
-  'time' | 'pointer' | 'pulse' | 'motion',
+  'time' | 'pointer' | 'pulse' | 'motion' | 'texel',
   WebGLUniformLocation | null
 >;
 
@@ -104,11 +108,12 @@ function createPainting(
   let renderer = 'static';
   let program: WebGLProgram | null = null;
   let texture: WebGLTexture | null = null;
+  let depthTexture: WebGLTexture | null = null;
   let buffer: WebGLBuffer | null = null;
   let uniforms: Uniforms | null = null;
   const target = { x: 0.55, y: 0.32, active: 0 };
   const pointer = { x: 0.55, y: 0.32, active: 0 };
-  const pulse = { x: 0.55, y: 0.32, started: -10 };
+  const pulse = { x: 0.55, y: 0.32, started: -10, lunar: 0 };
   const meteors = new Set<HTMLElement>();
 
   const vertex = `
@@ -117,53 +122,6 @@ function createPainting(
   void main(){
    v_uv = vec2(a_position.x * .5 + .5, .5 - a_position.y * .5);
    gl_Position = vec4(a_position, 0.0, 1.0);
-  }`;
-  const fragment = `
-  precision mediump float;
-  varying vec2 v_uv;
-  uniform sampler2D u_image;
-  uniform float u_time;
-  uniform vec3 u_pointer;
-  uniform vec3 u_pulse;
-  uniform float u_motion;
-  vec2 bend(vec2 uv, vec2 centre, float radius, float angle){
-   vec2 aspect = vec2(1.253, 1.0);
-   vec2 d = (uv - centre) * aspect;
-   float weight = 1.0 - smoothstep(radius * .15, radius, length(d));
-   float a = angle * weight * weight;
-   mat2 rotation = mat2(cos(a), -sin(a), sin(a), cos(a));
-   return (rotation * d - d) / aspect;
-  }
-  void main(){
-   vec2 uv = v_uv;
-   vec3 original = texture2D(u_image, uv).rgb;
-   float sky = 1.0 - smoothstep(.61, .77, uv.y);
-   float treeCentre = .205 + .105 * uv.y;
-   float treeWidth = .009 + .135 * uv.y;
-   float tree = (1.0 - smoothstep(treeWidth, treeWidth + .035, abs(uv.x - treeCentre))) * smoothstep(.065, .16, uv.y);
-   float moon = 1.0 - smoothstep(.075, .135, length((uv - vec2(.897,.182)) * vec2(1.253,1.0)));
-   float blue = smoothstep(.015, .17, original.b - max(original.r,original.g) * .88);
-   float mask = sky * (1.0 - tree) * (1.0 - moon) * (.3 + .7 * blue);
-
-   // The two fields follow the painting's existing large and small sky curls.
-   vec2 flow = bend(uv, vec2(.476,.355), .285, sin(u_time * .28) * .065);
-   flow += bend(uv, vec2(.675,.485), .18, sin(u_time * .33 + 1.7) * -.085);
-   flow += vec2(sin(uv.y * 17.0 + u_time * .38), cos(uv.x * 14.0 - u_time * .3)) * .0013;
-   vec2 d = (uv - u_pointer.xy) * vec2(1.253, 1.0);
-   float proximity = exp(-dot(d,d) * 84.0);
-   flow += vec2(-d.y, d.x) * proximity * u_pointer.z * .22;
-
-   float age = u_time - u_pulse.z;
-   vec2 fromPulse = (uv - u_pulse.xy) * vec2(1.253,1.0);
-   float distanceFromPulse = length(fromPulse);
-   float ring = exp(-pow((distanceFromPulse - age * .115) * 34.0, 2.0));
-   float pulseLife = (1.0 - smoothstep(1.3, 3.3, age)) * step(0.0, age);
-   flow += normalize(fromPulse + vec2(.00001)) * ring * pulseLife * .012;
-
-   vec2 displaced = clamp(uv + flow * mask * u_motion, vec2(.002), vec2(.998));
-   vec3 colour = texture2D(u_image, displaced).rgb;
-   colour += vec3(.035,.026,.008) * ring * pulseLife * mask * u_motion;
-   gl_FragColor = vec4(colour, 1.0);
   }`;
 
   function active() {
@@ -204,7 +162,7 @@ function createPainting(
       gl.useProgram(program);
       gl.uniform1f(uniforms.time, time);
       gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.active);
-      gl.uniform3f(uniforms.pulse, pulse.x, pulse.y, pulse.started);
+      gl.uniform4f(uniforms.pulse, pulse.x, pulse.y, pulse.started, pulse.lunar);
       gl.uniform1f(uniforms.motion, reduced.matches ? 0 : 1);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     } else if (context2d) {
@@ -347,11 +305,12 @@ function createPainting(
     if (gl) {
       gl.useProgram(null);
       gl.deleteTexture(texture);
+      gl.deleteTexture(depthTexture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     }
     gl = null;
-    program = texture = buffer = uniforms = null;
+    program = texture = depthTexture = buffer = uniforms = null;
   }
   function makePatches() {
     return [
@@ -422,10 +381,13 @@ function createPainting(
     context.vertexAttribPointer(position, 2, context.FLOAT, false, 0, 0);
   }
 
-  function uploadPainting(context: WebGLRenderingContext, linked: WebGLProgram) {
-    texture = requireResource(context.createTexture(), 'texture');
-    context.activeTexture(context.TEXTURE0);
-    context.bindTexture(context.TEXTURE_2D, texture);
+  function bindTexture(
+    context: WebGLRenderingContext,
+    unit: number,
+    imageTexture: WebGLTexture,
+  ) {
+    context.activeTexture(unit);
+    context.bindTexture(context.TEXTURE_2D, imageTexture);
     context.texParameteri(
       context.TEXTURE_2D,
       context.TEXTURE_WRAP_S,
@@ -446,24 +408,65 @@ function createPainting(
       context.TEXTURE_MAG_FILTER,
       context.LINEAR,
     );
+  }
+
+  function uploadDepth(context: WebGLRenderingContext, image: HTMLImageElement) {
+    depthTexture = requireResource(context.createTexture(), 'depth texture');
+    bindTexture(context, context.TEXTURE1, depthTexture);
+    context.texImage2D(
+      context.TEXTURE_2D,
+      0,
+      context.LUMINANCE,
+      context.LUMINANCE,
+      context.UNSIGNED_BYTE,
+      image,
+    );
+  }
+
+  function uploadPainting(
+    context: WebGLRenderingContext,
+    linked: WebGLProgram,
+    mask: HTMLImageElement,
+  ) {
     context.pixelStorei(context.UNPACK_FLIP_Y_WEBGL, false);
+    uploadDepth(context, mask);
+    texture = requireResource(context.createTexture(), 'texture');
+    bindTexture(context, context.TEXTURE0, texture);
     uploadSelectedImage(context);
     const imageUniform = context.getUniformLocation(linked, 'u_image');
+    const depthUniform = context.getUniformLocation(linked, 'u_depth');
     const bindings = {
       time: context.getUniformLocation(linked, 'u_time'),
       pointer: context.getUniformLocation(linked, 'u_pointer'),
       pulse: context.getUniformLocation(linked, 'u_pulse'),
       motion: context.getUniformLocation(linked, 'u_motion'),
+      texel: context.getUniformLocation(linked, 'u_texel'),
     };
     if (
       !imageUniform ||
+      !depthUniform ||
       Object.values(bindings).some((location) => location === null)
     ) {
       throw new Error('Painting shader bindings unavailable');
     }
     context.uniform1i(imageUniform, 0);
-    verifyWebGL(context);
+    context.uniform1i(depthUniform, 1);
     uniforms = bindings;
+    updateTexel();
+    verifyWebGL(context);
+  }
+
+  function updateTexel() {
+    if (!gl || !uniforms) return;
+    const width =
+      Number(/-(\d+)\.avif$/.exec(image.currentSrc)?.[1]) || image.naturalWidth;
+    if (width)
+      gl.uniform3f(
+        uniforms.texel,
+        1 / width,
+        1879 / 1500 / width,
+        fine.matches ? 1.05 : 0.68,
+      );
   }
   function verifyWebGL(context: WebGLRenderingContext) {
     if (context.isContextLost() || context.getError() !== context.NO_ERROR) {
@@ -487,6 +490,7 @@ function createPainting(
     try {
       if (gl) {
         uploadSelectedImage(gl);
+        updateTexel();
         verifyWebGL(gl);
       } else patches = makePatches();
       draw();
@@ -516,7 +520,7 @@ function createPainting(
     try {
       // Shader compilation can block on a software GPU. Yield between each stage.
       await nextBootTask(context);
-      fs = compile(context, context.FRAGMENT_SHADER, fragment);
+      fs = compile(context, context.FRAGMENT_SHADER, paintingFragment);
       const linked = requireResource(context.createProgram(), 'program');
       program = linked;
       context.attachShader(linked, vs);
@@ -549,10 +553,13 @@ function createPainting(
     }
     gl = context;
     try {
+      const mask = new Image();
+      mask.src = media(depthMask.file);
+      await mask.decode();
       const linked = await initializeProgram(context);
       configureVertices(context, linked);
       await nextBootTask(context);
-      uploadPainting(context, linked);
+      uploadPainting(context, linked, mask);
       renderer = 'webgl';
       ready = true;
       lost = false;
@@ -576,11 +583,12 @@ function createPainting(
     canvas.dataset.interactions = String(interactions);
     canvas.dataset.lastInteraction = kind;
   }
-  function pulseAt(x: number, y: number) {
+  function pulseAt(x: number, y: number, lunar = 0) {
     if (!active()) return;
     pulse.x = x;
     pulse.y = y;
     pulse.started = time;
+    pulse.lunar = lunar;
   }
   function launchStar(clientX?: number, clientY?: number) {
     if (!active()) return false;
@@ -644,7 +652,7 @@ function createPainting(
     launchStar,
     stir(x = 0.55, y = 0.34) {
       if (active()) {
-        pulseAt(x, y);
+        pulseAt(x, y, 1);
         recordInteraction('paint-ripple');
       }
     },
@@ -722,6 +730,7 @@ function createPainting(
       'change',
       () => {
         target.active = 0;
+        updateTexel();
       },
       { signal },
     );

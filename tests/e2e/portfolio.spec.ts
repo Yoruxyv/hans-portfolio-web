@@ -314,7 +314,7 @@ test('the moon and window discoveries preserve keyboard access', async ({ page }
   await page.keyboard.press('Enter');
   await expect(moon).toHaveAttribute('data-found', 'true');
   const windowButton = page.getByRole('button', {
-    name: /^Open a window into .+’s work$/,
+    name: /^There’s a light on\. Open a window into .+’s work$/,
   });
   await windowButton.focus();
   await page.keyboard.press('Enter');
@@ -322,6 +322,10 @@ test('the moon and window discoveries preserve keyboard access', async ({ page }
   await expect(desk.getByRole('heading', { name: /Small details/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(windowButton).toBeFocused();
+  const windowAccess = await new AxeBuilder({ page })
+    .include('#window-discovery')
+    .analyze();
+  expect(windowAccess.violations).toEqual([]);
   await page.keyboard.press('Enter');
   const jump = desk.getByRole('link', { name: /^Explore/ });
   const target = await jump.getAttribute('href');

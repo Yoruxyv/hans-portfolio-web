@@ -30,6 +30,20 @@ for (const fault of ['program', 'buffer', 'texture', 'binding', 'upload'] as con
   });
 }
 
+test('painting falls back when the depth mask cannot be loaded', async ({ page }) => {
+  await page.route('**/*painting-depth*.png', (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto('./');
+
+  await expect(page.locator('.painted-scene')).toHaveAttribute(
+    'data-painting-renderer',
+    'canvas2d',
+  );
+  await expect(page.locator('#living-painting')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Pause animation' })).toBeEnabled();
+});
+
 test('context loss switches to one canvas and releases it on teardown', async ({
   page,
 }) => {

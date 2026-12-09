@@ -571,12 +571,20 @@ body.motion-off .painting-parallax {
   background: #ffdd83;
   box-shadow: 0 0 14px 4px #f4ca6380;
   opacity: 0.5;
-  transition: opacity 0.3s;
+  transition:
+    opacity 0.3s,
+    box-shadow 0.3s;
 }
 .sky-discovery-window:hover .sky-window-light,
 .sky-discovery-window:focus-visible .sky-window-light,
 .sky-discovery-window[data-found='true'] .sky-window-light {
   opacity: 1;
+}
+.sky-discovery-window:is(:hover, :focus-visible) .sky-window-light {
+  background: #ffe5aca6;
+  box-shadow:
+    0 0 7px 2px #ffcb7da6,
+    0 0 18px 6px #e5a04562;
 }
 .discovery-label {
   position: absolute;
@@ -626,6 +634,9 @@ body.motion-off .painting-parallax {
 }
 .sky-discovery-moon.awake .moon-wake:nth-child(3) {
   animation-delay: 0.4s;
+}
+.painted-scene[data-painting-renderer='webgl'] ~ .sky-discovery-moon .moon-wake {
+  animation: none;
 }
 @keyframes moon-wake {
   0% {
@@ -789,6 +800,7 @@ body.motion-off .painting-parallax {
     animation: none;
   }
   .sky-discovery,
+  .sky-window-light,
   .discovery-label {
     transition: none;
   }

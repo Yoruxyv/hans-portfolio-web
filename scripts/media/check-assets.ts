@@ -11,6 +11,7 @@ import {
   selectedScreenshotNames,
 } from '@/projects/media';
 import { avatarPath } from '@/profile/snapshot';
+import { depthMask } from '@/shared/painting-depth';
 
 const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
 const kib = 1024;
@@ -76,6 +77,7 @@ for (const key of Object.keys(measured)) {
 
 const images = [
   provenance.artwork,
+  depthMask,
   ...provenance.artwork.delivery.renditions,
   ...provenance.project_screenshots.filter(({ name }) =>
     selectedScreenshotNames.has(name),
