@@ -4,19 +4,22 @@
 
 [The Astro route](../src/pages/index.astro) assembles the page, resolves static content and snapshots, imports the site styles, and loads [the browser entry point](../src/browser/start.ts) from an Astro script block. The static host serves the generated HTML, media and browser bundle. The deployed page can run without a GitHub API session.
 
-| Location                                     | Responsibility                                                                                                            |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [`src/pages/`](../src/pages)                 | The public route and the prerendered avatar asset.                                                                        |
-| [`src/profile/`](../src/profile)             | About markup and styles, public identity, curated contact and social links, the profile schema and its build-time reader. |
-| [`src/projects/`](../src/projects)           | Curated project copy and ordering, repository identities, display assets and project card markup and styles.              |
-| [`src/contributions/`](../src/contributions) | The contribution domain, historical fixture, live snapshot loader and archive styling.                                    |
-| [`src/activity/`](../src/activity)           | The recent-work schema, validated build-time reader, and section markup and styles.                                       |
-| [`src/evidence/`](../src/evidence)           | Benchmark measurements, historical records and evidence-dialog styling.                                                   |
-| [`src/components/`](../src/components)       | Page chrome and section or dialog markup shared across the route.                                                         |
-| [`src/browser/`](../src/browser)             | The page lifetime, navigation, archive filters, clipboard handling, native modal behavior and evidence interactions.      |
-| [`src/sky/`](../src/sky)                     | WebGL and Canvas 2D painting, the lower starfield, and artwork interaction and styling.                                   |
-| [`src/shared/`](../src/shared)               | Small primitives such as base-aware media paths, artwork metadata and observation age.                                    |
-| [`scripts/github/`](../scripts/github)       | GitHub API read, reconciliation, image preparation and atomic snapshot publication.                                       |
+| Location                                  | Responsibility                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [src/content](../src/content)             | Maintainer JSON, editor schemas and asset provenance.                                         |
+| [src/pages](../src/pages)                 | Page composition and prerendered image routes.                                                |
+| [src/profile](../src/profile)             | About markup, styles, contact interaction, approved account and build-time profile data.      |
+| [src/projects](../src/projects)           | Catalog validation, project cards, screenshot validation and screenshot inspection.           |
+| [src/contributions](../src/contributions) | Archive markup, filter interaction, stories, snapshot contracts and the historical fixture.   |
+| [src/activity](../src/activity)           | Recent work markup and validated snapshot.                                                    |
+| [src/evidence](../src/evidence)           | Detail dialogs and interactions, benchmark presentation and historical evidence.              |
+| [src/components](../src/components)       | Page chrome, hero, closing and shared presentation.                                           |
+| [src/browser](../src/browser)             | Browser entry, navigation and the shared native dialog binding.                               |
+| [src/sky](../src/sky)                     | Artwork metadata, sky markup and styles, the painting and starfield renderers, and discovery. |
+| [src/shared](../src/shared)               | Small primitives for media paths and observation age.                                         |
+| [scripts/github](../scripts/github)       | GitHub API acquisition, reconciliation, image preparation and atomic publication.             |
+
+Feature-owned browser code uses `.browser.ts`. Astro frontmatter stays on the build side.
 
 Data acquisition writes local snapshots before Astro compiles the site. Astro frontmatter can read the snapshots, load project data and emit HTML. Astro client scripts and browser controllers use rendered data and browser APIs. The dependency checks inspect both ASTs, follow authored dependencies transitively and enforce the permitted directions.
 

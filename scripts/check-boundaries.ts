@@ -11,8 +11,9 @@ import {
 } from './imports';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const browser = /^src\/(?:browser|sky)\//;
-const clientOwned = /^src\/(?:browser|sky|shared)\//;
+const browser =
+  /^src\/(?:browser\/|sky\/(?!artwork\.ts$)[^/]+\.ts$|(?:profile|projects|contributions|evidence)\/[^/]+\.browser\.ts$)/;
+const shared = /^src\/shared\//;
 const acquisition = /^scripts\/github\//;
 const acquisitionForbidden =
   /^src\/(?:browser|sky|components|pages)\/|^src\/content\/(?!projects\.json$|provenance\.json$)|^src\/evidence\/(?!tachyron\/record\.json$)|^src\/profile\/(?!(?:identity|snapshot)\.ts$)|^src\/projects\/(?!definition\.ts$)|^src\/contributions\/load\.|^src\/activity\/(?!model\.ts$)/;
@@ -100,7 +101,10 @@ function checkReachable(
 function clientViolation(edge: Edge, from: string) {
   if (!edge.authored && edge.to !== 'astro:env/client')
     return 'Unapproved browser dependency';
-  if (edge.authored && (!clientOwned.test(edge.to) || edge.to.endsWith('.astro')))
+  if (
+    edge.authored &&
+    ((!browser.test(edge.to) && !shared.test(edge.to)) || edge.to.endsWith('.astro'))
+  )
     return 'Build-time dependency in browser';
   if (
     from.startsWith('src/sky/') &&

@@ -129,6 +129,12 @@ it('preserves actual import resolution, case and suffixes, and blocks unresolved
     '@/shared/media.ts?raw#example',
   );
   expect(canonicalSpecifier('./Spark.astro', file, options)).toBe('./Spark.astro');
+  expect(canonicalSpecifier('../profile/contact.browser', file, options)).toBe(
+    '@/profile/contact.browser',
+  );
+  expect(canonicalSpecifier('../profile/contact.browser.js', file, options)).toBe(
+    '@/profile/contact.browser.js',
+  );
   expect(() => canonicalSpecifier('../Shared/Media.ts', file, options)).toThrow(
     /incorrectly cased/,
   );

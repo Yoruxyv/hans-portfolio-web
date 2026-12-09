@@ -86,7 +86,10 @@ for (const selector of ['.site', '.painting-surface']) {
     await expect(category).toHaveAttribute('aria-pressed', 'true');
     await page.locator('button[data-copy-email]').click();
     await expect(page.locator('#contact-status')).toHaveText('Email copied.');
-    await page.getByRole('button', { name: 'Inspect screenshot: PanganKita' }).click();
+    await page
+      .getByRole('button', { name: /^Inspect screenshot:/ })
+      .first()
+      .click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await page.locator('[data-open-project]').first().click();

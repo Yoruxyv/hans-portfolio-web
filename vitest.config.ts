@@ -7,6 +7,7 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.ts'],
     coverage: {
       include: ['src/contributions/*.ts', 'src/evidence/*.ts', 'scripts/github/*.ts'],
+      exclude: ['src/contributions/*.browser.ts', 'src/evidence/*.browser.ts'],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: {
         statements: 90,

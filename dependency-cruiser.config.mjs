@@ -4,9 +4,11 @@ export default {
     {
       name: 'browser-stays-client-side',
       severity: 'error',
-      from: { path: '^src/(browser|sky)/' },
+      from: {
+        path: '^src/(?:browser/|sky/(?!artwork\\.ts$)[^/]+\\.ts$|(?:profile|projects|contributions|evidence)/[^/]+\\.browser\\.ts$)',
+      },
       to: {
-        path: '^(scripts|src/(activity|content|components|contributions|evidence|pages|profile|projects))/',
+        path: '^(?:scripts/|src/(?:activity|content|components|contributions|evidence|pages|profile|projects)/(?![^/]+\\.browser\\.ts$)|src/sky/artwork\\.ts$)',
       },
     },
     {

@@ -15,6 +15,12 @@ npm run preview
 
 The default build uses the preserved historical contribution fixture and the bundled profile image. It needs no GitHub credentials. Astro writes the static site to `dist/`. To test all supported browsers and the local quality gate, install Chromium, Firefox and WebKit with Playwright, then run `npm run quality`.
 
+## Editing in VS Code
+
+Open the repository root, run `npm ci` under Node 24, and install the recommended Astro extension. In a TypeScript file, use **TypeScript: Select TypeScript Version → Use Workspace Version** to load the locked 5.9 SDK. Restart the TypeScript and Astro language servers after installing dependencies. Run `npm run typecheck` to verify resolution of the inherited Astro config.
+
+Run `npm run content:check` before previewing edits. The [customization table](docs/content-and-sync.md#change-the-portfolio) lists the file for each change.
+
 ## Maintainer guides
 
 - [Architecture and styling](docs/architecture.md) explains folder ownership, browser entry points, scoped styles and rendering lifecycles.

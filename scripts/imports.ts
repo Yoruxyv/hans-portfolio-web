@@ -256,18 +256,19 @@ export function canonicalSpecifier(
   const nearby = posix(relative(dirname(file), target));
   const inSource = !sourceTarget.startsWith('../') && !sourceTarget.startsWith('/');
   const crossOwner = owner(sourceTarget) !== owner(sourceFile);
-  const keepExtension = Boolean(extname(value)) || !/\.[cm]?[jt]sx?$/.test(target);
   const spelling =
     inSource && (crossOwner || nearby.startsWith('../../'))
       ? `@/${sourceTarget}`
       : nearby.startsWith('.')
         ? nearby
         : `./${nearby}`;
-  // Retain explicit JS specifiers that TypeScript resolved to a source TS file.
+  // Retain explicit code extensions. Dotted names such as contact.browser have no code extension.
+  const codeExtension = /\.[cm]?[jt]sx?$/;
   const extension = extname(value);
-  const stem = spelling.slice(0, -extname(spelling).length);
-  const canonical =
-    keepExtension && extension ? stem + extension : keepExtension ? spelling : stem;
+  const canonical = codeExtension.test(target)
+    ? spelling.slice(0, -extname(spelling).length) +
+      (codeExtension.test(extension) ? extension : '')
+    : spelling;
   if (moduleResolution(canonical, file, options) !== target)
     throw new Error(`Import rewrite changes resolution: ${specifier}`);
   return canonical + suffix;

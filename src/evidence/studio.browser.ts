@@ -1,4 +1,4 @@
-import { bindDialog } from './dialogs';
+import { bindDialog } from '@/browser/dialogs';
 
 function selectTab(root: Element, id: string, focus = false) {
   for (const button of root.querySelectorAll<HTMLElement>('[data-studio-tab]')) {

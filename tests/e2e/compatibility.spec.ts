@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import profile from '@/content/profile.json' with { type: 'json' };
 
 test('the built site supports narrow layouts, filtering, and Escape focus restoration', async ({
   page,
@@ -6,7 +7,9 @@ test('the built site supports narrow layouts, filtering, and Escape focus restor
   await page.setViewportSize({ width: 320, height: 450 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hans Valerie.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    profile.name.given + ' ' + profile.name.family + '.',
+  );
   await expect
     .poll(async () => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(320);
@@ -16,7 +19,10 @@ test('the built site supports narrow layouts, filtering, and Escape focus restor
     .click();
   await expect(page.locator('#results-status')).toContainText('merged PRs in');
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  const inspect = page.getByRole('button', { name: 'Inspect screenshot: PanganKita' });
+  const inspect = page
+    .locator('.project-mobile [data-inspect]')
+    .or(page.locator('[data-inspect]').first())
+    .last();
   await inspect.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   const image = page.getByRole('dialog').locator('img');
