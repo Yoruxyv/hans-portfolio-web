@@ -58,34 +58,41 @@ function completeDiff(file: ChangedFile): Diff | undefined {
   return { added, removed };
 }
 
-function pathLocale(path: string, scoped: boolean) {
+function androidLocale(parts: string[]) {
+  const qualifier = parts.find((part) =>
+    /^values-[a-z]{2}(?:-r[a-z]{2})?$/i.test(part),
+  );
+  return locale(qualifier?.slice('values-'.length).replace(/-r/i, '-'));
+}
+
+function catalogLocale(parts: string[], suffix: string | undefined) {
+  const index = parts.findLastIndex((part) => localeDirectory.test(part));
+  return index < 0 ? undefined : (locale(parts[index + 1]) ?? locale(suffix));
+}
+
+function documentLocale(parts: string[], stem: string, suffix: string | undefined) {
+  if (/^(?:readme|contributing|changelog)[._-]/i.test(stem)) return locale(suffix);
+  const directories = parts.slice(0, -1);
+  const index = directories.findIndex((part) => /^(?:docs|documentation)$/i.test(part));
+  if (index < 0) return undefined;
+  const directory = directories[index + 1] ?? '';
+  const directoryLocale = /^[a-z]{2}(?:[-_]|$)/i.test(directory)
+    ? locale(directory)
+    : undefined;
+  return directoryLocale ?? locale(suffix === stem ? undefined : suffix);
+}
+
+function pathLocale(path: string, doc: boolean) {
   const parts = path.split('/');
   const stem = posix.basename(path, posix.extname(path)).replace(/\.i18n$/i, '');
   const suffix = /(?:^|[._-])([a-z]{2,3}(?:[-_](?:[a-z]{2}|[a-z]{4}|\d{3}))?)$/i.exec(
     stem,
   )?.[1];
-  const pathIndex = parts.findLastIndex((part) => localeDirectory.test(part));
-  const resourceLocale = parts
-    .map((part) => /^values-([a-z]{2}(?:-r[a-z]{2})?)$/i.exec(part)?.[1])
-    .find(Boolean);
-  if (resourceLocale) return locale(resourceLocale.replace(/-r/i, '-'));
-  if (pathIndex !== -1) {
-    const match = locale(parts[pathIndex + 1]) ?? locale(suffix);
-    if (match) return match;
-  }
-  if (/^(?:readme|contributing|changelog)[._-]/i.test(stem)) return locale(suffix);
-  if (scoped) {
-    const index = parts.findIndex((part) => /^(?:docs|documentation)$/i.test(part));
-    const directory = parts[index + 1];
-    if (
-      directory &&
-      /^[a-z]{2}(?:[-_]|$)/i.test(directory) &&
-      index + 1 < parts.length - 1
-    )
-      return locale(directory);
-    if (suffix && suffix !== stem) return locale(suffix);
-  }
-  return undefined;
+  return (
+    androidLocale(parts) ??
+    catalogLocale(parts, suffix) ??
+    (doc ? documentLocale(parts, stem, suffix) : undefined)
+  );
 }
 
 function substantive(lines: string[]) {
@@ -109,10 +116,7 @@ function resource(path: string, diff: Diff | undefined) {
   const inLocaleDirectory = path.split('/').some((part) => localeDirectory.test(part));
   const test = testFixture.test(path);
   const doc = documentation.test(path) && !test;
-  const language = pathLocale(
-    path,
-    doc && /(?:^|\/)(?:docs|documentation)\//i.test(path),
-  );
+  const language = pathLocale(path, doc);
   const executable = codePath.test(path);
   const dictionary =
     language && inLocaleDirectory && executable ? dictionaryKind(diff) : undefined;
