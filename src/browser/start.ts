@@ -49,6 +49,10 @@ function mountPage() {
       (dialog) => dialog.open,
     );
     document.body.classList.toggle('motion-off', !playing);
+    if (!playing) {
+      for (const item of document.querySelectorAll('.reveal.in-view'))
+        item.classList.remove('in-view');
+    }
     document.body.classList.toggle('studio-open', modal);
     document.documentElement.style.scrollBehavior = playing ? 'smooth' : 'auto';
     const title = playing ? 'Pause animation' : 'Resume animation';

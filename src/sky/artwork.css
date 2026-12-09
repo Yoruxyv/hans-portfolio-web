@@ -271,13 +271,33 @@ body.motion-off .painting-parallax {
   background: transparent;
 }
 .portfolio-night::before {
+  --night-haze:
+    radial-gradient(ellipse at 10% 24%, rgba(43, 66, 127, 0.11), transparent 48%),
+    radial-gradient(ellipse at 92% 70%, rgba(53, 65, 105, 0.09), transparent 45%);
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse at 10% 24%, rgba(43, 66, 127, 0.11), transparent 48%),
-    radial-gradient(ellipse at 92% 70%, rgba(53, 65, 105, 0.09), transparent 45%);
+  background: var(--night-haze);
   pointer-events: none;
+}
+.portfolio-night.is-ready::before {
+  background:
+    radial-gradient(
+      ellipse 76% 37% at 8% -3%,
+      transparent 63%,
+      #41588d18 76%,
+      #475f931c 82%,
+      #3f548913 88%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 74% 38% at 103% 98%,
+      transparent 61%,
+      #3f548915 72%,
+      #5c537917 80%,
+      transparent 100%
+    ),
+    var(--night-haze);
 }
 .portfolio-night canvas,
 .portfolio-night .night-sky-fallback {

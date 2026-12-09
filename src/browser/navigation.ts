@@ -63,20 +63,33 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   update();
   if (!('IntersectionObserver' in window)) return;
 
+  // The wider reset zone absorbs the animated travel and small scroll reversals.
   const reveal = new IntersectionObserver(
-    (entries, observer) => {
-      for (const entry of entries.filter((item) => item.isIntersecting)) {
-        if (motion()) entry.target.classList.add('in-view');
-        observer.unobserve(entry.target);
+    (entries) => {
+      if (!motion() || document.hidden) return;
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) target.classList.add('in-view');
       }
     },
-    { threshold: 0.08 },
+    { rootMargin: '40px 0px' },
   );
-  for (const element of document.querySelectorAll('.reveal')) reveal.observe(element);
+  const reset = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) target.classList.remove('in-view');
+      }
+    },
+    { rootMargin: '96px 0px' },
+  );
+  for (const element of document.querySelectorAll('.reveal')) {
+    reset.observe(element);
+    reveal.observe(element);
+  }
   signal.addEventListener(
     'abort',
     () => {
       reveal.disconnect();
+      reset.disconnect();
     },
     { once: true },
   );

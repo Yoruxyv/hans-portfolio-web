@@ -199,17 +199,22 @@ svg {
   font-size: 14px;
   line-height: 1.9;
 }
-.reveal.in-view {
-  animation: content-arrive 0.7s ease-out both;
-}
-@keyframes content-arrive {
-  from {
-    opacity: 0.2;
-    transform: translateY(13px);
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .reveal.in-view {
+    animation: content-arrive 580ms cubic-bezier(0.23, 0.61, 0.36, 1)
+      var(--reveal-delay, 0ms) backwards;
   }
-  to {
-    opacity: 1;
-    transform: none;
+  .reveal:nth-child(3n + 2) {
+    --reveal-delay: 90ms;
+  }
+  .reveal:nth-child(3n + 3) {
+    --reveal-delay: 180ms;
+  }
+  @keyframes content-arrive {
+    from {
+      opacity: 0.32;
+      translate: 0 15px;
+    }
   }
 }
 body.motion-off *,
@@ -219,9 +224,11 @@ body.motion-off *::after {
   animation-play-state: paused !important;
   transition: none !important;
 }
-.motion-off .reveal {
+.motion-off .reveal,
+.reveal:is(:focus-within, :target, :has(:target), :target > .reveal),
+#about:target .reveal {
   opacity: 1 !important;
-  transform: none !important;
+  translate: none !important;
 }
 @media (min-width: 1600px) {
   .shell {
@@ -298,10 +305,6 @@ body.motion-off *::after {
     animation: none !important;
     transition: none !important;
   }
-  .reveal {
-    opacity: 1 !important;
-    transform: none !important;
-  }
 }
 @media print {
   :root,
@@ -317,6 +320,9 @@ body.motion-off *::after {
   }
   a {
     color: #111;
+  }
+  .reveal.in-view {
+    animation: none;
   }
 }
 :root {

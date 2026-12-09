@@ -156,6 +156,71 @@ test('responsive anchors, copy feedback, and axe checks', async ({ page, context
   ).toEqual([]);
 });
 
+test('staggered reveals re-enter after clearing the viewport and yield to focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await page.goto('./');
+  const cards = page.locator('.project-grid .project');
+  const card = cards.nth(1);
+  const scrollToCard = (offset: number) =>
+    card.evaluate((element, top) => {
+      scrollTo({
+        top: scrollY + element.getBoundingClientRect().top - top,
+        behavior: 'instant',
+      });
+    }, offset);
+
+  await scrollToCard(500);
+  await expect(card).toHaveClass(/\bin-view\b/);
+  await expect(cards.first()).toHaveCSS('animation-delay', '0s');
+  await expect(card).toHaveCSS('animation-delay', '0.09s');
+  await expect(card).toHaveCSS('animation-duration', '0.58s');
+  await expect(card).toHaveCSS('opacity', '1');
+
+  await scrollToCard(790);
+  await expect(card).toHaveClass(/\bin-view\b/);
+  await scrollToCard(850);
+  await expect(card).not.toHaveClass(/\bin-view\b/);
+  await scrollToCard(500);
+  await expect(card).toHaveClass(/\bin-view\b/);
+
+  await scrollToCard(-((await card.boundingBox())?.height ?? 0) - 160);
+  await expect(card).not.toHaveClass(/\bin-view\b/);
+  await scrollToCard(200);
+  await expect(card).toHaveClass(/\bin-view\b/);
+  await card.evaluate((element) => {
+    const animation = element.getAnimations()[0];
+    if (!animation) throw new Error('Missing re-entry animation');
+    animation.pause();
+    animation.currentTime = 0;
+  });
+  await expect(card).toHaveCSS('opacity', '0.32');
+
+  const opener = card.getByRole('button', { name: /View project:/ });
+  await opener.evaluate((button) => {
+    button.focus({ preventScroll: true });
+  });
+  await expect(opener).toBeFocused();
+  await expect(card).toHaveCSS('opacity', '1');
+  await expect(card).toHaveCSS('translate', 'none');
+  await card.evaluate((element) => {
+    const heading = element.querySelector('h3');
+    if (!heading) throw new Error('Missing project heading');
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    location.hash = heading.id;
+  });
+  await expect(page).toHaveURL(/#title-/);
+  await expect(card).toHaveCSS('opacity', '1');
+  await expect(card).toHaveCSS('translate', 'none');
+  await page.getByRole('button', { name: 'Pause animation' }).click();
+  await expect(card).not.toHaveClass(/\bin-view\b/);
+  await expect(card).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Resume animation' }).click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(card).toHaveCSS('animation-name', 'none');
+});
+
 test('painted sky exposes pointer and shooting-star interactions and suspends offscreen', async ({
   page,
 }) => {

@@ -108,7 +108,7 @@ const archiveDate = formatDate(snapshot.observedAt);
   <div class="ledger" id="contribution-ledger">
     {repositories.map((repo, index) => (
       <section
-        class="repo-group"
+        class="repo-group reveal"
         data-repository={`${repo.owner}/${repo.name}`}
         data-stars={repo.stars}
         aria-labelledby={`repo-${index}`}

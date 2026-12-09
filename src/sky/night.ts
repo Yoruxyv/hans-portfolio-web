@@ -19,14 +19,13 @@ export function mountNight(reduce: MediaQueryList) {
   const layer = document.getElementById('portfolio-night');
   const canvas = document.getElementById('portfolio-night-canvas');
   if (!layer || !(canvas instanceof HTMLCanvasElement)) return;
-  return createEngine(layer, canvas, reduce, !reduce.matches);
+  return createEngine(layer, canvas, reduce);
 }
 
 function createEngine(
   layer: HTMLElement,
   canvas: HTMLCanvasElement,
   reduce: MediaQueryList,
-  requestedMotion: boolean,
 ) {
   const lifetime = new AbortController();
   const { signal } = lifetime;
@@ -37,12 +36,11 @@ function createEngine(
   } catch {
     context = null;
   }
-  let enabled = requestedMotion;
+  let enabled = !reduce.matches;
   let dead = false;
   let width = 1,
     height = 1,
-    dpr = 1,
-    count = 0;
+    dpr = 1;
   let heroBottom = 0;
   let hero: Element | null = null;
   let textZones: { left: number; top: number; right: number; bottom: number }[] = [];
@@ -98,6 +96,7 @@ function createEngine(
       alpha: bright ? 0.92 : 0.42 + depth * 0.1 + random() * 0.19,
       phase: random() * Math.PI * 2,
       period: 7 + random() * 9,
+      shimmer: bright ? 0.23 : 0.18,
       vx: (random() - 0.5) * (1.2 + depth * 0.7),
       vy: 0.18 + depth * 0.26 + random() * 0.35,
       ox: 0,
@@ -195,7 +194,7 @@ function createEngine(
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
       }
-      count =
+      const count =
         width < 700
           ? Math.min(96, Math.max(76, Math.round((width * height) / 4400)))
           : Math.min(250, Math.max(175, Math.round((width * height) / 8500)));
@@ -300,8 +299,11 @@ function createEngine(
       const size = star.radius * 16 * (1 + near * 0.45);
       // Keep the whole sprite, including its glow, around the mask boundary.
       if (position.y + size / 2 <= hiddenAbove) continue;
+      const { shimmer } = star;
       const twinkle =
-        0.82 + Math.sin((elapsed * Math.PI * 2) / star.period + star.phase) * 0.18;
+        1 -
+        shimmer +
+        Math.sin((elapsed * Math.PI * 2) / star.period + star.phase) * shimmer;
       const pulse = rippleIntensity(position);
       const sprite = sprites.get(star.color);
       if (!sprite) continue;
@@ -323,6 +325,36 @@ function createEngine(
       if (near > 0.12 && revealAt(position.y) > 0.65)
         renderedStars.push({ x: position.x, y: position.y, near });
     }
+    context.globalAlpha = 1;
+  }
+  function paintConstellation(context: CanvasRenderingContext2D) {
+    // Three nearby stars at the same parallax depth, with no added sprites.
+    const phase = ((elapsed % 48) - 10) / 5;
+    if (phase <= 0 || phase >= 1 || heroBottom > 0 || shots.length || !canAnimate())
+      return;
+    const left = masterStars[6];
+    const middle = masterStars[51];
+    const right = masterStars[36];
+    if (!left || !middle || !right) return;
+    const a = starPosition(left);
+    const b = starPosition(middle);
+    const c = starPosition(right);
+    const reach = Math.min(width, height) * 0.27;
+    if (
+      Math.hypot(a.x - b.x, a.y - b.y) > reach ||
+      Math.hypot(b.x - c.x, b.y - c.y) > reach
+    )
+      return;
+    context.globalAlpha =
+      Math.min(1, phase * 4, (1 - phase) * 4) *
+      Math.min(readability(a.x, a.y), readability(b.x, b.y), readability(c.x, c.y));
+    context.strokeStyle = 'rgba(192,216,255,.22)';
+    context.lineWidth = 0.75;
+    context.beginPath();
+    context.moveTo(a.x, a.y);
+    context.lineTo(b.x, b.y);
+    context.lineTo(c.x, c.y);
+    context.stroke();
     context.globalAlpha = 1;
   }
   function paintPointerArcs(context: CanvasRenderingContext2D) {
@@ -505,6 +537,7 @@ function createEngine(
     try {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
+      paintConstellation(context);
       paintStars(context);
       paintPointerArcs(context);
       paintShots(context);
@@ -517,11 +550,12 @@ function createEngine(
   }
   function moveStars(dt: number) {
     const interactive = finePointer.matches && pointer.inside;
+    const damping = Math.exp(-dt * 8);
     for (const star of stars) {
-      const pos = starPosition(star);
+      const pos = interactive && starPosition(star);
       let tx = 0,
         ty = 0;
-      if (interactive && revealAt(pos.y) > 0.5) {
+      if (pos && revealAt(pos.y) > 0.5) {
         const dx = pointer.x - pos.x,
           dy = pointer.y - pos.y,
           d = Math.hypot(dx, dy),
@@ -535,7 +569,6 @@ function createEngine(
       // Spring return with damping; bounded displacement prevents stars crossing the screen.
       star.ux += (tx - star.ox) * dt * 38;
       star.uy += (ty - star.oy) * dt * 38;
-      const damping = Math.exp(-dt * 8);
       star.ux *= damping;
       star.uy *= damping;
       star.ox = Math.max(-34, Math.min(34, star.ox + star.ux * dt));
