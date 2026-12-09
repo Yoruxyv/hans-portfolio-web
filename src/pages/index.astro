@@ -17,7 +17,7 @@ import { projects } from '@/projects/catalog';
 import { loadSnapshot } from '@/contributions/load';
 import { formatDate, minimumStars, summarize } from '@/contributions/model';
 import { painting, paintingSrcset } from '@/shared/artwork';
-import { profileName } from '@/profile/identity';
+import { profile } from '@/profile/editorial';
 const snapshot = await loadSnapshot(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const { total, repositoryCount } = summarize(snapshot.repositories);
 ---
@@ -44,11 +44,8 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
       crossorigin="anonymous"
       fetchpriority="low"
     />
-    <meta
-      name="description"
-      content={`${profileName}. Software developer, Informatics student, and open-source contributor. Explore highlighted projects and the qualifying merged contribution archive.`}
-    />
-    <title>{profileName} · A little night, a lot of work</title>
+    <meta name="description" content={profile.description} />
+    <title>{profile.displayName} · A little night, a lot of work</title>
   </head>
   <body>
     <NightLayer />

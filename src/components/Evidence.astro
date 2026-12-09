@@ -1,6 +1,6 @@
 ---
 import { projects } from '@/projects/catalog';
-import stories from '@/content/stories.json';
+import { stories } from '@/contributions/stories';
 import record from '@/evidence/tachyron/record.json';
 import { formatDate } from '@/contributions/model';
 import Benchmark from './Benchmark.astro';
@@ -50,7 +50,7 @@ import Spark from './Spark.astro';
       ];
   return (
     <template
-      id={`evidence-${project.id}`}
+      id={`evidence-project-${project.id}`}
       data-title={project.name}
       data-kicker="Inside the project"
     >
@@ -195,7 +195,7 @@ import Spark from './Spark.astro';
 })}
 {stories.map((story) => (
   <template
-    id={`evidence-${story.id}`}
+    id={`evidence-story-${story.id}`}
     data-title={story.title}
     data-kicker="A contribution, up close"
   >
@@ -266,7 +266,7 @@ import Spark from './Spark.astro';
         </a>
         <a
           class="text-link"
-          href={story.diffUrl ?? `${story.url}/files`}
+          href={story.diffUrl}
           target="_blank"
           rel="noopener noreferrer"
         >

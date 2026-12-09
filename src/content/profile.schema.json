@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string", "const": "./profile.schema.json" },
+    "name": {
+      "type": "object",
+      "properties": {
+        "given": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "family": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      },
+      "required": ["given", "family"],
+      "additionalProperties": false
+    },
+    "role": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "location": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "education": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["student", "graduate"] },
+        "article": { "type": "string", "enum": ["a", "an"] },
+        "program": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "institution": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      },
+      "required": ["status", "article", "program", "institution"],
+      "additionalProperties": false
+    },
+    "introduction": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "biography": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "string", "minLength": 1, "pattern": "\\S" },
+        { "type": "string", "minLength": 1, "pattern": "\\S" }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "exploring": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "interests": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "value": { "type": "string", "minLength": 1, "pattern": "\\S" },
+          "link": {
+            "type": "object",
+            "properties": {
+              "href": { "type": "string", "format": "uri" },
+              "accessibleName": { "type": "string", "minLength": 1, "pattern": "\\S" }
+            },
+            "required": ["href", "accessibleName"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["label", "value"],
+        "additionalProperties": false
+      }
+    },
+    "collaboration": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "invitation": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      },
+      "required": ["title", "invitation"],
+      "additionalProperties": false
+    },
+    "socials": {
+      "type": "object",
+      "properties": {
+        "linkedin": { "type": "string", "format": "uri" },
+        "instagram": { "type": "string", "format": "uri" }
+      },
+      "required": ["linkedin", "instagram"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "name",
+    "role",
+    "location",
+    "education",
+    "introduction",
+    "biography",
+    "exploring",
+    "interests",
+    "collaboration",
+    "socials"
+  ],
+  "additionalProperties": false
+}

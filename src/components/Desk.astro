@@ -1,5 +1,6 @@
 ---
 import { projectSelections } from '@/projects/definition';
+import { profile } from '@/profile/editorial';
 const { featured } = projectSelections;
 ---
 
@@ -44,5 +45,5 @@ const { featured } = projectSelections;
       See my contributions
     </a>
   </div>
-  <p class="desk-signoff">Hans.</p>
+  <p class="desk-signoff">{profile.name.given}.</p>
 </dialog>

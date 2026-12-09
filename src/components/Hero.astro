@@ -1,5 +1,5 @@
 ---
-import { familyName, givenName } from '@/profile/identity';
+import { profile } from '@/profile/editorial';
 import { painting, paintingSrcset } from '@/shared/artwork';
 import { media } from '@/shared/media';
 interface Props {
@@ -52,21 +52,18 @@ const { total } = Astro.props;
     id="window-discovery"
     type="button"
     data-open-desk
-    aria-label={`Open a window into ${givenName}’s work`}
+    aria-label={`Open a window into ${profile.name.given}’s work`}
   >
     <span class="sky-window-light" aria-hidden="true"></span>
     <span class="discovery-label">There’s a light on.</span>
   </button>
   <div class="hero-layout shell">
     <div class="hero-copy">
-      <p class="eyebrow hero-eyebrow">Software developer · Indonesia</p>
+      <p class="eyebrow hero-eyebrow">{profile.heroEyebrow}</p>
       <h1 id="hero-title">
-        {givenName} <em>{familyName}.</em>
+        {profile.name.given} <em>{profile.name.family}.</em>
       </h1>
-      <p class="hero-description">
-        I build developer tools, explore how systems behave, and contribute to the
-        open-source projects I learn from.
-      </p>
+      <p class="hero-description">{profile.introduction}</p>
       <div class="hero-actions">
         <a class="button button-primary" href="#projects">
           Explore my work

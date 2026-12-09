@@ -11,7 +11,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "sync": "tsx scripts/sync.ts && npm run sync:profile && npm run sync:activity",
-    "content:schema": "tsx scripts/project-schema.ts",
+    "content:schema": "tsx scripts/content-schema.ts",
     "typecheck": "astro check",
     "lint": "eslint . --max-warnings 0",
     "style": "tsx scripts/check-styles.ts",
