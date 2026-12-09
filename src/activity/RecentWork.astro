@@ -28,6 +28,7 @@ const items = snapshot?.items.map((merge) => {
       <h2 id="recent-work-title">
         What I've been <em>busy with.</em>
       </h2>
+      <p class="recent-intro">Recently merged changes from the projects I build.</p>
     </div>
     {items?.length ? (
       <ol class="recent-timeline" role="list">
@@ -77,10 +78,13 @@ const items = snapshot?.items.map((merge) => {
 )}
 
 <style>
+  .recent-intro {
+    text-align: end;
+  }
+
   .recent-timeline {
     --entry-gap: 10px;
     --star-center: 24px;
-    max-width: 980px;
     margin: 0;
     padding: 0;
     display: grid;
@@ -190,6 +194,10 @@ const items = snapshot?.items.map((merge) => {
   }
 
   @media (max-width: 580px) {
+    .recent-intro {
+      text-align: start;
+    }
+
     .recent-timeline {
       --star-center: 21px;
     }
