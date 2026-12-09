@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { githubAccount } from '@/profile/identity';
 import { githubLogin, githubSlug, profileSnapshotSchema } from '@/profile/snapshot';
 import { projectSelections, repositoryOwnerPrefix } from '@/projects/definition';
+import { GitHubError, type Client } from '../client';
 import { acquireAvatar } from './avatar';
-import { GitHubError, type Client } from './client';
 
 const apiUser = z.object({
   id: z.literal(githubAccount.id),

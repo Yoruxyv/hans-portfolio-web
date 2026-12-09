@@ -31,11 +31,13 @@ When a checker reports a chain through a shared module, follow that chain back t
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [build](../scripts/build)     | Local live preview, hosting base paths, the Playwright static server, link checking and live artifact reconciliation. | `dev:live`, `links:check`. Playwright and CI invoke the server and reconciler.                     |
 | [content](../scripts/content) | Authored content validation and editor schema generation.                                                             | `content:check`, `content:schema`                                                                  |
-| [github](../scripts/github)   | The three sync entrypoints, GitHub acquisition and validation, reviewed overrides and snapshot publication.           | `sync`, `sync:profile`, `sync:activity`                                                            |
+| [github](../scripts/github)   | Public GitHub acquisition and snapshot publication.                                                                   | `sync`, `sync:profile`, `sync:activity`, `languages:generate`                                      |
 | [media](../scripts/media)     | Shipped media budgets, screenshot inspection and responsive artwork generation.                                       | `assets:check`, `media:inspect`, `python scripts/media/generate-artwork.py`                        |
 | [quality](../scripts/quality) | Style and dependency checks, import normalization and Lighthouse.                                                     | `style`, `boundaries:check`, `imports:preview`, `imports:fix`, `imports:check`, `lighthouse:check` |
 
 Run the npm commands from the repository root. `npm run quality` runs the existing verification chain. The Lighthouse runner uses the build folder's static server. Acquisition modules stay within their existing dependency policy, and the sync CLI entrypoints handle orchestration.
+
+The GitHub shared root owns the API client and atomic JSON publication. [Contributions](../scripts/github/contributions) owns search, reconciliation, category policy, exceptions and the generated Linguist registry. [Profile](../scripts/github/profile) owns account and project observation and avatar acquisition. [Activity](../scripts/github/activity) owns the recent-merge feed. Each feature owns its `sync.ts` entrypoint.
 
 ## CSS and responsive behavior
 

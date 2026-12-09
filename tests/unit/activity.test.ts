@@ -6,7 +6,7 @@ import { githubAccount } from '@/profile/identity';
 import type { ProfileSnapshot } from '@/profile/snapshot';
 import { projectSelections } from '@/projects/definition';
 import { createClient } from '../../scripts/github/client';
-import { observeActivity } from '../../scripts/github/observe-activity';
+import { observeActivity } from '../../scripts/github/activity/observe';
 
 it('presents a recognized scope and breaking marker with the exact PR title text', () => {
   expect(formatActivityTitle('feat(api/client)!: use the public HTTP API')).toEqual({

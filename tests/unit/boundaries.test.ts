@@ -153,11 +153,11 @@ it('allows the portable identity contract but rejects runtime dependencies from 
 
 it('allows sync entrypoints to load snapshots while acquisition modules stay isolated', async () => {
   const errors = await fixture({
-    'scripts/github/sync-activity.ts': "import '../../src/profile/load';",
-    'scripts/github/observe-activity.ts': "import '../../src/profile/load';",
+    'scripts/github/activity/sync.ts': "import '../../../src/profile/load';",
+    'scripts/github/activity/observe.ts': "import '../../../src/profile/load';",
     'src/profile/load.ts': 'export const snapshot = {};',
   });
   expect(errors).toEqual([
-    'UI or content dependency in GitHub acquisition: scripts/github/observe-activity.ts → src/profile/load.ts (scripts/github/observe-activity.ts:1)',
+    'UI or content dependency in GitHub acquisition: scripts/github/activity/observe.ts → src/profile/load.ts (scripts/github/activity/observe.ts:1)',
   ]);
 });

@@ -16,7 +16,7 @@ const paths: [string, RegExp][] = [
   ['area:content', /^src\/(?:content|evidence)\/|^public\//],
   [
     'area:data-sync',
-    /^(?:scripts\/github\/(?!sync-(?:profile|activity)\.ts$)|src\/contributions\/)/,
+    /^(?:scripts\/github\/(?!(?:profile|activity)\/sync\.ts$)|src\/contributions\/)/,
   ],
   ['area:animation', /^src\/sky\//],
   ['area:accessibility', /^src\/browser\/dialogs\.ts$|^tests\/e2e\//],

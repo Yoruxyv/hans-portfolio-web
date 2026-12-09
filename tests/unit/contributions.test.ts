@@ -9,8 +9,7 @@ import {
   summarize,
 } from '@/contributions/model';
 import { loadSnapshot } from '@/contributions/load';
-import { classify } from '../../scripts/github/classify';
-import { eligible } from '../../scripts/github/synchronize';
+import { eligible } from '../../scripts/github/contributions/synchronize';
 import { summarizeMeasurements } from '@/evidence/measurements';
 
 describe('eligibility', () => {
@@ -116,37 +115,6 @@ describe('snapshot contract', () => {
   it('loads the validated historical fixture offline', async () => {
     expect((await loadSnapshot(false)).source).toBe('v14');
   });
-});
-
-it('classifies overlapping documentation and localization, executable changes, and unknown files', () => {
-  expect(
-    classify('untouched', [
-      'README.id.md',
-      'docs/guide.md',
-      'src/main.ts',
-      'src/i18n/id.json',
-    ]),
-  ).toEqual(['code', 'documentation', 'localization']);
-  expect(classify('unknown', ['.gitattributes', 'LICENSE', 'data.json'])).toEqual([]);
-  expect(classify('single', ['web/locales/id.ts'])).toEqual(['localization']);
-});
-
-it('uses reviewed pull identities when file extensions and paths misstate the work', () => {
-  expect(
-    classify('PR_kwDOKsiuYs8AAAABEBwTyg', ['Language.xml', 'Languages.cs']),
-  ).toEqual(['localization']);
-  expect(
-    classify('PR_kwDOBTBSOM8AAAABD9Xzmw', ['README-id.md', 'Language.xml']),
-  ).toEqual(['documentation', 'localization']);
-  expect(classify('PR_kwDOR50T8s8AAAABI-0jdg', ['README.md', 'jobstreet.ts'])).toEqual([
-    'code',
-  ]);
-  expect(
-    classify('PR_kwDOHy0Bzc8AAAABU0T9Qw', [
-      'crates/ruff_linter/resources/mdtest/flake8-bugbear/duplicate-handler-exception.md',
-      'crates/ruff_linter/src/rules/flake8_bugbear/rules/duplicate_exceptions.rs',
-    ]),
-  ).toEqual(['code']);
 });
 
 it('computes sample standard deviation and refuses invalid observations', () => {

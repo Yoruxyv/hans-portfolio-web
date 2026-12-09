@@ -9,7 +9,7 @@ import {
 import { projectSelections } from '@/projects/definition';
 import { githubAccount } from '@/profile/identity';
 import type { ProfileSnapshot } from '@/profile/snapshot';
-import type { Client } from './client';
+import type { Client } from '../client';
 
 const publicEvents = z
   .array(

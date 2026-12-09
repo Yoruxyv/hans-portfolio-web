@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createClient } from '../../scripts/github/client';
-import { discover } from '../../scripts/github/search';
-import { synchronize } from '../../scripts/github/synchronize';
-import { publishSnapshot } from '../../scripts/github/publish';
+import { discover } from '../../scripts/github/contributions/search';
+import { synchronize } from '../../scripts/github/contributions/synchronize';
+import { publishSnapshot } from '../../scripts/github/contributions/publish';
 
 const now = new Date('2026-12-07T12:00:00Z');
 const merged = '2025-01-01T01:00:00Z';
@@ -272,11 +272,26 @@ describe('GitHub response handling', () => {
 
 function filePage(target: URL, detail: string, fileCount: number) {
   if (detail === 'missing-files') return Response.json([]);
+  if (detail === 'new-translation') {
+    return Response.json([
+      { filename: 'docs/fr/install.md' },
+      { filename: 'src/locales/fr.json' },
+      {
+        filename: 'scripts/check-translation-sync.js',
+        patch: "@@ -1 +1,2 @@\n const translatedGuides = [\n+  'docs/fr/install.md',",
+        additions: 1,
+        deletions: 0,
+      },
+    ]);
+  }
   const next = target.searchParams.get('page') === '2';
   const files = next
     ? [{ filename: 'docs/readme.id.md', previous_filename: 'docs/readme.en.md' }]
     : numbers(0, Math.min(100, fileCount)).map((index) => ({
         filename: `src/file${index}.ts`,
+        patch: '@@ -1 +1,2 @@\n // Existing module\n+export const enabled = true;',
+        additions: 1,
+        deletions: 0,
       }));
   return Response.json(files);
 }
@@ -328,6 +343,19 @@ it('rediscovers changes to stars in either direction and uses the current rename
     'code',
     'documentation',
     'localization',
+  ]);
+});
+
+it('classifies a newly discovered merge from its file diff without a reviewed override', async () => {
+  const snapshot = await synchronize(archive(130, 100, 'new-translation', 3), now);
+  expect(snapshot.repositories[0]?.pulls).toEqual([
+    {
+      id: 'github-node-3',
+      number: 3,
+      title: 'Historical merge',
+      mergedAt: merged,
+      categories: ['documentation', 'localization'],
+    },
   ]);
 });
 

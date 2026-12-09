@@ -3,7 +3,12 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import { loadActivity } from '@/activity/load';
-import { repositoryUrl, snapshotSchema, summarize } from '@/contributions/model';
+import {
+  categoryNames,
+  repositoryUrl,
+  snapshotSchema,
+  summarize,
+} from '@/contributions/model';
 import { loadProfile } from '@/profile/load';
 import { avatarPath } from '@/profile/snapshot';
 import { nodes } from './check-links';
@@ -17,11 +22,19 @@ const expected = snapshot.repositories
     repo.pulls.map((pull) => [
       `${repositoryUrl(repo)}/pull/${pull.number}`,
       pull.categories.join(' '),
+      pull.categories.map((category) => categoryNames[category]).join(' '),
     ]),
   )
   .sort();
 const attr = (node: DefaultTreeAdapterTypes.Element, name: string) =>
   node.attrs.find((entry) => entry.name === name)?.value;
+const text = (element: DefaultTreeAdapterTypes.Element) =>
+  element.childNodes
+    .map((node) => ('value' in node ? node.value : ''))
+    .join('')
+    .trim();
+const hasClass = (node: DefaultTreeAdapterTypes.Element, name: string) =>
+  attr(node, 'class')?.split(' ').includes(name);
 const elements = nodes(parse(html.toString('utf8')));
 const profile = await loadProfile(true);
 assert(profile);
@@ -51,21 +64,39 @@ assert.deepEqual(
   'The build must render the observed public merges',
 );
 const rendered = elements
-  .filter((row) => attr(row, 'class') === 'pr-row')
+  .filter((row) => hasClass(row, 'pr-row'))
   .map((row) => {
-    const link = nodes(row).find((child) => attr(child, 'class') === 'pr-title');
-    return [link && attr(link, 'href'), attr(row, 'data-categories')];
+    const children = nodes(row);
+    const link = children.find((child) => hasClass(child, 'pr-title'));
+    const labels = children.filter((child) => hasClass(child, 'tag')).map(text);
+    return [link && attr(link, 'href'), attr(row, 'data-categories'), labels.join(' ')];
   })
   .sort();
 assert.deepEqual(
   rendered,
   expected,
-  'Rendered PR identities and categories must reconcile',
+  'Rendered PR identities, category keys and visible labels must reconcile',
+);
+
+const summary = summarize(snapshot.repositories);
+const renderedCounts = elements
+  .filter((element) => element.tagName === 'button' && attr(element, 'data-category'))
+  .map((button) => {
+    const count = nodes(button).find((child) => hasClass(child, 'filter-count'));
+    return [attr(button, 'data-category'), count && text(count)];
+  })
+  .sort();
+assert.deepEqual(
+  renderedCounts,
+  Object.entries(summary.counts)
+    .map(([key, count]) => [key, String(count)])
+    .sort(),
+  'Archive filter counts must reconcile with the observed categories',
 );
 
 console.log(
   JSON.stringify({
-    ...summarize(snapshot.repositories),
+    ...summary,
     activityCount: activity.items.length,
     activityObservedAt: activity.observedAt,
     profileObservedAt: profile.observedAt,

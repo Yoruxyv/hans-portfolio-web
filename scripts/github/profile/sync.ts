@@ -1,6 +1,6 @@
-import { createClient, GitHubError } from './client';
-import { observeProfile } from './observe-profile';
-import { publishJson } from './publish';
+import { createClient, GitHubError } from '../client';
+import { publishJson } from '../publish';
+import { observeProfile } from './observe';
 
 try {
   const token = process.env.GH_TOKEN;

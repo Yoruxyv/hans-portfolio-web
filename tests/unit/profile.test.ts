@@ -6,9 +6,9 @@ import { avatarBytes, loadProfile } from '@/profile/load';
 import { githubAccount } from '@/profile/identity';
 import { avatarByteLimit } from '@/profile/snapshot';
 import { projectSelections } from '@/projects/definition';
-import { acquireAvatar } from '../../scripts/github/avatar';
+import { acquireAvatar } from '../../scripts/github/profile/avatar';
 import { createClient } from '../../scripts/github/client';
-import { observeProfile } from '../../scripts/github/observe-profile';
+import { observeProfile } from '../../scripts/github/profile/observe';
 
 const cdn = `https://avatars.githubusercontent.com/u/${githubAccount.id}?v=4`;
 const image = await readFile('public/media/hans-github-avatar.png');

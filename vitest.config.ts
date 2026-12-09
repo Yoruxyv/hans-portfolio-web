@@ -6,11 +6,16 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     coverage: {
-      include: ['src/contributions/*.ts', 'src/evidence/*.ts', 'scripts/github/*.ts'],
+      include: [
+        'src/contributions/*.ts',
+        'src/evidence/*.ts',
+        'scripts/github/*.ts',
+        'scripts/github/{activity,contributions,profile}/*.ts',
+      ],
       exclude: [
         'src/contributions/*.browser.ts',
         'src/evidence/*.browser.ts',
-        'scripts/github/{sync,sync-profile,sync-activity}.ts',
+        'scripts/github/{activity,contributions,profile}/sync.ts',
       ],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: {
@@ -18,7 +23,7 @@ export default defineConfig({
         functions: 90,
         lines: 90,
         branches: 90,
-        'scripts/github/{search,synchronize}.ts': { branches: 95 },
+        'scripts/github/contributions/{search,synchronize}.ts': { branches: 95 },
         'src/contributions/model.ts': { branches: 95 },
       },
     },
