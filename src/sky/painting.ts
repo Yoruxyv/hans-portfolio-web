@@ -24,6 +24,30 @@ function paintingCanvas() {
   return canvas;
 }
 
+async function loadFragment(mask: HTMLImageElement, signal: AbortSignal) {
+  const request = new AbortController();
+  const cancel = () => {
+    request.abort();
+  };
+  if (signal.aborted) cancel();
+  signal.addEventListener('abort', cancel, { once: true });
+  const timeout = window.setTimeout(cancel, 5000);
+  try {
+    const source = fetch(media('painting-shader.glsl'), {
+      signal: request.signal,
+    }).then((response) => {
+      if (!response.ok) throw new Error('Painting shader could not be loaded');
+      return response.text();
+    });
+    const [fragment] = await Promise.all([source, mask.decode()]);
+    return fragment;
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', cancel);
+    cancel();
+  }
+}
+
 function afterPosterPaint(
   image: HTMLImageElement,
   signal: AbortSignal,
@@ -568,13 +592,7 @@ function createPainting(
       }
       const mask = new Image();
       mask.src = media(depthMask.file);
-      const shader = fetch(media('painting-shader.glsl'), {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-      }).then((response) => {
-        if (!response.ok) throw new Error('Painting shader could not be loaded');
-        return response.text();
-      });
-      const [fragment] = await Promise.all([shader, mask.decode()]);
+      const fragment = await loadFragment(mask, signal);
       const linked = await initializeProgram(context, fragment);
       configureVertices(context, linked);
       await nextBootTask(context);
