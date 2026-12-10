@@ -6,7 +6,7 @@ Use `npm run build:release` for the indexable release artifact and for the equiv
 
 The sharing card uses the repository’s credited reproduction of _The Starry Night_, Manrope, and the header’s celestial motif. Its 1200 × 630 canvas keeps the name, caption, and star at least 95 pixels from the nearest edge and clear of the bottom overlay area. Regenerate the JPEG and favicon fallbacks with `npx --no-install tsx scripts/media/generate-identity.ts`. [Artwork and typography sources](./evidence-and-credits.md)
 
-Project technology labels come from the project content. The lowercase, hyphenated label selects a 24 × 24 SVG path from `src/projects/technology-icons.json`. The renderer gives all marks the same size and text color. Labels without catalog entries still render as text. [Pinned Simple Icons source](https://github.com/simple-icons/simple-icons/tree/0f54c2ddbf50ec971b8ae81da3188617a0aead10)
+Highlighted projects select their technologies in `src/content/projects.json`. At build time, the resolver uses the pinned Simple Icons package to resolve the visible labels. Astro renders each selected mark inline at 13 pixels. Unknown names remain text, and Dart and Flutter use a shared neutral code glyph. Review brand terms when adding a technology or updating the package. [Technology mark sources and exceptions](./evidence-and-credits.md#technology-marks)
 
 ## After an approved deployment
 

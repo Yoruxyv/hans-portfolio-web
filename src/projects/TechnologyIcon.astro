@@ -1,18 +1,15 @@
 ---
-import geometry from './technology-icons.json';
+import { resolveTechnologyIcon } from './technology-icon';
 
 interface Props {
   name: string;
 }
 
 const { name } = Astro.props;
-// All mark geometry uses the 24px viewBox from the pinned Simple Icons CC0 source.
-const icons: Record<string, string> = geometry;
-const key = name.trim().toLowerCase().replace(/\s+/g, '-');
-const path = Object.hasOwn(icons, key) ? icons[key] : undefined;
+const icon = resolveTechnologyIcon(name);
 ---
 
-{path && (
+{icon && (
   <svg
     viewBox="0 0 24 24"
     width="13"
@@ -20,6 +17,6 @@ const path = Object.hasOwn(icons, key) ? icons[key] : undefined;
     fill="currentColor"
     aria-hidden="true"
   >
-    <path d={path} />
+    <path d={icon.path} />
   </svg>
 )}

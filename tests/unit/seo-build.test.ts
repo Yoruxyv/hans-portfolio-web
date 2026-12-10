@@ -7,6 +7,7 @@ import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import sharp from 'sharp';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { nodes } from '../../scripts/build/check-links';
+import projectContent from '@/content/projects.json';
 import { profile } from '@/profile/editorial';
 import { githubProfileUrl } from '@/profile/identity';
 import { canonicalHome } from '@/seo/site';
@@ -20,10 +21,10 @@ const releaseBase = '/work/';
 const previewBase = '/previews/seo/';
 let output: string;
 
-async function compile(mode: string, base: string) {
+async function compile(mode: string, base: string, outputName = mode) {
   await run(
     process.execPath,
-    [astro, 'build', '--mode', mode, '--outDir', join(output, mode)],
+    [astro, 'build', '--mode', mode, '--outDir', join(output, outputName)],
     {
       env: {
         ...process.env,
@@ -50,8 +51,9 @@ beforeAll(async () => {
   await mkdir(scratch, { recursive: true });
   output = await mkdtemp(join(scratch, 'seo-artifacts-'));
   await compile('release', releaseBase);
+  await compile('release', releaseBase, 'release-repeat');
   await compile('production', previewBase);
-}, 65_000);
+}, 95_000);
 
 afterAll(async () => {
   if (output) await rm(output, { recursive: true, force: true });
@@ -196,31 +198,37 @@ it('ships the raster sharing image and correctly sized favicon fallbacks', async
   }
 });
 
-it.each([
-  ['repoditor', ['Tauri', 'React', 'Python']],
-  ['pangankita', ['Flutter', 'Dart']],
-] as const)('ships monochrome inline technology icons for %s', async (id, names) => {
-  const html = nodes(parse(await readOutput('release', 'index.html')));
-  const article = html.find((element) => attr(element, 'id') === 'project-' + id);
-  const row =
-    article &&
-    nodes(article).find((element) => attr(element, 'class') === 'project-tech');
-  const labels = row?.childNodes.filter((node) => 'tagName' in node) ?? [];
-  expect(labels.map(text)).toEqual(names);
-  for (const label of labels) {
-    const icon = nodes(label).find((element) => element.tagName === 'svg');
-    expect(icon).toBeDefined();
-    if (!icon) continue;
-    expect(
-      Object.fromEntries(icon.attrs.map(({ name, value }) => [name, value])),
-    ).toMatchObject({
-      viewBox: '0 0 24 24',
-      width: '13',
-      height: '13',
-      fill: 'currentColor',
-      'aria-hidden': 'true',
-    });
-  }
+it.each(projectContent.projects.filter(({ highlighted }) => highlighted))(
+  'ships monochrome inline technology icons for $name',
+  async ({ id, card }) => {
+    const html = nodes(parse(await readOutput('release', 'index.html')));
+    const article = html.find((element) => attr(element, 'id') === 'project-' + id);
+    const row =
+      article &&
+      nodes(article).find((element) => attr(element, 'class') === 'project-tech');
+    const labels = row?.childNodes.filter((node) => 'tagName' in node) ?? [];
+    expect(labels.map(text)).toEqual(card.tech);
+    for (const label of labels) {
+      const icon = nodes(label).find((element) => element.tagName === 'svg');
+      expect(icon).toBeDefined();
+      if (!icon) continue;
+      expect(
+        Object.fromEntries(icon.attrs.map(({ name, value }) => [name, value])),
+      ).toMatchObject({
+        viewBox: '0 0 24 24',
+        width: '13',
+        height: '13',
+        fill: 'currentColor',
+        'aria-hidden': 'true',
+      });
+      expect(nodes(label).map(({ tagName }) => tagName)).toEqual(['svg', 'path']);
+    }
+  },
+);
+
+it('emits byte-identical HTML for repeated release builds with the same inputs', async () => {
+  const repeat = await readOutput('release-repeat', 'index.html');
+  expect(repeat).toBe(await readOutput('release', 'index.html'));
 });
 
 it.each([

@@ -1,18 +1,25 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import projectContent from '@/content/projects.json' with { type: 'json' };
 
-for (const [project, names] of [
-  ['repoditor', ['Tauri', 'React', 'Python']],
-  ['pangankita', ['Flutter', 'Dart']],
-] as const) {
-  test(`${project} technologies stay in a single plain icon-and-label row`, async ({
+for (const { id, card } of projectContent.projects.filter(
+  ({ highlighted }) => highlighted,
+)) {
+  test(`${id} technologies stay in a single plain icon-and-label row`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    const origins = new Set<string>();
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.protocol === 'https:' || url.protocol === 'http:')
+        origins.add(url.origin);
+    });
     await page.goto('./');
-    const row = page.locator(`#project-${project} .project-tech`);
+    const row = page.locator(`#project-${id} .project-tech`);
     const labels = row.locator(':scope > span');
-    await expect(labels).toHaveText(names);
+    await expect(labels).toHaveText(card.tech);
+    await row.scrollIntoViewIfNeeded();
 
     for (const width of [1440, 393, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -46,6 +53,7 @@ for (const [project, names] of [
         });
       }
     }
+    expect([...origins]).toEqual([new URL(page.url()).origin]);
   });
 }
 
