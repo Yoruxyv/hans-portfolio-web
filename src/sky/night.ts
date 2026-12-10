@@ -224,8 +224,8 @@ function createEngine(
     textZones.length = 0;
     for (const node of text) {
       const box = node.getBoundingClientRect();
-      if (box.width && box.height && box.bottom > 0 && box.top < height)
-        textZones.push(box);
+      if (!box.width || !box.height) continue;
+      if (box.bottom > 0 && box.top < height) textZones.push(box);
     }
     if (bottom !== heroBottom) {
       heroBottom = bottom;
@@ -487,7 +487,8 @@ function createEngine(
     const sprite = sprites[shot.color];
     const first = shot.points[0];
     const head = shot.points[headIndex];
-    if (!color || !sprite || !first || !head) return;
+    if (!color || !sprite) return;
+    if (!first || !head) return;
     // A dim complete trace makes the gesture readable; the moving tail stays brighter.
     context.lineWidth = 0.75;
     context.strokeStyle = 'rgba(' + color + ',' + (0.13 * finalFade).toFixed(3) + ')';
