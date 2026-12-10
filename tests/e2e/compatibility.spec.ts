@@ -1,6 +1,58 @@
 import { expect, test } from '@playwright/test';
 import profile from '@/content/profile.json' with { type: 'json' };
 
+for (const viewport of [
+  { width: 1440, height: 960 },
+  { width: 393, height: 852 },
+]) {
+  test(`modals preserve background geometry and scroll at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    const background = () =>
+      page.evaluate(() => ({
+        scrollX,
+        scrollY,
+        boxes: [...document.querySelectorAll('.site, main, #site-header')].map(
+          (node) => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            return { x, y, width, height };
+          },
+        ),
+      }));
+    const openers = ['[data-inspect]', '[data-open-project]'];
+    if (viewport.width > 800) openers.unshift('#window-discovery');
+    for (const selector of openers) {
+      const opener = page.locator(selector).first();
+      await opener.evaluate((button) => {
+        button.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+      await opener.focus();
+      const before = await background();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.locator('body')).toHaveCSS('overflow-y', 'hidden');
+      expect(await background()).toEqual(before);
+      await page.mouse.move(2, viewport.height - 2);
+      await page.mouse.wheel(0, 350);
+      await page.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+      });
+      expect(await background()).toEqual(before);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      expect(await background()).toEqual(before);
+    }
+  });
+}
+
 test('the built site supports narrow layouts, filtering, and Escape focus restoration', async ({
   page,
 }) => {

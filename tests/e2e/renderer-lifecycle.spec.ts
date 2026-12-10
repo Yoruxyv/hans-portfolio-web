@@ -208,19 +208,22 @@ for (const fault of ['program', 'buffer', 'texture', 'binding', 'upload'] as con
   });
 }
 
-test('painting falls back when the depth mask cannot be loaded', async ({ page }) => {
-  await page.route('**/*painting-depth*.png', (route) =>
-    route.fulfill({ status: 404 }),
-  );
-  await page.goto('./');
+for (const [asset, url] of [
+  ['depth mask', '**/*painting-depth*.png'],
+  ['fragment shader', '**/*.glsl'],
+] as const) {
+  test(`painting falls back when the ${asset} cannot be loaded`, async ({ page }) => {
+    await page.route(url, (route) => route.fulfill({ status: 404 }));
+    await page.goto('./');
 
-  await expect(page.locator('.painted-scene')).toHaveAttribute(
-    'data-painting-renderer',
-    'canvas2d',
-  );
-  await expect(page.locator('#living-painting')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Pause animation' })).toBeEnabled();
-});
+    await expect(page.locator('.painted-scene')).toHaveAttribute(
+      'data-painting-renderer',
+      'canvas2d',
+    );
+    await expect(page.locator('#living-painting')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Pause animation' })).toBeEnabled();
+  });
+}
 
 function reportSoftwareWebGL() {
   const gl = WebGLRenderingContext.prototype;
@@ -256,12 +259,12 @@ test('software WebGL keeps the animated hero within a smaller render budget', as
 test.describe('touch with software graphics', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
-  test('uses Canvas 2D without loading the WebGL depth mask', async ({ page }) => {
+  test('uses Canvas 2D without loading WebGL assets', async ({ page }) => {
     await page.addInitScript(reportSoftwareWebGL);
-    const maskRequests: string[] = [];
+    const webglRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().endsWith('/painting-depth.png'))
-        maskRequests.push(request.url());
+      if (/\/(?:painting-depth\.png|painting-shader\.glsl)$/.test(request.url()))
+        webglRequests.push(request.url());
     });
     await page.goto('./');
 
@@ -274,7 +277,7 @@ test.describe('touch with software graphics', () => {
       'data-motion',
       'running',
     );
-    expect(maskRequests).toEqual([]);
+    expect(webglRequests).toEqual([]);
   });
 });
 
