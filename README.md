@@ -6,7 +6,7 @@ A personal portfolio of developer tools, engineering case studies, and open-sour
 
 ## Selected work
 
-- **Tachyron** explores parallel image processing through a benchmark with inspectable measurements and output checks.
+- **Tachyron** explores parallel image processing through a benchmark with inspectable measurements and output checks. [Benchmark evidence](https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/README.md)
 - **Semantix** is an asynchronous Python library that caches responses for semantically similar prompts.
 - **RepoDitor** is a Windows desktop editor for local R.E.P.O. saves, with typed operations, validation, and backups.
 - **PanganKita** is a Flutter team prototype for discovering and collecting surplus food nearby in Indonesia.
@@ -15,7 +15,7 @@ The contribution archive links to merged pull requests and shows the source and 
 
 ## Run locally
 
-Use Node.js 24.x, as pinned by [`.nvmrc`](.nvmrc). Install dependencies with `npm ci` from the repository root.
+Use the Node.js 24 release pinned in [`.nvmrc`](.nvmrc). Install dependencies with `npm ci` from the repository root.
 
 | Mode                | Command                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -39,6 +39,7 @@ This personally maintained repository is public for inspection, learning, and ad
 
 - The [issue tracker](https://github.com/Yoruxyv/hans-portfolio-web/issues) is open for bug reports, factual corrections, and suggestions.
 - Pull requests are restricted to authorized collaborators. Dependabot remains enabled. All changes require maintainer approval and must pass the existing quality gates.
+- External link checks verify PR changes and run daily. The Monday audit also checks the full documentation and rendered site. [Hosted checks](docs/verification-and-release.md#hosted-checks-and-maintenance)
 - Report vulnerabilities through the designated private channel in the [security policy](SECURITY.md).
 
 ## License & Attribution

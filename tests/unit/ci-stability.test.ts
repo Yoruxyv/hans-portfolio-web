@@ -1,9 +1,14 @@
+import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { z } from 'zod';
 import { transientAptFailure } from '../../scripts/quality/browser-runtime';
 import {
   classifyLink,
+  classifyReport,
   introducedUrls,
   normalizeUrl,
+  planPrScan,
   renderedInventory,
 } from '../../scripts/quality/external-links';
 
@@ -30,6 +35,29 @@ it('checks new and changed destinations once and rejects URLs with credentials',
   expect(normalizeUrl(known + '#readme')).toBe(known);
   expect(normalizeUrl('https://user:secret@github.com/owner')).toBeUndefined();
   expect(normalizeUrl('file:///tmp')).toBeUndefined();
+});
+
+it('uses matching rendered URLs for incremental scans and covers a missing inventory explicitly', () => {
+  const old = 'https://example.org/old';
+  const introduced = 'https://example.org/new';
+  const generated = 'https://example.org/generated';
+  const existingRendered = 'https://example.org/unchanged';
+  const before = [old, existingRendered];
+  const after = [old, introduced, introduced];
+  const inventory = [introduced, generated, existingRendered];
+
+  expect(planPrScan(before, after, inventory, false)).toEqual({
+    urls: [introduced],
+    rendered: 1,
+  });
+  expect(planPrScan(before, after, inventory, true)).toEqual({
+    urls: [generated, introduced],
+    rendered: 2,
+  });
+  expect(planPrScan(before, after, [], true)).toEqual({
+    urls: [introduced],
+    rendered: 0,
+  });
 });
 
 it('requires exact revision and three fresh production observations', () => {
@@ -62,4 +90,92 @@ it('distinguishes broken destinations, retryable responses, and inconclusive res
   expect(classifyLink({ code: 503, text: 'Unavailable' })).toBe('transient');
   expect(classifyLink({ text: 'Timeout' }, true)).toBe('transient');
   expect(classifyLink({ code: 403, text: 'Forbidden' })).toBe('inconclusive');
+});
+
+it('fails incomplete or crashed scans without classifying them as broken destinations', () => {
+  const url = 'https://example.org/path';
+  const result = {
+    total: 2,
+    successful: 0,
+    errors: 1,
+    timeouts: 1,
+    excludes: 0,
+    unknown: 0,
+    unsupported: 0,
+    error_map: { stdin: [{ url, status: { code: 410, text: 'Gone' } }] },
+    timeout_map: { stdin: [{ url: url + '/slow', status: { text: 'Timeout' } }] },
+    excluded_map: {},
+  };
+  expect(classifyReport(result, 2, 2).failed.map(({ kind }) => kind)).toEqual([
+    'broken',
+    'transient',
+  ]);
+  expect(() => classifyReport(result, 3, 2)).toThrow('account for the supplied links');
+  expect(() => classifyReport(result, 2, 1)).toThrow('scanner failed');
+  expect(() => classifyReport(result, 2, 0)).toThrow('account for the supplied links');
+});
+
+it('runs a replacement link job after any PR edit and keeps scheduled and manual audits independent', async () => {
+  const workflow = async (name: string): Promise<unknown> =>
+    parse(
+      await readFile(
+        new URL(`../../.github/workflows/${name}.yml`, import.meta.url),
+        'utf8',
+      ),
+    );
+  const quality = z
+    .object({
+      on: z.object({ pull_request: z.object({ types: z.array(z.string()) }) }),
+      concurrency: z.object({ 'cancel-in-progress': z.literal(true) }),
+      jobs: z.object({
+        'external-links': z.object({
+          if: z.string(),
+          needs: z.string(),
+          uses: z.string(),
+        }),
+      }),
+    })
+    .parse(await workflow('quality'));
+  expect(quality.on.pull_request.types).toEqual([
+    'opened',
+    'synchronize',
+    'reopened',
+    'edited',
+  ]);
+  expect(quality.jobs['external-links']).toEqual({
+    if: "${{ !cancelled() && github.event_name == 'pull_request' }}",
+    needs: 'verification',
+    uses: './.github/workflows/links.yml',
+  });
+  const links = z
+    .object({
+      on: z.object({
+        workflow_call: z.null(),
+        workflow_dispatch: z.null(),
+        schedule: z.array(z.object({ cron: z.string() })),
+      }),
+      jobs: z.object({
+        lychee: z.object({
+          concurrency: z.object({
+            group: z.string(),
+            'cancel-in-progress': z.literal(false),
+          }),
+        }),
+      }),
+    })
+    .parse(await workflow('links'));
+  expect(links.jobs.lychee.concurrency.group).toContain('github.event_name');
+  expect(links.jobs.lychee.concurrency.group).toContain(
+    'github.event.schedule || github.ref',
+  );
+  expect(links.on.schedule.map(({ cron }) => cron)).toEqual([
+    '37 4 * * 1',
+    '37 4 * * 0,2-6',
+  ]);
+  const pages = z
+    .object({
+      on: z.object({ schedule: z.array(z.object({ cron: z.string() })) }),
+    })
+    .parse(await workflow('pages'));
+  expect(pages.on.schedule).toEqual([{ cron: '23 3 * * *' }]);
 });

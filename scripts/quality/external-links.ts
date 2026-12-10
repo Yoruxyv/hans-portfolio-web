@@ -33,6 +33,22 @@ export function introducedUrls(base: string[], head: string[]) {
   return [...new Set(head)].filter((url) => !previouslyChecked.has(url)).sort();
 }
 
+export function planPrScan(
+  before: string[],
+  after: string[],
+  inventory: string[],
+  renderingChanged: boolean,
+) {
+  const authored = new Set(introducedUrls(before, after));
+  const rendered = introducedUrls(before, inventory).filter(
+    (url) => renderingChanged || authored.has(url),
+  );
+  return {
+    urls: introducedUrls([], [...rendered, ...authored]),
+    rendered: rendered.length,
+  };
+}
+
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -93,7 +109,8 @@ function git(...args: string[]) {
 
 const auditSource = /^(?:README\.md|docs\/.*\.md|src\/content\/provenance\.json)$/;
 const dailySource = /^src\/content\/(?:profile|projects|stories)\.json$/;
-const renderedInput = /^(?:src\/|public\/|astro[^/]*\.mjs$|package(?:-lock)?\.json$)/;
+const renderedInput =
+  /^(?:src\/|public\/|scripts\/build\/|astro[^/]*\.mjs$|package(?:-lock)?\.json$)/;
 
 function collectSource(
   binary: string,
@@ -218,20 +235,29 @@ function scan(binary: string, urls: string[]) {
   if (result.error || (result.status !== 0 && result.status !== 2))
     throw new Error(`Lychee scanner failed (exit ${result.status ?? 'unavailable'}).`);
   const report: unknown = JSON.parse(result.stdout);
+  return classifyReport(report, urls.length, result.status);
+}
+
+export function classifyReport(report: unknown, expected: number, exitCode: number) {
+  if (exitCode !== 0 && exitCode !== 2) throw new Error('Lychee scanner failed.');
   if (!record(report)) throw new Error('Malformed Lychee report.');
   const errors = findings(report['error_map']);
   const timeouts = findings(report['timeout_map']);
+  const excluded = findings(report['excluded_map']);
   if (
-    report['total'] !== urls.length ||
+    report['total'] !== expected ||
     errors.length !== report['errors'] ||
     timeouts.length !== report['timeouts'] ||
+    excluded.length !== report['excludes'] ||
+    report['successful'] !==
+      expected - errors.length - timeouts.length - excluded.length ||
     report['unknown'] !== 0 ||
     report['unsupported'] !== 0 ||
-    errors.length + timeouts.length > 0 !== (result.status === 2)
+    errors.length + timeouts.length > 0 !== (exitCode === 2)
   )
     throw new Error('Lychee results do not account for the supplied links.');
   return {
-    excluded: findings(report['excluded_map']),
+    excluded,
     failed: [
       ...errors.map(({ url, status }) => ({ url, status, kind: classifyLink(status) })),
       ...timeouts.map(({ url, status }) => ({
@@ -281,9 +307,16 @@ function collectCandidates(binary: string, directory: string, mode: Mode) {
     );
     const before = collectSource(binary, directory, base, paths);
     const after = collectSource(binary, directory, revision, paths);
-    if ([...paths].some((path) => renderedInput.test(path)))
-      after.push(...loadInventory(revision, false));
-    return introducedUrls(before, after);
+    const plan = planPrScan(
+      before,
+      after,
+      loadInventory(revision, false),
+      [...paths].some((path) => renderedInput.test(path)),
+    );
+    summary(
+      `Rendered inventory contributes ${plan.rendered} of ${plan.urls.length} PR candidates.`,
+    );
+    return plan.urls;
   }
   const source = collectSource(
     binary,
