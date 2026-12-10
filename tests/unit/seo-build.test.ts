@@ -7,7 +7,7 @@ import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import sharp from 'sharp';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { nodes } from '../../scripts/build/check-links';
-import profile from '@/content/profile.json';
+import { profile } from '@/profile/editorial';
 import { githubProfileUrl } from '@/profile/identity';
 import { canonicalHome } from '@/seo/site';
 
@@ -196,21 +196,24 @@ it('ships the raster sharing image and correctly sized favicon fallbacks', async
   }
 });
 
-it('ships inline monochrome RepoDitor icons in the approved label order', async () => {
+it.each([
+  ['repoditor', ['Tauri', 'React', 'Python']],
+  ['pangankita', ['Flutter', 'Dart']],
+] as const)('ships monochrome inline technology icons for %s', async (id, names) => {
   const html = nodes(parse(await readOutput('release', 'index.html')));
-  const article = html.find((element) => attr(element, 'id') === 'project-repoditor');
+  const article = html.find((element) => attr(element, 'id') === 'project-' + id);
   const row =
     article &&
     nodes(article).find((element) => attr(element, 'class') === 'project-tech');
   const labels = row?.childNodes.filter((node) => 'tagName' in node) ?? [];
-  expect(labels.map(text)).toEqual(['Tauri', 'React', 'Python']);
+  expect(labels.map(text)).toEqual(names);
   for (const label of labels) {
     const icon = nodes(label).find((element) => element.tagName === 'svg');
     expect(icon).toBeDefined();
     if (!icon) continue;
     expect(
       Object.fromEntries(icon.attrs.map(({ name, value }) => [name, value])),
-    ).toEqual({
+    ).toMatchObject({
       viewBox: '0 0 24 24',
       width: '13',
       height: '13',

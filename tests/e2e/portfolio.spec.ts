@@ -1,48 +1,53 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-test('RepoDitor technologies stay in a single plain icon-and-label row', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('./');
-  const row = page.locator('#project-repoditor .project-tech');
-  const labels = row.locator(':scope > span');
-  await expect(labels).toHaveText(['Tauri', 'React', 'Python']);
+for (const [project, names] of [
+  ['repoditor', ['Tauri', 'React', 'Python']],
+  ['pangankita', ['Flutter', 'Dart']],
+] as const) {
+  test(`${project} technologies stay in a single plain icon-and-label row`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('./');
+    const row = page.locator(`#project-${project} .project-tech`);
+    const labels = row.locator(':scope > span');
+    await expect(labels).toHaveText(names);
 
-  for (const width of [1440, 393, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    const marks = await labels.evaluateAll((elements) =>
-      elements.map((label) => {
-        const icon = label.querySelector('svg');
-        if (!icon) throw new Error('Missing technology icon');
-        const bounds = icon.getBoundingClientRect();
-        const style = getComputedStyle(label);
-        return {
-          top: bounds.top,
-          width: bounds.width,
-          height: bounds.height,
-          fill: getComputedStyle(icon).fill,
-          color: style.color,
-          background: style.backgroundColor,
-          border: style.borderWidth,
-        };
-      }),
-    );
-    const rowTop = marks[0]?.top;
-    expect(rowTop).toBeDefined();
-    for (const mark of marks) {
-      expect(mark).toMatchObject({
-        top: rowTop,
-        width: 13,
-        height: 13,
-        fill: mark.color,
-        background: 'rgba(0, 0, 0, 0)',
-        border: '0px',
-      });
+    for (const width of [1440, 393, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const marks = await labels.evaluateAll((elements) =>
+        elements.map((label) => {
+          const icon = label.querySelector('svg');
+          if (!icon) throw new Error('Missing technology icon');
+          const bounds = icon.getBoundingClientRect();
+          const style = getComputedStyle(label);
+          return {
+            top: bounds.top,
+            width: bounds.width,
+            height: bounds.height,
+            fill: getComputedStyle(icon).fill,
+            color: style.color,
+            background: style.backgroundColor,
+            border: style.borderWidth,
+          };
+        }),
+      );
+      const rowTop = marks[0]?.top;
+      expect(rowTop).toBeDefined();
+      for (const mark of marks) {
+        expect(mark).toMatchObject({
+          top: rowTop,
+          width: 13,
+          height: 13,
+          fill: mark.color,
+          background: 'rgba(0, 0, 0, 0)',
+          border: '0px',
+        });
+      }
     }
-  }
-});
+  });
+}
 
 test('contribution filters and counts reconcile, including a reset', async ({
   page,

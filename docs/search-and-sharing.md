@@ -6,6 +6,8 @@ Use `npm run build:release` for the indexable release artifact and for the equiv
 
 The sharing card uses the repository’s credited reproduction of _The Starry Night_, Manrope, and the header’s celestial motif. Its 1200 × 630 canvas keeps the name, caption, and star at least 95 pixels from the nearest edge and clear of the bottom overlay area. Regenerate the JPEG and favicon fallbacks with `npx --no-install tsx scripts/media/generate-identity.ts`. [Artwork and typography sources](./evidence-and-credits.md)
 
+Project technology labels come from the project content. An SVG in `src/projects/technology-icons/` named after the lowercase, hyphenated label supplies its inline mark. The renderer gives all marks the same size and text color. Labels without a matching SVG still render as text.
+
 ## After an approved deployment
 
 Set `SITE_URL` to the deployed canonical URL, including its final slash. These commands read the server output without a browser.

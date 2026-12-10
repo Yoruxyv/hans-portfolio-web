@@ -14,6 +14,7 @@ it('derives public profile facts from one editable record', () => {
   authored.education.status = 'graduate';
   const profile = parseProfileContent(authored);
   expect(profile.displayName).toBe('Sample Valerie');
+  expect(profile.seo.title).toBe(`Sample Valerie | ${authored.seo.topic}`);
   expect(profile.heroEyebrow).toBe('Software engineer · Bandung');
   expect(profile.profileLocation).toBe('Bandung · Computing graduate');
   expect(profile.educationIntro).toContain(

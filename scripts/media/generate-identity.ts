@@ -1,26 +1,30 @@
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import provenance from '@/content/provenance.json';
+import { profile } from '@/profile/editorial';
+import { socialImage } from '@/seo/site';
 
 const root = new URL('../../', import.meta.url);
 const path = (file: string) => fileURLToPath(new URL(file, root));
 const fontfile = path('src/assets/manrope-variable.ttf');
-const width = 1200;
-const height = 630;
+const { width, height } = socialImage;
 
 function text(value: string, size: number, color: string, weight: string) {
+  const escaped = value.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   return sharp({
     text: {
-      text: `<span foreground="${color}">${value}</span>`,
+      text: `<span foreground="${color}">${escaped}</span>`,
       font: `Manrope ${weight} ${size}`,
       fontfile,
       rgba: true,
     },
   })
+    .resize({ width: 620, withoutEnlargement: true })
     .png()
     .toBuffer();
 }
 
-const artwork = await sharp(path('public/media/starry-night.jpg'))
+const artwork = await sharp(path('public/media/' + provenance.artwork.file))
   .resize(734, height, { fit: 'cover', position: 'east' })
   .toBuffer();
 const shade = Buffer.from(`
@@ -37,13 +41,8 @@ const shade = Buffer.from(`
       transform="rotate(22 115 201)"/>
   </svg>
 `);
-const title = await text('Hans Valerie', 75, '#f1eee4', 'Bold');
-const subtitle = await text(
-  'Developer tools &amp; open source',
-  29,
-  '#ecdeb2',
-  'SemiBold',
-);
+const title = await text(profile.displayName, 75, '#f1eee4', 'Bold');
+const subtitle = await text(profile.seo.topic, 29, '#ecdeb2', 'SemiBold');
 
 await sharp({ create: { width, height, channels: 3, background: '#080e25' } })
   .composite([
@@ -53,7 +52,7 @@ await sharp({ create: { width, height, channels: 3, background: '#080e25' } })
     { input: subtitle, left: 103, top: 353 },
   ])
   .jpeg({ quality: 84, mozjpeg: true })
-  .toFile(path('public/social-card.jpg'));
+  .toFile(path('public/' + socialImage.file));
 
 const favicon = path('public/favicon.svg');
 await sharp(favicon).resize(32, 32).png().toFile(path('public/favicon-32.png'));

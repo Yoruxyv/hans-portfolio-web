@@ -14,8 +14,8 @@
   },
   "introduction": "I build developer tools and contribute to open source. I’m learning to make useful, accessible software people can rely on.",
   "seo": {
-    "title": "Hans Valerie | Developer Tools & Open Source",
-    "description": "Explore Hans Valerie’s Python tools, desktop projects, and open-source contributions, with project notes on how the software is built and tested.",
+    "topic": "Developer tools & open source",
+    "description": "Explore Python tools, desktop projects, and open-source contributions, with project notes on how the software is built and tested.",
     "personFocus": "builds developer tools and desktop software, with an interest in accessibility and reliability."
   },
   "biography": [
