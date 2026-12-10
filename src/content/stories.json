@@ -1,9 +1,30 @@
 {
   "$schema": "./stories.schema.json",
+  "subtitle": "Static analysis, data integrity, and internationalization.",
   "stories": [
     {
+      "id": "preserve-exception-expressions",
+      "kind": "Static analysis",
+      "headline": "Preserve exception expressions in Ruff’s autofix",
+      "repository": "astral-sh/ruff",
+      "number": 31587,
+      "problem": "Ruff’s B014 rule detects duplicate exceptions in a handler. Its autofix could also drop a distinct expression such as errors[0] when rebuilding the exception tuple.",
+      "title": "Preserve what matters.",
+      "teaser": "A Ruff autofix that removes duplicate exceptions and keeps the other expressions intact.",
+      "validation": "The regression fixture puts errors[0] before and after duplicate ValueError entries. Both expected fixes keep that expression in place and remove the duplicate.",
+      "change": "I kept non-name expressions in the list used to rebuild the exception tuple and added regression cases for both positions.",
+      "date": "2026-12-07",
+      "before": "            } else {\n                seen.entry(name).or_insert(type_);\n                unique_elts.push(type_);\n            }\n        }\n    }",
+      "after": "            } else {\n                seen.entry(name).or_insert(type_);\n                unique_elts.push(type_);\n            }\n        } else {\n            unique_elts.push(type_);\n        }\n    }",
+      "code": true,
+      "excerptNote": "Exact source excerpt · duplicate_handler_exceptions",
+      "beforeSource": "https://github.com/astral-sh/ruff/blob/d98e9b53c326b79a6f627877eebf23662ea81b40/crates/ruff_linter/src/rules/flake8_bugbear/rules/duplicate_exceptions.rs#L141-L146",
+      "afterSource": "https://github.com/Yoruxyv/ruff/blob/9f784b24f41025713453e0834c55edb17bcfe8a8/crates/ruff_linter/src/rules/flake8_bugbear/rules/duplicate_exceptions.rs#L141-L148",
+      "testSource": "https://github.com/Yoruxyv/ruff/blob/9f784b24f41025713453e0834c55edb17bcfe8a8/crates/ruff_linter/resources/mdtest/flake8-bugbear/duplicate-handler-exception.md#L233-L278"
+    },
+    {
       "id": "preserve-posting-dates",
-      "kind": "Code",
+      "kind": "Data integrity",
       "headline": "Keep a job's posting date intact",
       "repository": "career-ops-hq/career-ops",
       "number": 5690,
@@ -22,46 +43,74 @@
       "testSource": "https://github.com/career-ops-hq/career-ops/blob/104d1c0579710c52c4332d3f2a79f0cd7968c0a3/web/tests/lib/explore-posted-at.test.mjs#L105-L133"
     },
     {
-      "id": "indonesian-readme",
-      "kind": "Documentation",
-      "headline": "An Indonesian entry point to the documentation",
-      "repository": "nextlevelbuilder/ui-ux-pro-max-skill",
-      "number": 480,
-      "problem": "The README language navigation offered English, Korean, Vietnamese, and Simplified Chinese, but no Indonesian entry.",
-      "title": "An Indonesian way in.",
-      "teaser": "A complete Indonesian README, connected to the existing documentation through language navigation.",
-      "validation": "The merged change adds README.id.md and updates language navigation in four existing READMEs. Its scope is five documentation files. The original English documentation remains available.",
-      "change": "I added README.id.md and linked Bahasa Indonesia from the four existing READMEs.",
-      "date": "2026-09-02",
-      "before": "<p align=\"center\">\n  <a href=\"https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/README.ko.md\">🇰🇷 한국어</a> |",
-      "after": "<p align=\"center\">\n  <a href=\"https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/README.id.md\">🇮🇩 Bahasa Indonesia</a> |\n  <a href=\"https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/README.ko.md\">🇰🇷 한국어</a> |",
-      "code": true,
-      "excerptNote": "Exact source excerpt · README.md",
-      "beforeSource": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/f23267105ad1f4ccd94af45d382584ad45b586f7/README.md#L3-L4",
-      "afterSource": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/c21a7b095f9b6591962464658c5d84e76e114d68/README.md#L3-L5",
-      "testSource": null
-    },
-    {
       "id": "indonesian-website-ui",
-      "kind": "UI localization",
+      "kind": "Internationalization (i18n)",
       "headline": "Bahasa Indonesia throughout the website interface",
       "repository": "alibaba/open-code-review",
       "number": 2112,
       "problem": "The website's supported locale list and language selector did not include Indonesian.",
       "title": "A familiar interface.",
-      "teaser": "297 Indonesian strings, language selection, and checks for catalog consistency and fallback.",
-      "validation": "The merged catalog contains 297 entries. The PR adds tests for keys, non-empty strings, placeholders, line breaks, and fallback. Documentation article bodies and full-text search continue to use English.",
-      "change": "I added 297 Indonesian UI strings, exposed Bahasa Indonesia in the header and footer selectors, and registered the locale with the existing language context.",
+      "teaser": "An Indonesian locale wired into language selection, typed catalogs, and English documentation fallback.",
+      "validation": "Regression tests check non-empty translations, matching keys, placeholders, and line breaks. For Indonesian, they also verify that document bodies, titles, and full-text search results match English.",
+      "change": "I registered Indonesian in the existing language provider, added the typed UI catalog, exposed Bahasa Indonesia in the header and footer selectors, and connected the locale to the existing English fallback for documentation.",
       "date": "2026-11-30",
       "before": "Quick Start",
       "after": "Mulai Cepat",
       "code": false,
-      "excerptNote": "A text sample from the merged navigation catalog · navbar.quickstart. The English catalog remains available.",
-      "beforeSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/en.ts#L8",
-      "afterSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.ts#L10",
+      "excerptNote": "Selected strings from the merged UI catalog. The preview links open upstream resources.",
+      "beforeSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/en.ts#L6-L32",
+      "afterSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.ts#L8-L34",
       "testSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.test.ts",
       "beforeLabel": "English",
-      "afterLabel": "Bahasa Indonesia"
+      "afterLabel": "Bahasa Indonesia",
+      "localization": {
+        "localizedStrings": 297,
+        "passingTests": 152,
+        "changedFiles": 11,
+        "en": {
+          "features": "Features",
+          "docs": "Docs",
+          "heading": "AI Code Review\nValidated on Millions of Real-World Tasks",
+          "description": "Open Code Review brings Alibaba's battle-tested code review Agent into your workflow. Connect any LLM, keep data fully private, and get review comments developers actually adopt.",
+          "learnMore": "Learn More",
+          "installOptions": "All install options"
+        },
+        "id": {
+          "features": "Fitur",
+          "docs": "Dokumentasi",
+          "heading": "Peninjauan Kode dengan AI\nTeruji pada Jutaan Tugas di Dunia Nyata",
+          "description": "Open Code Review menghadirkan agen peninjau kode Alibaba yang telah teruji ke dalam alur kerja Anda. Hubungkan LLM apa pun, jaga privasi data sepenuhnya, dan dapatkan komentar tinjauan yang benar-benar diterapkan oleh pengembang.",
+          "learnMore": "Pelajari Lebih Lanjut",
+          "installOptions": "Semua opsi instalasi"
+        },
+        "destinations": {
+          "features": "https://open-codereview.ai/features",
+          "docs": "https://open-codereview.ai/docs",
+          "quickStart": "https://open-codereview.ai/quickstart",
+          "learnMore": "https://open-codereview.ai/docs/architecture",
+          "installOptions": "https://open-codereview.ai/docs/installation"
+        },
+        "engineering": [
+          {
+            "title": "Existing locale selection",
+            "description": "The provider restores the saved preference from ocr-lang, then checks the browser’s language list, then defaults to English. Choosing a language saves the preference and updates the document language.",
+            "excerpt": "return detectBrowserLanguage() ?? 'en';",
+            "source": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/context.tsx#L25-L57"
+          },
+          {
+            "title": "Indonesian registration",
+            "description": "PR #2112 registered id in the language type and provider and added Bahasa Indonesia to both selectors. The new catalog uses the existing TranslationKeys type derived from the English keys.",
+            "excerpt": "const translations: Record<Language, TranslationKeys> = { en, zh, ja, ko, ru, tr, vi, id };",
+            "source": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/context.tsx#L13-L27"
+          },
+          {
+            "title": "Catalog parity and content fallback",
+            "description": "New tests check 297-key parity and preserve placeholder tokens and line breaks. The Indonesian article catalog is empty, so the existing fallback supplies English article titles, bodies, and search results.",
+            "excerpt": "expect(placeholders(id[key]), key).toEqual(placeholders(en[key]));",
+            "source": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.test.ts#L10-L36"
+          }
+        ]
+      }
     }
   ]
 }

@@ -12,6 +12,33 @@ const source = publicLink.refine((value) => {
     /^\/[^/]+\/[^/]+\/blob\/[a-f0-9]{40}\/.+$/i.test(url.pathname)
   );
 }, 'Use a GitHub file link pinned to a full commit SHA.');
+const previewStrings = z.strictObject({
+  features: text,
+  docs: text,
+  heading: text,
+  description: text,
+  learnMore: text,
+  installOptions: text,
+});
+const localization = z.strictObject({
+  localizedStrings: z.number().int().positive(),
+  passingTests: z.number().int().positive(),
+  changedFiles: z.number().int().positive(),
+  en: previewStrings,
+  id: previewStrings,
+  destinations: z.strictObject({
+    features: publicLink,
+    docs: publicLink,
+    quickStart: publicLink,
+    learnMore: publicLink,
+    installOptions: publicLink,
+  }),
+  engineering: z.array(
+    z.strictObject({ title: text, description: text, excerpt: text, source }),
+  ),
+});
+export type LocalizationShowcase = z.infer<typeof localization>;
+
 const story = z.strictObject({
   id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   kind: text,
@@ -33,10 +60,12 @@ const story = z.strictObject({
   testSource: source.nullable().optional(),
   beforeLabel: text.optional(),
   afterLabel: text.optional(),
+  localization: localization.optional(),
 });
 
 export const contributionStoriesSchema = z.strictObject({
   $schema: z.literal('./stories.schema.json').optional(),
+  subtitle: text,
   stories: z.array(story),
 });
 
@@ -52,7 +81,7 @@ export function parseContributionStories(input: unknown) {
         .join('\n'),
     );
   const ids = new Set<string>();
-  return result.data.stories.map((record) => {
+  const stories = result.data.stories.map((record) => {
     if (ids.has(record.id))
       throw new Error(
         `src/content/stories.json · ${record.id} · id · Use a unique story ID.`,
@@ -61,6 +90,7 @@ export function parseContributionStories(input: unknown) {
     const url = `https://github.com/${record.repository}/pull/${record.number}`;
     return { ...record, date: formatDate(record.date), url, diffUrl: url + '/files' };
   });
+  return { subtitle: result.data.subtitle, stories };
 }
 
-export const stories = parseContributionStories(authored);
+export const { subtitle: storySubtitle, stories } = parseContributionStories(authored);

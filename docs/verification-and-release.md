@@ -8,7 +8,7 @@ npx playwright install chromium firefox webkit
 npm run quality
 ```
 
-On Linux, use Playwright’s `--with-deps` option if the browsers need system libraries. Lighthouse uses installed Chrome or `CHROME_PATH`. Set `PORTFOLIO_CHROME` to select a Chromium executable for the ordinary browser suite. The Playwright server uses the same hosting base as the static build. Use `PORTFOLIO_BASE=/hans-portfolio-web/` to exercise the project subpath.
+On Linux, use Playwright’s `--with-deps` option if the browsers need system libraries. Lighthouse uses installed Chrome or `CHROME_PATH`. Set `PORTFOLIO_CHROME` to select a Chromium executable for the ordinary browser suite. The quality command uses the canonical homepage path by default, which is `/hans-portfolio-web/` for GitHub Pages. When running Playwright or Lighthouse separately, set `PORTFOLIO_BASE` to the built site's path.
 
 | Check                                  | What it establishes                                                                                                                                                                                                                                                                                                                     |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,0 +1,47 @@
+---
+import { Buffer } from 'node:buffer';
+import TechnologyIcon from './TechnologyIcon.astro';
+import dartKnockout from './brands/dart-knockout.svg?raw';
+import flutterWhite from './brands/flutter-white.svg?raw';
+
+interface Props {
+  technologies: readonly string[];
+}
+
+const brands = new Map([
+  ['dart', { name: 'Dart', label: 'Dart™ SDK', svg: dartKnockout }],
+  ['flutter', { name: 'Flutter', label: 'Flutter SDK', svg: flutterWhite }],
+]);
+const { technologies } = Astro.props;
+const labels = technologies.map((technology) => ({
+  technology,
+  brand: brands.get(technology.trim().toLowerCase()),
+}));
+const notices = labels.flatMap(({ brand }) =>
+  brand ? [`${brand.name} and the related logo are trademarks of Google LLC.`] : [],
+);
+---
+
+<div class="project-tech">
+  {labels.map(({ technology, brand }) => (
+    <span class:list={{ 'project-tech-branded': brand }}>
+      {brand ? (
+        <span
+          class="project-tech-brand-mark"
+          aria-hidden="true"
+          style={{
+            backgroundImage: `url("data:image/svg+xml;base64,${Buffer.from(brand.svg).toString('base64')}")`,
+          }}
+        />
+      ) : (
+        <TechnologyIcon name={technology} />
+      )}
+      {brand?.label ?? technology}
+    </span>
+  ))}
+</div>
+{notices.length > 0 && (
+  <p class="project-tech-attribution">
+    {notices.join(' ')} We are not endorsed by or affiliated with Google LLC.
+  </p>
+)}

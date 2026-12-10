@@ -1,0 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { releaseBase } from '@/seo/site';
+
+const npmCli = process.env.npm_execpath;
+if (!npmCli) throw new Error('Run this command with npm run quality.');
+
+const checks = spawnSync(process.execPath, [npmCli, 'run', 'quality:checks'], {
+  env: {
+    ...process.env,
+    PORTFOLIO_BASE: releaseBase(),
+  },
+  stdio: 'inherit',
+});
+if (checks.error) throw checks.error;
+process.exitCode = checks.status ?? (checks.signal === 'SIGINT' ? 130 : 1);

@@ -1,0 +1,75 @@
+---
+import type { LocalizationShowcase } from '@/contributions/stories';
+
+interface Props {
+  showcase: LocalizationShowcase;
+  locale: 'en' | 'id';
+  quickStart: string;
+}
+
+const { showcase, locale, quickStart } = Astro.props;
+const strings = showcase[locale];
+const { destinations } = showcase;
+const navigation = [
+  { label: strings.features, href: destinations.features },
+  { label: strings.docs, href: destinations.docs },
+];
+const actions = [
+  { label: quickStart, href: destinations.quickStart },
+  { label: strings.learnMore, href: destinations.learnMore },
+  { label: strings.installOptions, href: destinations.installOptions },
+];
+---
+
+<div class="localization-preview" lang={locale}>
+  <nav class="localization-links" aria-label="Open Code Review">
+    {navigation.map(({ label, href }) => (
+      <a class="text-link" href={href} target="_blank" rel="noopener noreferrer">
+        {label}
+      </a>
+    ))}
+  </nav>
+  <h4>{strings.heading}</h4>
+  <p>{strings.description}</p>
+  <div class="localization-links">
+    {actions.map(({ label, href }) => (
+      <a class="text-link" href={href} target="_blank" rel="noopener noreferrer">
+        {label}
+      </a>
+    ))}
+  </div>
+</div>
+
+<style>
+  .localization-preview {
+    display: grid;
+    gap: 12px;
+    padding: clamp(14px, 3vw, 24px);
+    border: 1px solid #b2c3e735;
+    border-radius: 12px;
+    background: #101c36;
+  }
+  .localization-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+  .localization-preview a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    font-size: 13px;
+  }
+  .localization-preview h4 {
+    color: #ebe6d9;
+    font-size: clamp(16px, 3vw, 23px);
+    font-weight: 650;
+    line-height: 1.3;
+    white-space: pre-line;
+  }
+  .localization-preview p {
+    color: #b3c4e1;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+</style>

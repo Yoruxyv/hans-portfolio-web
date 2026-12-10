@@ -17,7 +17,7 @@ import { projects } from '@/projects/catalog';
 import { loadSnapshot } from '@/contributions/load';
 import { formatDate, minimumStars, summarize } from '@/contributions/model';
 import { painting, paintingSrcset } from '@/sky/artwork';
-import { profile } from '@/profile/editorial';
+import Head from '@/seo/Head.astro';
 const snapshot = await loadSnapshot(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const { total, repositoryCount } = summarize(snapshot.repositories);
 ---
@@ -44,8 +44,7 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
       crossorigin="anonymous"
       fetchpriority="low"
     />
-    <meta name="description" content={profile.description} />
-    <title>{profile.displayName} · A little night, a lot of work</title>
+    <Head />
   </head>
   <body>
     <NightLayer />

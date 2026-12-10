@@ -1,5 +1,84 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import projectContent from '@/content/projects.json' with { type: 'json' };
+import {
+  approvedBrandMarks,
+  approvedTechnologies,
+} from '../fixtures/approved-technologies';
+
+for (const { id, card } of projectContent.projects.filter(
+  ({ highlighted }) => highlighted,
+)) {
+  test(`${id} technologies stay in a single plain icon-and-label row`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const origins = new Set<string>();
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.protocol === 'https:' || url.protocol === 'http:')
+        origins.add(url.origin);
+    });
+    await page.goto('./');
+    const row = page.locator(`#project-${id} .project-tech`);
+    const labels = row.locator(':scope > span');
+    await expect(labels).toHaveText(
+      card.tech.map((name) => approvedBrandMarks.get(name)?.label ?? name),
+    );
+    await row.scrollIntoViewIfNeeded();
+    const approvedRow = card.tech.every((label) => approvedTechnologies.has(label));
+
+    for (const width of [1440, 393, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const marks = await labels.evaluateAll((elements) =>
+        elements.map((label) => {
+          const icon = label.querySelector('svg, .project-tech-brand-mark');
+          const bounds = icon?.getBoundingClientRect();
+          const style = getComputedStyle(label);
+          return {
+            top: label.getBoundingClientRect().top,
+            color: style.color,
+            background: style.backgroundColor,
+            border: style.borderWidth,
+            icon: icon && {
+              width: bounds?.width,
+              height: bounds?.height,
+              fill: getComputedStyle(icon).fill,
+              ariaHidden: icon.getAttribute('aria-hidden'),
+              brandImage: getComputedStyle(icon).backgroundImage,
+              margin: getComputedStyle(icon).margin,
+            },
+          };
+        }),
+      );
+      const rowTop = marks[0]?.top;
+      expect(rowTop).toBeDefined();
+      for (const [index, mark] of marks.entries()) {
+        expect(mark).toMatchObject({
+          background: 'rgba(0, 0, 0, 0)',
+          border: '0px',
+        });
+        if (approvedRow) expect(mark.top).toBe(rowTop);
+        const name = card.tech[index] ?? '';
+        if (approvedTechnologies.has(name)) expect(mark.icon).not.toBeNull();
+        if (!mark.icon) continue;
+        const paint = approvedBrandMarks.has(name)
+          ? {
+              brandImage: expect.stringMatching(/^url\("data:image\/svg\+xml;base64,/),
+              margin: '13px',
+            }
+          : { fill: mark.color };
+        expect(mark.icon).toMatchObject({
+          width: 13,
+          height: 13,
+          ariaHidden: 'true',
+          ...paint,
+        });
+      }
+    }
+    expect([...origins]).toEqual([new URL(page.url()).origin]);
+  });
+}
 
 test('contribution filters and counts reconcile, including a reset', async ({
   page,
@@ -115,6 +194,54 @@ test('the current project and story rows open their own accessible dialogs', asy
     await page.keyboard.press('Escape');
     await expect(opener).toBeFocused();
   }
+});
+
+test('the localization showcase switches the entire preview and retains its evidence', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const opener = page.getByRole('button', { name: /A familiar interface/ });
+  await opener.click();
+
+  const dialog = page.getByRole('dialog');
+  const toggle = dialog.getByRole('group', { name: 'Preview language' });
+  const indonesian = toggle.getByRole('button', { name: 'Bahasa Indonesia' });
+  const english = toggle.getByRole('button', { name: 'English' });
+  const preview = dialog.locator('.localization-preview:visible');
+  await expect(indonesian).toHaveAttribute('aria-pressed', 'true');
+  await expect(preview).toHaveAttribute('lang', 'id');
+  await expect(preview.getByRole('link', { name: 'Fitur' })).toBeVisible();
+  await expect(
+    preview.getByRole('heading', { name: /^Peninjauan Kode/ }),
+  ).toBeVisible();
+  await expect(preview.getByText(/menghadirkan agen peninjau kode/)).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Mulai Cepat' })).toBeVisible();
+  await expect(
+    preview.getByRole('link', { name: 'Semua opsi instalasi' }),
+  ).toBeVisible();
+
+  await english.focus();
+  await page.keyboard.press('Enter');
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+  await expect(preview).toHaveAttribute('lang', 'en');
+  await expect(preview.getByRole('link', { name: 'Features' })).toBeVisible();
+  await expect(preview.getByRole('heading', { name: /^AI Code Review/ })).toBeVisible();
+  await expect(preview.getByText(/brings Alibaba's battle-tested/)).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Quick Start' })).toBeVisible();
+  await expect(
+    preview.getByRole('link', { name: 'All install options' }),
+  ).toBeVisible();
+  await expect(dialog.getByText('297 localized strings')).toBeVisible();
+  await expect(
+    dialog.getByText('152 passing upstream website unit tests'),
+  ).toBeVisible();
+  await expect(dialog.getByText('11 changed files')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Under the hood' })).toBeVisible();
+  await expect(dialog.getByText(/supplies English article titles/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
 });
 
 test('responsive anchors, copy feedback, and axe checks', async ({ page, context }) => {

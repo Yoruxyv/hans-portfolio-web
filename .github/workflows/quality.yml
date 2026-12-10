@@ -51,7 +51,7 @@ jobs:
       - name: Validate the production build
         shell: bash
         run: |
-          npm run build
+          npm run build:release
           npm run links:check
           npm run assets:check
           npx --no-install tsx scripts/build/check-live-build.ts | tee .quality/live-build.json

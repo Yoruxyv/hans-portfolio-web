@@ -1,0 +1,22 @@
+---
+import { resolveTechnologyIcon } from './technology-icon';
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const icon = resolveTechnologyIcon(name);
+---
+
+{icon && (
+  <svg
+    viewBox="0 0 24 24"
+    width="13"
+    height="13"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d={icon.path} />
+  </svg>
+)}

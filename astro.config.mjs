@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { siteBase } from './scripts/build/site-base.ts';
+import { canonicalHome } from '@/seo/site.ts';
 
 const visualFixture = process.env.PORTFOLIO_VISUAL_CONTENT === '1';
 if (visualFixture && process.env.PORTFOLIO_REQUIRE_LIVE === '1') {
@@ -26,6 +27,6 @@ export default defineConfig({
   output: 'static',
   scopedStyleStrategy: 'where',
   base: siteBase(process.env.PORTFOLIO_BASE),
-  site: 'https://yoruxyv.github.io',
+  site: canonicalHome().origin,
   build: { inlineStylesheets: 'never' },
 });
