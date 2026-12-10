@@ -64,30 +64,21 @@ it('requires verified production and a positive current Pages status before publ
   );
 });
 
-it('uses the pinned browser runtime and installs dependencies on Playwright version changes', async () => {
+it('provisions all three headless browser engines and runs full static quality', async () => {
   const { site } = z
     .object({
-      jobs: z.object({
-        site: z.object({
-          container: z.object({ image: z.string() }),
-          steps: z.array(step.extend({ name: z.string().optional() })),
-        }),
-      }),
+      jobs: z.object({ site: z.object({ steps: z.array(step) }) }),
     })
     .parse(await workflow('verify')).jobs;
-  const browser = site.steps.find(
-    ({ name }) => name === 'Prepare browser runtime',
-  )?.run;
+  const commands = site.steps.flatMap(({ run }) => run ?? []);
+  const install = commands.indexOf('npm ci');
+  const provision = commands.indexOf(
+    'npx --no-install playwright install --with-deps --only-shell chromium firefox webkit',
+  );
 
-  expect(site.container.image).toMatch(
-    /^mcr\.microsoft\.com\/playwright@sha256:[a-f0-9]{64}$/,
-  );
-  expect(browser).toContain('require("@playwright/test/package.json").version');
-  expect(browser).toMatch(
-    /if \[\[ "\$version" != \d+\.\d+\.\d+ \]\]; then\s+npx --no-install playwright install --with-deps chromium firefox webkit\s+fi/,
-  );
-  expect(browser).toContain('test -x "$chrome"');
-  expect(site.steps.some(({ run }) => run === 'npm run quality')).toBe(true);
+  expect(install).toBeGreaterThanOrEqual(0);
+  expect(provision).toBeGreaterThan(install);
+  expect(commands.indexOf('npm run quality')).toBeGreaterThan(provision);
 });
 
 it('audits the complete lockfile and still runs the pinned security scanners', async () => {
