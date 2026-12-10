@@ -33,12 +33,16 @@ Astro renders static HTML and media from editorial JSON and optional GitHub snap
 
 Edit the [profile](src/content/profile.json), [project catalog](src/content/projects.json), or [contribution stories](src/content/stories.json), then run `npm run content:check`. The [customization guide](docs/content-and-sync.md#change-the-portfolio) covers identity, screenshot provenance, and theme tokens. See [search and sharing](docs/search-and-sharing.md) for release metadata and the website’s sharing card.
 
-## Contributing
+## Maintenance and feedback
 
-Use the [issue tracker](https://github.com/Yoruxyv/hans-portfolio-web/issues) for bugs and factual corrections. Discuss substantial changes before opening a pull request. Follow the existing PR template and include the checks you ran and sources for any changed claims or assets. Use the [security policy](SECURITY.md) for private vulnerability reports.
+This personally maintained repository is public for inspection, learning, and adaptation under its applicable licensing terms. Permission to reuse the software does not grant permission to submit changes to this repository.
+
+- The [issue tracker](https://github.com/Yoruxyv/hans-portfolio-web/issues) is open for bug reports, factual corrections, and suggestions.
+- Pull requests are restricted to authorized collaborators. Dependabot remains enabled. All changes require maintainer approval and must pass the existing quality gates.
+- Report vulnerabilities through the designated private channel in the [security policy](SECURITY.md).
 
 ## License & Attribution
 
 Hans Valerie ([@Yoruxyv](https://github.com/Yoruxyv)) created this portfolio. This draft proposes **AGPL-3.0-only** for the original software and design implementation identified in the [licensing scope](docs/licensing.md). The proposed grant takes effect only when the maintainer approves and publishes it. See the [GNU AGPL v3 text](LICENSE) and [NOTICE](NOTICE) for the proposed terms and attribution.
 
-Personal identity, editorial content, and the README screenshot are outside the proposed grant. The public-domain painting reproduction and separately licensed fonts, marks, excerpts, and other assets retain their respective status or terms. [Evidence and asset credits](docs/evidence-and-credits.md)
+The contribution showcases and archive reference other repositories for educational, illustrative, and professional portfolio purposes and to demonstrate Hans Valerie’s involvement in those projects. These references imply no ownership, affiliation, or endorsement and grant no license to the referenced projects. For notices covering reproduced excerpts, bundled evidence, and third-party assets, see the [evidence and asset credits](docs/evidence-and-credits.md).
