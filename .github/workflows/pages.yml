@@ -8,7 +8,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.ref_name == github.event.repository.default_branch && vars.VERCEL_PUBLISH_ENABLED != 'true'
+    if: >-
+      github.ref_name == github.event.repository.default_branch && vars.VERCEL_PUBLISH_ENABLED != 'true' &&
+      vars.PORTFOLIO_ALLOW_INDEXING == 'true'
     uses: ./.github/workflows/verify.yml
     with:
       production: true

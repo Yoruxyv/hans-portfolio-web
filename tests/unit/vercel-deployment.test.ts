@@ -79,6 +79,22 @@ it('rejects stale data and a build replaced after verification', () => {
   );
 });
 
+it('requires an explicit, matching sitemap policy and keeps non-apex deployments non-indexable', () => {
+  const { dist, directory, second, evidence } = fixture();
+  expect(() => packageRelease(dist, directory, revision, evidence, true)).toThrow(
+    'indexing policy',
+  );
+  writeFileSync(
+    join(dist, 'robots.txt'),
+    `User-agent: *\nDisallow:\nSitemap: ${productionUrl}sitemap.xml\n`,
+  );
+  packageRelease(dist, second, revision, evidence, true);
+  expect(verifyRelease(second, revision).allowIndexing).toBe(true);
+  expect(readFileSync(join(second, vercelOutput, 'config.json'), 'utf8')).toContain(
+    '"missing":[{"type":"host"',
+  );
+});
+
 it('confines the protection bypass to immutable deployment requests and detects failed staging', async () => {
   const { dist, directory, evidence } = fixture();
   packageRelease(dist, directory, revision, evidence);
@@ -96,6 +112,7 @@ it('confines the protection bypass to immutable deployment requests and detects 
           'Cache-Control': path.startsWith('profile/')
             ? 'immutable'
             : 'must-revalidate',
+          'X-Robots-Tag': 'noindex',
         },
       }),
     );
@@ -107,6 +124,14 @@ it('confines the protection bypass to immutable deployment requests and detects 
     request,
   );
   await smokeDeployment(productionUrl, release, 'fixture-bypass', request);
+  await expect(
+    smokeDeployment(
+      productionUrl,
+      { ...release, allowIndexing: true },
+      undefined,
+      request,
+    ),
+  ).rejects.toThrow('unexpected indexing policy');
   await expect(
     smokeDeployment('https://portfolio-immutable.vercel.app/', release, undefined, () =>
       Promise.resolve(new Response('', { status: 401 })),
@@ -138,6 +163,27 @@ it('keeps the main and PR entry points on one verification pipeline and gates pr
   expect(workflow.jobs.vercel.environment).toBe('vercel-production');
   expect(workflow.jobs.vercel.if).toContain("vars.VERCEL_PUBLISH_ENABLED == 'true'");
   expect(workflow.jobs.vercel.if).toContain("needs.verification.result == 'success'");
+});
+
+it('hands off PR rendered coverage even when a subsequent quality result is red', () => {
+  const workflow = z
+    .object({
+      jobs: z.object({
+        site: z.object({
+          steps: z.array(
+            z.object({
+              name: z.string().optional(),
+              if: z.string().optional(),
+            }),
+          ),
+        }),
+      }),
+    })
+    .parse(parse(readFileSync('.github/workflows/verify.yml', 'utf8')));
+  const step = workflow.jobs.site.steps.find(
+    ({ name }) => name === 'Preserve rendered URL inventory',
+  );
+  expect(step?.if).toBe("${{ !cancelled() && steps.external.outcome == 'success' }}");
 });
 
 it('records the deployment behind the serving alias for rollback', () => {

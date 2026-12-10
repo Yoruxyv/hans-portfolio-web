@@ -52,6 +52,12 @@ export async function smokeDeployment(
       signal: AbortSignal.timeout(15_000),
     });
     assert.equal(response.status, 200, `The deployment did not serve /${path}.`);
+    const noindex = /\bnoindex\b/i.test(response.headers.get('x-robots-tag') ?? '');
+    assert.equal(
+      noindex,
+      origin !== productionUrl || !release.allowIndexing,
+      `The deployment returned an unexpected indexing policy for /${path}.`,
+    );
     const bytes = new Uint8Array(await response.arrayBuffer());
     assert.equal(bytes.length, file.bytes, `Deployed size differs for /${path}.`);
     assert.equal(sha256(bytes), file.sha256, `Deployed bytes differ for /${path}.`);
@@ -216,6 +222,7 @@ async function publish() {
     revision,
     manifestSha256: release.manifestSha256,
     observations: release.observations,
+    allowIndexing: release.allowIndexing,
     deploymentId: id,
     deploymentUrl: url,
     previousProductionId: previous,

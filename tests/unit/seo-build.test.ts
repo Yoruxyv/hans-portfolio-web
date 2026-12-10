@@ -39,6 +39,7 @@ interface BuildOptions {
   canonical?: string;
   config?: string;
   allowIndexing?: boolean;
+  indexingAtEdge?: boolean;
   vercelEnvironment?: 'preview';
 }
 
@@ -50,6 +51,7 @@ async function compile(
     canonical,
     config = releaseConfig,
     allowIndexing = false,
+    indexingAtEdge = false,
     vercelEnvironment,
   }: BuildOptions,
 ) {
@@ -81,6 +83,7 @@ async function compile(
         PORTFOLIO_REQUIRE_LIVE: '0',
         PORTFOLIO_VISUAL_CONTENT: '0',
         PORTFOLIO_ALLOW_INDEXING: allowIndexing ? '1' : undefined,
+        PORTFOLIO_INDEXING_AT_EDGE: indexingAtEdge ? '1' : undefined,
         VERCEL_ENV: vercelEnvironment,
       },
       timeout: 30_000,
@@ -201,12 +204,21 @@ it('rejects a mismatched effective base even when PORTFOLIO_BASE is unset', asyn
 it('keeps a Vercel preview non-indexable even when release mode and opt-in are supplied', async () => {
   await compile('protected-preview', {
     allowIndexing: true,
+    indexingAtEdge: true,
     vercelEnvironment: 'preview',
   });
   expect(await readOutput('protected-preview', 'index.html')).toContain(
     'name="robots" content="noindex"',
   );
   expect(await readOutput('protected-preview', 'robots.txt')).not.toContain('Sitemap:');
+}, 15_000);
+
+it('keeps the sitemap unadvertised while Vercel controls production indexing', async () => {
+  await compile('edge-policy', { indexingAtEdge: true });
+  expect(await readOutput('edge-policy', 'index.html')).not.toContain(
+    'content="noindex"',
+  );
+  expect(await readOutput('edge-policy', 'robots.txt')).not.toContain('Sitemap:');
 }, 15_000);
 
 it.each([

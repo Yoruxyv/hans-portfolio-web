@@ -1,7 +1,10 @@
 export const releaseBuild = import.meta.env.PROD && import.meta.env.MODE === 'release';
 
-export const indexable =
+const publicRelease =
   releaseBuild &&
-  process.env.PORTFOLIO_ALLOW_INDEXING === '1' &&
   process.env.VERCEL_ENV !== 'preview' &&
   process.env.PORTFOLIO_VISUAL_CONTENT !== '1';
+
+export const indexable = publicRelease && process.env.PORTFOLIO_ALLOW_INDEXING === '1';
+export const indexingAtEdge =
+  publicRelease && process.env.PORTFOLIO_INDEXING_AT_EDGE === '1';

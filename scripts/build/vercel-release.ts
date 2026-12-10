@@ -15,9 +15,17 @@ const snapshotKeys = [
   'activityObservedAt',
 ] as const;
 
-const config = {
+const config = (allowIndexing: boolean) => ({
   version: 3,
   routes: [
+    {
+      src: '^/.*$',
+      ...(allowIndexing
+        ? { missing: [{ type: 'host', value: '^yoruxyv\\.dev$' }] }
+        : {}),
+      headers: { 'X-Robots-Tag': 'noindex' },
+      continue: true,
+    },
     {
       src: '^/(?:_astro/[^/]+|profile/[a-f0-9]{64}\\.webp)$',
       headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
@@ -31,7 +39,7 @@ const config = {
     { src: '^/$', dest: '/index.html' },
     { handle: 'filesystem' },
   ],
-};
+});
 
 export const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex');
@@ -73,6 +81,7 @@ function manifest(
   directory: string,
   revision: string,
   evidence: Record<string, unknown>,
+  allowIndexing: boolean,
 ) {
   assert(
     /^[a-f0-9]{40}$/.test(revision),
@@ -86,7 +95,7 @@ function manifest(
   assertFresh(observations);
   assert.equal(
     readFileSync(join(directory, vercelOutput, 'config.json'), 'utf8'),
-    JSON.stringify(config) + '\n',
+    JSON.stringify(config(allowIndexing)) + '\n',
     'Release routing configuration differs.',
   );
   const files = inventory(join(directory, vercelOutput));
@@ -124,7 +133,16 @@ function manifest(
     html.includes(`<link rel="canonical" href="${productionUrl}">`),
     'The packaged build must use the production canonical.',
   );
-  return { revision, observations, avatarSha256, htmlSha256, files };
+  const robots = readFileSync(
+    join(directory, vercelOutput, 'static/robots.txt'),
+    'utf8',
+  );
+  assert.equal(
+    robots.match(/^Sitemap: .*$/gm)?.join('\n') ?? '',
+    allowIndexing ? `Sitemap: ${productionUrl}sitemap.xml` : '',
+    'The sitemap advertisement must agree with the indexing policy.',
+  );
+  return { revision, observations, avatarSha256, htmlSha256, allowIndexing, files };
 }
 
 export function packageRelease(
@@ -132,6 +150,7 @@ export function packageRelease(
   directory: string,
   revision: string,
   evidence: unknown,
+  allowIndexing = false,
 ) {
   inventory(dist);
   mkdirSync(directory, { recursive: false });
@@ -142,8 +161,11 @@ export function packageRelease(
     errorOnExist: true,
     force: false,
   });
-  writeFileSync(join(output, 'config.json'), JSON.stringify(config) + '\n');
-  const release = manifest(directory, revision, object(evidence));
+  writeFileSync(
+    join(output, 'config.json'),
+    JSON.stringify(config(allowIndexing)) + '\n',
+  );
+  const release = manifest(directory, revision, object(evidence), allowIndexing);
   writeFileSync(
     join(directory, 'manifest.json'),
     JSON.stringify(release, null, 2) + '\n',
@@ -154,6 +176,8 @@ export function packageRelease(
 export function verifyRelease(directory: string, revision: string) {
   const stored = readFileSync(join(directory, 'manifest.json'), 'utf8');
   const metadata = object(JSON.parse(stored));
+  const allowIndexing = metadata['allowIndexing'];
+  assert(typeof allowIndexing === 'boolean', 'The release indexing policy is missing.');
   const observations = metadata['observations'];
   assert(
     Array.isArray(observations) &&
@@ -163,11 +187,18 @@ export function verifyRelease(directory: string, revision: string) {
       ),
     'Invalid release observations.',
   );
-  const reconstructed = manifest(directory, revision, {
-    ...Object.fromEntries(snapshotKeys.map((key, index) => [key, observations[index]])),
-    avatarSha256: metadata['avatarSha256'],
-    htmlSha256: metadata['htmlSha256'],
-  });
+  const reconstructed = manifest(
+    directory,
+    revision,
+    {
+      ...Object.fromEntries(
+        snapshotKeys.map((key, index) => [key, observations[index]]),
+      ),
+      avatarSha256: metadata['avatarSha256'],
+      htmlSha256: metadata['htmlSha256'],
+    },
+    allowIndexing,
+  );
   assert(
     stored === JSON.stringify(reconstructed, null, 2) + '\n',
     'Release manifest or payload changed.',
@@ -184,6 +215,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       directory,
       revision,
       JSON.parse(readFileSync('.quality/live-build.json', 'utf8')),
+      process.env.PORTFOLIO_ALLOW_INDEXING === '1',
     );
   } else {
     assert.equal(process.argv[2], 'verify');

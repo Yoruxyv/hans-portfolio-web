@@ -2,7 +2,7 @@
 import { profile } from '@/profile/editorial';
 import { githubAccount, githubProfileUrl } from '@/profile/identity';
 import provenance from '@/content/provenance.json';
-import { indexable, releaseBuild } from './indexing';
+import { indexable, indexingAtEdge, releaseBuild } from './indexing';
 import { canonicalHome, socialImage } from './site';
 
 const home = canonicalHome();
@@ -54,7 +54,7 @@ const jsonLd = JSON.stringify(graph).replaceAll('<', '\\u003c');
 
 <title>{profile.seo.title}</title>
 <meta name="description" content={profile.seo.description} />
-{!indexable && <meta name="robots" content="noindex" />}
+{!indexable && !indexingAtEdge && <meta name="robots" content="noindex" />}
 <link rel="canonical" href={home.href} />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content={profile.displayName} />

@@ -43,6 +43,7 @@ jobs:
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
       PORTFOLIO_BASE: /
+      PORTFOLIO_INDEXING_AT_EDGE: '1'
       PORTFOLIO_REQUIRE_LIVE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
