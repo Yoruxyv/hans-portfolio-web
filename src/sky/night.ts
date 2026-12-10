@@ -476,15 +476,16 @@ function createEngine(
   }
   function paintTail(
     context: CanvasRenderingContext2D,
-    points: Point[],
+    shot: Shot,
     headIndex: number,
-    color: string,
     fade: number,
   ) {
+    const color = colors[shot.color];
+    if (!color) return;
     const start = Math.max(0, headIndex - 27);
     for (let i = start + 1; i <= headIndex; i++) {
-      const a = points[i - 1];
-      const b = points[i];
+      const a = shot.points[i - 1];
+      const b = shot.points[i];
       if (!a || !b) continue;
       const strength = (i - start) / (headIndex - start);
       const readable = Math.max(0.48, readability(b.x, b.y));
@@ -497,23 +498,18 @@ function createEngine(
       context.stroke();
     }
   }
-  function paintShot(context: CanvasRenderingContext2D, shot: Shot) {
-    const age = elapsed - shot.born;
-    const progress = Math.min(1, age / shot.duration);
-    const headIndex = Math.max(1, Math.floor(progress * 100));
-    const finalFade =
-      age > shot.duration
-        ? Math.max(0, 1 - (age - shot.duration) / (shot.life - shot.duration))
-        : 1;
+  function paintTrace(
+    context: CanvasRenderingContext2D,
+    shot: Shot,
+    headIndex: number,
+    fade: number,
+  ) {
     const color = colors[shot.color];
-    const sprite = sprites[shot.color];
     const first = shot.points[0];
-    const head = shot.points[headIndex];
-    if (!color || !sprite) return;
-    if (!first || !head) return;
+    if (!color || !first) return;
     // A dim complete trace makes the gesture readable; the moving tail stays brighter.
     context.lineWidth = 0.75;
-    context.strokeStyle = 'rgba(' + color + ',' + (0.13 * finalFade).toFixed(3) + ')';
+    context.strokeStyle = 'rgba(' + color + ',' + (0.13 * fade).toFixed(3) + ')';
     context.beginPath();
     context.moveTo(first.x, first.y);
     for (let index = 1; index <= headIndex; index++) {
@@ -521,9 +517,21 @@ function createEngine(
       if (point) context.lineTo(point.x, point.y);
     }
     context.stroke();
-    paintTail(context, shot.points, headIndex, color, finalFade);
+  }
+  function paintShot(context: CanvasRenderingContext2D, shot: Shot) {
+    const age = elapsed - shot.born;
+    const headIndex = clamp(Math.floor((age / shot.duration) * 100), 1, 100);
+    const fade = Math.max(
+      0,
+      1 - Math.max(0, age - shot.duration) / (shot.life - shot.duration),
+    );
+    const sprite = sprites[shot.color];
+    const head = shot.points[headIndex];
+    if (!sprite || !head) return;
+    paintTrace(context, shot, headIndex, fade);
+    paintTail(context, shot, headIndex, fade);
     const size = width < 700 ? 35 : 42;
-    context.globalAlpha = finalFade * Math.max(0.55, readability(head.x, head.y));
+    context.globalAlpha = fade * Math.max(0.55, readability(head.x, head.y));
     context.drawImage(sprite.bright, head.x - size / 2, head.y - size / 2, size, size);
     context.globalAlpha = 1;
   }
