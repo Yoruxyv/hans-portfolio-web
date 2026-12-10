@@ -1,5 +1,108 @@
 import { expect, test } from '@playwright/test';
 
+test('lower sky draws temporary constellations with different paths', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(100));
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+    const context = CanvasRenderingContext2D.prototype;
+    const stroke: unknown = Object.getOwnPropertyDescriptor(context, 'stroke')?.value;
+    if (typeof stroke !== 'function') throw new Error('Missing Canvas stroke');
+    Object.defineProperty(context, 'stroke', {
+      value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+        const [visible, length] = this.getLineDash();
+        if (this.canvas.id === 'portfolio-night-canvas' && visible && length) {
+          const { dataset } = this.canvas;
+          dataset.traced = String(Number(dataset.traced ?? 0) + 1);
+          dataset.pathLength = String(length);
+          if (visible < length) dataset.drawing = 'true';
+        }
+        Reflect.apply(stroke, this, args);
+      },
+    });
+  });
+  await page.goto('./');
+  await page.evaluate(() => {
+    scrollTo({ top: 1044, behavior: 'instant' });
+  });
+  const sky = page.locator('#portfolio-night-canvas');
+
+  await page.clock.runFor(5_500);
+  await expect(sky).toHaveAttribute('data-drawing', 'true');
+  const first = Number(await sky.getAttribute('data-path-length'));
+  expect(first).toBeGreaterThan(0);
+
+  await page.clock.runFor(4_500);
+  const finished = await sky.getAttribute('data-traced');
+  await page.clock.runFor(2_000);
+  await expect(sky).toHaveAttribute('data-traced', finished ?? '');
+
+  await page.clock.runFor(6_500);
+  const second = Number(await sky.getAttribute('data-path-length'));
+  expect(Number(await sky.getAttribute('data-traced'))).toBeGreaterThan(
+    Number(finished),
+  );
+  expect(Math.abs(first - second)).toBeGreaterThan(12);
+});
+
+test('automatic and footer shooting stars use varied lower-sky origins', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(100));
+  await page.addInitScript(() => {
+    let seed = 43;
+    Math.random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const context = CanvasRenderingContext2D.prototype;
+    const move: unknown = Object.getOwnPropertyDescriptor(context, 'moveTo')?.value;
+    if (typeof move !== 'function') throw new Error('Missing Canvas moveTo');
+    Object.defineProperty(context, 'moveTo', {
+      value(this: CanvasRenderingContext2D, x: number, y: number) {
+        if (this.canvas.id === 'portfolio-night-canvas' && this.lineWidth === 0.75) {
+          const { dataset } = this.canvas;
+          if (dataset.originLaunch !== dataset.launchCount) {
+            dataset.origin = `${x},${y}`;
+            dataset.originLaunch = dataset.launchCount;
+          }
+        }
+        Reflect.apply(move, this, [x, y]);
+      },
+    });
+  });
+  await page.goto('./');
+  const sky = page.locator('#portfolio-night-canvas');
+  const send = page.getByRole('button', { name: 'Send a shooting star' });
+  await send.evaluate((button) => {
+    button.scrollIntoView({ behavior: 'instant' });
+  });
+  await page.clock.runFor(6_500);
+  await expect(sky).toHaveAttribute('data-launch-count', '0');
+  await page.clock.runFor(6_000);
+  await expect(sky).toHaveAttribute('data-launch-count', '1');
+  const ambient = await sky.getAttribute('data-origin');
+  expect(ambient).toBeTruthy();
+
+  await send.focus();
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
+  await expect(sky).toHaveAttribute('data-launch-count', '2');
+  const first = await sky.getAttribute('data-origin');
+  expect(first).not.toBe(ambient);
+
+  await page.clock.runFor(2_100);
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
+  await expect(sky).toHaveAttribute('data-launch-count', '3');
+  expect(await sky.getAttribute('data-origin')).not.toBe(first);
+});
+
 for (const fault of ['program', 'buffer', 'texture', 'binding', 'upload'] as const) {
   test(`painting falls back when WebGL ${fault} setup fails`, async ({ page }) => {
     await page.addInitScript((failure) => {

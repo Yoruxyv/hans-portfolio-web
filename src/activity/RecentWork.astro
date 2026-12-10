@@ -24,7 +24,7 @@ const items = snapshot?.items.map((merge) => {
     aria-labelledby="recent-work-title"
     data-no-sky
   >
-    <div class="section-heading">
+    <div class="section-heading reveal">
       <h2 id="recent-work-title">
         What I've been <em>busy with.</em>
       </h2>
@@ -33,7 +33,7 @@ const items = snapshot?.items.map((merge) => {
     {items?.length ? (
       <ol class="recent-timeline" role="list">
         {items.map((item) => (
-          <li>
+          <li class="reveal">
             <span class="recent-star" aria-hidden="true">
               ✦
             </span>

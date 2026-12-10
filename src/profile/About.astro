@@ -13,8 +13,8 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
 ---
 
 <section class="about-section shell" id="about" aria-labelledby="about-title">
-  <div class="about-grid reveal">
-    <div class="profile">
+  <div class="about-grid">
+    <div class="profile reveal">
       <div class="profile-photo-wrap">
         <img
           class="profile-photo"
@@ -91,7 +91,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
         </a>
       </nav>
     </div>
-    <div class="about-copy">
+    <div class="about-copy reveal">
       <p class="eyebrow">The person behind the commits</p>
       <h2 id="about-title">
         Hi, I’m {profile.name.given}.
@@ -113,7 +113,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
         </div>
       </div>
     </div>
-    <section class="about-interests" aria-labelledby="interests-title">
+    <section class="about-interests reveal" aria-labelledby="interests-title">
       <h3 id="interests-title">A few things I enjoy</h3>
       <dl class="interest-list">
         {profile.interests.map(({ label, value, link }) => (
@@ -138,7 +138,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
       </dl>
     </section>
     <aside
-      class="collaboration-note"
+      class="collaboration-note reveal"
       id="contact"
       aria-labelledby="collaboration-title"
     >

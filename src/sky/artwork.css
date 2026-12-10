@@ -271,13 +271,39 @@ body.motion-off .painting-parallax {
   background: transparent;
 }
 .portfolio-night::before {
+  --night-haze:
+    radial-gradient(ellipse at 10% 24%, rgba(43, 66, 127, 0.11), transparent 48%),
+    radial-gradient(ellipse at 92% 70%, rgba(53, 65, 105, 0.09), transparent 45%);
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse at 10% 24%, rgba(43, 66, 127, 0.11), transparent 48%),
-    radial-gradient(ellipse at 92% 70%, rgba(53, 65, 105, 0.09), transparent 45%);
+  background: var(--night-haze);
   pointer-events: none;
+}
+/* Keep the lower-sky texture out of the initial hero load. */
+@media (forced-colors: none) {
+  body:has(#site-header.scrolled) .portfolio-night.is-ready::before {
+    background:
+      url('../assets/night-currents.webp') 53% 50% / cover no-repeat,
+      var(--night-haze);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    body:has(#site-header.scrolled):not(.motion-off, .studio-open)
+      .portfolio-night.is-ready::before {
+      animation: night-drift linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes night-drift {
+  from {
+    transform: translateX(-1%) scale(1.07);
+  }
+  to {
+    transform: translate(2%, -2%) scale(1.07);
+  }
 }
 .portfolio-night canvas,
 .portfolio-night .night-sky-fallback {

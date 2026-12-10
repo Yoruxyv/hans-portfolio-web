@@ -33,26 +33,6 @@
   filter: drop-shadow(0 0 10px #f4d58b70);
   transform-origin: center;
 }
-.closing-inner.in-view .closing-star {
-  animation: closing-star-arrive 1.6s cubic-bezier(0.22, 0.6, 0.22, 1) both;
-}
-@keyframes closing-star-arrive {
-  0% {
-    opacity: 0.45;
-    transform: scale(0.8);
-    filter: drop-shadow(0 0 2px #f4d58b22);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(1.12);
-    filter: drop-shadow(0 0 20px #f4d58b9a);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: drop-shadow(0 0 10px #f4d58b70);
-  }
-}
 .closing-note .eyebrow {
   font-size: 11px;
   letter-spacing: 0.19em;
@@ -101,10 +81,6 @@
 .quote-context {
   font-size: 11px;
 }
-body.motion-off .closing-star,
-body.motion-off .closing-inner.in-view .closing-star {
-  animation: none !important;
-}
 @media (max-width: 580px) {
   .closing-note {
     padding-block: 60px 57px;
@@ -127,12 +103,6 @@ body.motion-off .closing-inner.in-view .closing-star {
   }
   .closing-attribution {
     margin-top: 23px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .closing-star,
-  .closing-inner.in-view .closing-star {
-    animation: none !important;
   }
 }
 @media print {

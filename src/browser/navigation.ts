@@ -9,6 +9,8 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   );
   let active: HTMLAnchorElement | undefined;
   let frame = 0;
+  let lastY = scrollY;
+  let upward = false;
 
   function updateLocation() {
     // Use a reading line within the old observer band. Document order breaks overlap ties.
@@ -28,6 +30,8 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
 
   const update = () => {
     frame = 0;
+    if (scrollY !== lastY) upward = scrollY < lastY;
+    lastY = scrollY;
     header?.classList.toggle('scrolled', scrollY > 16);
     const range = document.documentElement.scrollHeight - innerHeight;
     progress?.style.setProperty(
@@ -63,20 +67,36 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   update();
   if (!('IntersectionObserver' in window)) return;
 
+  // The wider reset zone absorbs the animated travel and small scroll reversals.
   const reveal = new IntersectionObserver(
-    (entries, observer) => {
-      for (const entry of entries.filter((item) => item.isIntersecting)) {
-        if (motion()) entry.target.classList.add('in-view');
-        observer.unobserve(entry.target);
+    (entries) => {
+      if (!motion() || document.hidden) return;
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || target.classList.contains('in-view')) continue;
+        target.classList.toggle('reveal-up', upward);
+        target.classList.add('in-view');
       }
     },
-    { threshold: 0.08 },
+    // Account for the fixed header and the animation's starting translation.
+    { rootMargin: '-108px 0px -20px' },
   );
-  for (const element of document.querySelectorAll('.reveal')) reveal.observe(element);
+  const reset = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) target.classList.remove('in-view');
+      }
+    },
+    { rootMargin: '96px 0px' },
+  );
+  for (const element of document.querySelectorAll('.reveal')) {
+    reset.observe(element);
+    reveal.observe(element);
+  }
   signal.addEventListener(
     'abort',
     () => {
       reveal.disconnect();
+      reset.disconnect();
     },
     { once: true },
   );

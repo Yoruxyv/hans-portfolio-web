@@ -1,3 +1,13 @@
+---
+// Nearby stars from the same depth plane, within the minimum live star count.
+const constellations = [
+  [6, 51, 36, 33, 63, 18],
+  [32, 74, 2, 71, 65],
+  [37, 16, 1, 64],
+  [48, 66, 69, 60, 54],
+];
+---
+
 <div
   class="portfolio-night"
   id="portfolio-night"
@@ -5,6 +15,7 @@
   data-running="false"
   data-active-shot-count="0"
   data-last-interaction="ready"
+  data-constellations={constellations.map((path) => path.join(',')).join(';')}
 >
   <svg
     class="night-sky-fallback"
