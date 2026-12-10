@@ -1,36 +1,44 @@
 # Hans Valerie · Starry Night portfolio
 
-A static Astro portfolio for Hans Valerie’s projects and public open-source contributions. Astro renders the content at build time. TypeScript controllers in the browser handle navigation, dialogs, filters, and artwork.
+A personal portfolio of developer tools, engineering case studies, and open-source contributions, set against Vincent van Gogh’s _The Starry Night_.
+
+![Desktop portfolio hero with Hans Valerie’s introduction over Vincent van Gogh’s The Starry Night](docs/assets/starry-night-hero.webp)
+
+## Selected work
+
+- **Tachyron** explores parallel image processing through a benchmark with inspectable measurements and output checks.
+- **Semantix** is an asynchronous Python library that caches responses for semantically similar prompts.
+- **RepoDitor** is a Windows desktop editor for local R.E.P.O. saves, with typed operations, validation, and backups.
+- **PanganKita** is a Flutter team prototype for discovering and collecting surplus food nearby in Indonesia.
+
+The contribution archive links to merged pull requests and shows the source and tests behind selected code, documentation, and localization changes.
 
 ## Run locally
 
-Use Node.js 24.x. The repository’s `.nvmrc` sets the same major version in CI. Run `npm ci` in the repository root before starting either preview.
+Use Node.js 24.x, as pinned by [`.nvmrc`](.nvmrc). Install dependencies with `npm ci` from the repository root.
 
-| Preview                        | Commands in Windows PowerShell or Linux Bash                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Offline development            | `npm run dev`                                                                                      |
-| Authenticated live development | Sign in once with `gh auth login`, then run `npm run dev:live`. An existing `GH_TOKEN` also works. |
-| Static output                  | Run `npm run build`, then `npm run preview` to serve `dist/`.                                      |
+| Mode                | Command                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Offline development | `npm run dev` uses the bundled profile image and historical contribution data.                                      |
+| Live development    | Run `gh auth login` or provide an existing `GH_TOKEN`, then run `npm run dev:live` to refresh the public snapshots. |
+| Static preview      | Run `npm run build`, then `npm run preview` to serve `dist/`.                                                       |
 
-Offline mode uses the historical contribution fixture and bundled profile image. The live command refreshes the public snapshots before starting Astro so you can preview the activity timeline. Follow the maintainer guide for shell-specific environment commands and a live static preview at the GitHub Pages subpath. [Local preview commands](docs/content-and-sync.md#local-preview-commands)
+Use `npm run sync` to refresh all three public snapshots without starting the dev server. The maintainer guide covers shell-specific commands, credential handling, and previewing an authenticated build at the release subpath. [Local previews and synchronization](docs/content-and-sync.md#local-preview-commands)
 
-To test all supported browsers and the local quality gate, install Chromium, Firefox and WebKit with Playwright, then run `npm run quality`.
+To run the local quality gate, install the browsers with `npx playwright install chromium firefox webkit`, then run `npm run quality`. Run `npm run content:check` for editorial changes and `npm run typecheck` to verify Astro and TypeScript configuration. In VS Code, use the recommended Astro extension and select **TypeScript: Select TypeScript Version → Use Workspace Version**. [Verification and release](docs/verification-and-release.md) · [Windows compiler file-lock recovery](docs/verification-and-release.md#windows-astro-compiler-file-lock)
 
-## Editing in VS Code
+## Architecture and customization
 
-Open the repository root, run `npm ci` under Node 24, and install the recommended Astro extension. In a TypeScript file, use **TypeScript: Select TypeScript Version → Use Workspace Version** to load the lockfile’s SDK from `node_modules/typescript/lib`. Keep personal preferences in VS Code User Settings. Run `npm run typecheck` to verify resolution of the inherited Astro config. [VS Code workspace TypeScript](https://code.visualstudio.com/docs/typescript/typescript-transpiling#_using-the-workspace-version-of-typescript) · [Recover from a Windows compiler file lock](docs/verification-and-release.md#windows-astro-compiler-file-lock)
+Astro renders static HTML and media from editorial JSON and optional GitHub snapshots. TypeScript in the browser handles navigation, dialogs, contribution filters, and motion. GitHub acquisition and validation run before the build. [Architecture and styling](docs/architecture.md)
 
-Run `npm run content:check` before previewing edits. The [customization table](docs/content-and-sync.md#change-the-portfolio) lists the file for each change.
+Edit the [profile](src/content/profile.json), [project catalog](src/content/projects.json), or [contribution stories](src/content/stories.json), then run `npm run content:check`. The [customization guide](docs/content-and-sync.md#change-the-portfolio) covers identity, screenshot provenance, and theme tokens. See [search and sharing](docs/search-and-sharing.md) for release metadata and the website’s sharing card.
 
-## Maintainer guides
+## Contributing
 
-- [Architecture and styling](docs/architecture.md) explains folder ownership, browser entry points, scoped styles and rendering lifecycles.
-- [Content and GitHub synchronization](docs/content-and-sync.md) explains what to edit, what updates automatically, and how to recover a refresh.
-- [Verification and release](docs/verification-and-release.md) covers local checks, CI, Dependabot and a planned GitHub Pages release.
-- [Evidence and asset credits](docs/evidence-and-credits.md) links the historical benchmark, artwork, fonts, screenshots and quotation sources.
+Use the [issue tracker](https://github.com/Yoruxyv/hans-portfolio-web/issues) for bugs and factual corrections. Discuss substantial changes before opening a pull request. Follow the existing PR template and include the checks you ran and sources for any changed claims or assets. Use the [security policy](SECURITY.md) for private vulnerability reports.
 
-## Attribution
+## License & Attribution
 
-Hans Valerie ([@Yoruxyv](https://github.com/Yoruxyv)) created this portfolio. If you reference or reuse parts of it, please credit Hans and link to [the original repository](https://github.com/Yoruxyv/hans-portfolio-web). Please get in touch before substantially reusing or republishing the portfolio.
+Hans Valerie ([@Yoruxyv](https://github.com/Yoruxyv)) created this portfolio. This draft proposes **AGPL-3.0-only** for the original software and design implementation identified in the [licensing scope](docs/licensing.md). The proposed grant takes effect only when the maintainer approves and publishes it. See the [GNU AGPL v3 text](LICENSE) and [NOTICE](NOTICE) for the proposed terms and attribution.
 
-Artwork, typefaces, third-party screenshots and other assets carry their own credits and rights. [Evidence and asset credits](docs/evidence-and-credits.md)
+Personal identity, editorial content, and the README screenshot are outside the proposed grant. The public-domain painting reproduction and separately licensed fonts, marks, excerpts, and other assets retain their respective status or terms. [Evidence and asset credits](docs/evidence-and-credits.md)
