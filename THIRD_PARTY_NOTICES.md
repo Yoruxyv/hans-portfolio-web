@@ -1,3 +1,3 @@
 # Third-party notices
 
-Projects, repositories, and contributions featured in this portfolio are presented for professional, educational, and illustrative purposes. Their inclusion demonstrates my involvement and does not imply ownership, affiliation, or endorsement. Third-party materials remain subject to their respective rights and licensing terms. Original sources and applicable attribution are documented in the evidence and asset credits.
+Featured projects and contributions document my involvement. Third-party artwork, imagery, fonts, marks, and vendored material retain their applicable rights and notices. See [Evidence and asset credits](docs/evidence-and-credits.md) for source records and bundled notices, and [Licensing scope](docs/licensing.md) for the portfolio’s own terms.

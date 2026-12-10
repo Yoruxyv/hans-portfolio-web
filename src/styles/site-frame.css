@@ -110,6 +110,19 @@
 .site-footer a {
   color: #b4c9e9;
 }
+.footer-identity {
+  display: grid;
+  gap: 6px;
+}
+.footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.footer-legal a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .footer-links {
   display: flex;
   gap: 25px;

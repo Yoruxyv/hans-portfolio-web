@@ -36,6 +36,6 @@ The dev server uses bundled data by default. See the [maintainer guides](docs/co
 
 ## Reuse and feedback
 
-If you’re adapting this portfolio, start with the [licensing scope](docs/licensing.md). My proposed AGPL-3.0-only grant remains a draft until I approve and publish it. Use your own identity, writing, photos, and branding, and consult the [attribution](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md), and [customization guide](docs/content-and-sync.md#change-the-portfolio).
+I share the original software and design implementation under [AGPL-3.0-only](LICENSE) with the [Section 7 attribution and origin terms](NOTICE). If you adapt the site, use your own identity, writing, photos, and branding. See the [licensing scope](docs/licensing.md), [third-party notices](THIRD_PARTY_NOTICES.md), and [customization guide](docs/content-and-sync.md#change-the-portfolio).
 
 I welcome bug reports and suggestions in [GitHub Issues](https://github.com/Yoruxyv/hans-portfolio-web/issues). Pull requests are for authorized collaborators. Please use the [private reporting channel](SECURITY.md) for security issues.

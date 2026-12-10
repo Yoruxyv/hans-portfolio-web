@@ -27,6 +27,7 @@ jobs:
       PORTFOLIO_CANONICAL_URL: ${{ inputs.legacy_pages && 'https://yoruxyv.github.io/hans-portfolio-web/' || 'https://yoruxyv.dev/' }}
       PORTFOLIO_ALLOW_INDEXING: ${{ inputs.production && vars.PORTFOLIO_ALLOW_INDEXING == 'true' && '1' || '0' }}
       PORTFOLIO_REQUIRE_LIVE: ${{ inputs.production && '1' || '0' }}
+      PORTFOLIO_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

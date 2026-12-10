@@ -29,7 +29,12 @@ function fixture() {
   workspaces.push(workspace);
   const dist = join(workspace, 'dist');
   mkdirSync(join(dist, 'profile'), { recursive: true });
-  const html = Buffer.from(`<link rel="canonical" href="${productionUrl}">`);
+  const repo = 'https://github.com/Yoruxyv/hans-portfolio-web';
+  const html = Buffer.from(
+    `<link rel="canonical" href="${productionUrl}">` +
+      `<a href="${repo}/tree/${revision}">Source code</a>` +
+      `<a href="${repo}/blob/${revision}/docs/licensing.md">License &amp; attribution</a>`,
+  );
   const avatar = Buffer.from('avatar');
   const avatarSha256 = sha256(avatar);
   writeFileSync(join(dist, 'index.html'), html);
@@ -57,7 +62,7 @@ it('packages the exact verified files with deterministic digests and detects dri
   packageRelease(dist, second, revision, evidence);
   expect(verifyRelease(directory, revision)).toEqual(verifyRelease(second, revision));
   expect(() => verifyRelease(directory, 'b'.repeat(40))).toThrow(
-    'manifest or payload changed',
+    'source and licensing at the verified revision',
   );
   writeFileSync(join(directory, vercelOutput, 'static/robots.txt'), 'unverified bytes');
   expect(() => verifyRelease(directory, revision)).toThrow(

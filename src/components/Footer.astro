@@ -1,10 +1,23 @@
 ---
 import provenance from '@/content/provenance.json';
 import { profile } from '@/profile/editorial';
+
+const repository = 'https://github.com/Yoruxyv/hans-portfolio-web';
+const revision =
+  process.env.PORTFOLIO_SOURCE_REVISION ?? process.env.VERCEL_GIT_COMMIT_SHA;
+const pinned = revision && /^[a-f0-9]{40}$/.test(revision) ? revision : undefined;
+const source = pinned ? `${repository}/tree/${pinned}` : repository;
+const license = `${repository}/blob/${pinned ?? 'main'}/docs/licensing.md`;
 ---
 
 <footer class="site-footer shell">
-  <span class="footer-copyright">© 2026 {profile.displayName}</span>
+  <div class="footer-identity">
+    <span class="footer-copyright">© 2026 {profile.displayName}</span>
+    <div class="footer-legal">
+      <a href={source}>Source code</a>
+      <a href={license}>License &amp; attribution</a>
+    </div>
+  </div>
   <button type="button" class="sky-send sky-footer-play" data-send-star="night">
     <svg
       viewBox="0 0 24 24"
