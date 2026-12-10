@@ -7,8 +7,10 @@ import { canonicalHome, socialImage } from './site';
 
 const home = canonicalHome();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
-if (indexable && process.env.PORTFOLIO_BASE && home.pathname !== base) {
-  throw new Error('The release canonical URL path must match PORTFOLIO_BASE.');
+if (indexable && home.pathname !== base) {
+  throw new Error(
+    `The release canonical URL path "${home.pathname}" must match the effective base "${base}".`,
+  );
 }
 const image = new URL(socialImage.file, home).href;
 const { title, artist } = provenance.artwork;

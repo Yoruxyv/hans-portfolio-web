@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import projectContent from '@/content/projects.json' with { type: 'json' };
+import { approvedTechnologies } from '../fixtures/approved-technologies';
 
 for (const { id, card } of projectContent.projects.filter(
   ({ highlighted }) => highlighted,
@@ -20,37 +21,47 @@ for (const { id, card } of projectContent.projects.filter(
     const labels = row.locator(':scope > span');
     await expect(labels).toHaveText(card.tech);
     await row.scrollIntoViewIfNeeded();
+    const approvedRow = card.tech.every((label) => approvedTechnologies.has(label));
 
     for (const width of [1440, 393, 320]) {
       await page.setViewportSize({ width, height: 900 });
       const marks = await labels.evaluateAll((elements) =>
         elements.map((label) => {
           const icon = label.querySelector('svg');
-          if (!icon) throw new Error('Missing technology icon');
-          const bounds = icon.getBoundingClientRect();
+          const bounds = icon?.getBoundingClientRect();
           const style = getComputedStyle(label);
           return {
-            top: bounds.top,
-            width: bounds.width,
-            height: bounds.height,
-            fill: getComputedStyle(icon).fill,
+            top: label.getBoundingClientRect().top,
             color: style.color,
             background: style.backgroundColor,
             border: style.borderWidth,
+            icon: icon && {
+              width: bounds?.width,
+              height: bounds?.height,
+              fill: getComputedStyle(icon).fill,
+              ariaHidden: icon.getAttribute('aria-hidden'),
+            },
           };
         }),
       );
       const rowTop = marks[0]?.top;
       expect(rowTop).toBeDefined();
-      for (const mark of marks) {
+      for (const [index, mark] of marks.entries()) {
         expect(mark).toMatchObject({
-          top: rowTop,
-          width: 13,
-          height: 13,
-          fill: mark.color,
           background: 'rgba(0, 0, 0, 0)',
           border: '0px',
         });
+        if (approvedRow) expect(mark.top).toBe(rowTop);
+        if (approvedTechnologies.has(card.tech[index] ?? ''))
+          expect(mark.icon).not.toBeNull();
+        if (mark.icon) {
+          expect(mark.icon).toEqual({
+            width: 13,
+            height: 13,
+            fill: mark.color,
+            ariaHidden: 'true',
+          });
+        }
       }
     }
     expect([...origins]).toEqual([new URL(page.url()).origin]);

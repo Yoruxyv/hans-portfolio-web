@@ -2,6 +2,7 @@ import { siDart, siFlutter } from 'simple-icons';
 import { expect, it } from 'vitest';
 import projectContent from '@/content/projects.json';
 import { resolveTechnologyIcon } from '@/projects/technology-icon';
+import { approvedTechnologies } from '../fixtures/approved-technologies';
 
 const curated = new Set(
   projectContent.projects
@@ -9,8 +10,8 @@ const curated = new Set(
     .flatMap(({ card }) => card.tech),
 );
 
-it('resolves each technology used by the highlighted projects', () => {
-  for (const label of curated) {
+it('resolves all seven approved technology marks', () => {
+  for (const label of approvedTechnologies) {
     expect(resolveTechnologyIcon(label)?.path, label).toBeTruthy();
   }
 });

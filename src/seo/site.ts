@@ -23,6 +23,10 @@ export function canonicalHome(
   return home;
 }
 
+export function releaseBase() {
+  return process.env.PORTFOLIO_BASE ?? canonicalHome().pathname;
+}
+
 export const socialImage = {
   file: 'social-card.jpg',
   width: 1200,

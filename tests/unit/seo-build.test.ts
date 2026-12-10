@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
@@ -11,6 +11,7 @@ import projectContent from '@/content/projects.json';
 import { profile } from '@/profile/editorial';
 import { githubProfileUrl } from '@/profile/identity';
 import { canonicalHome } from '@/seo/site';
+import { approvedTechnologies } from '../fixtures/approved-technologies';
 
 const run = promisify(execFile);
 const astro = fileURLToPath(
@@ -19,12 +20,38 @@ const astro = fileURLToPath(
 const productionUrl = 'https://portfolio.example/work/';
 const releaseBase = '/work/';
 const previewBase = '/previews/seo/';
+const releaseConfig = 'astro.release.config.mjs';
+const unknownTechnology = 'Future Portfolio Toolkit';
+const projectWithFallback = projectContent.projects.find(
+  ({ highlighted }) => highlighted,
+);
+if (!projectWithFallback)
+  throw new Error('A highlighted project is needed for the fallback fixture.');
 let output: string;
 
-async function compile(mode: string, base: string, outputName = mode) {
+interface BuildOptions {
+  mode?: 'release' | 'production';
+  base?: string;
+  canonical?: string;
+  config?: string;
+}
+
+async function compile(
+  outputName: string,
+  { mode = 'release', base, canonical, config = releaseConfig }: BuildOptions,
+) {
   await run(
     process.execPath,
-    [astro, 'build', '--mode', mode, '--outDir', join(output, outputName)],
+    [
+      astro,
+      'build',
+      '--config',
+      config,
+      '--mode',
+      mode,
+      '--outDir',
+      join(output, outputName),
+    ],
     {
       env: {
         ...process.env,
@@ -37,7 +64,7 @@ async function compile(mode: string, base: string, outputName = mode) {
         VITEST: undefined,
         ASTRO_TELEMETRY_DISABLED: '1',
         PORTFOLIO_BASE: base,
-        PORTFOLIO_CANONICAL_URL: productionUrl,
+        PORTFOLIO_CANONICAL_URL: canonical,
         PORTFOLIO_REQUIRE_LIVE: '0',
         PORTFOLIO_VISUAL_CONTENT: '0',
       },
@@ -46,13 +73,44 @@ async function compile(mode: string, base: string, outputName = mode) {
   );
 }
 
+async function fallbackFixtureConfig() {
+  const projectsFile = join(output, 'projects.json');
+  const projects = projectContent.projects.map((project) =>
+    project.id === projectWithFallback?.id
+      ? {
+          ...project,
+          card: { ...project.card, tech: [...project.card.tech, unknownTechnology] },
+        }
+      : project,
+  );
+  await writeFile(projectsFile, JSON.stringify({ ...projectContent, projects }));
+  const configFile = join(output, 'astro.preview.config.mjs');
+  await writeFile(
+    configFile,
+    `import config from '../../astro.config.mjs';
+export default {
+  ...config,
+  vite: {
+    resolve: { alias: [{ find: '@/content/projects.json', replacement: ${JSON.stringify(projectsFile.replaceAll('\\', '/'))} }] },
+  },
+};\n`,
+  );
+  return relative(process.cwd(), configFile);
+}
+
 beforeAll(async () => {
   const scratch = fileURLToPath(new URL('../../.quality/', import.meta.url));
   await mkdir(scratch, { recursive: true });
   output = await mkdtemp(join(scratch, 'seo-artifacts-'));
-  await compile('release', releaseBase);
-  await compile('release', releaseBase, 'release-repeat');
-  await compile('production', previewBase);
+  const release = { base: releaseBase, canonical: productionUrl };
+  await compile('release', release);
+  await compile('release-repeat', release);
+  await compile('production', {
+    mode: 'production',
+    base: previewBase,
+    canonical: productionUrl,
+    config: await fallbackFixtureConfig(),
+  });
 }, 95_000);
 
 afterAll(async () => {
@@ -70,6 +128,49 @@ const text = (element: DefaultTreeAdapterTypes.Element) =>
 async function readOutput(mode: string, file: string) {
   return readFile(join(output, mode, file), 'utf8');
 }
+
+it.each([
+  {
+    name: 'pages-default',
+    mode: 'release',
+    base: '/hans-portfolio-web/',
+    canonical: 'https://yoruxyv.github.io/hans-portfolio-web/',
+  },
+  {
+    name: 'root-release',
+    mode: 'release',
+    base: '/',
+    canonical: 'https://portfolio.example/',
+  },
+  { name: 'root-preview', mode: 'production', base: '/', canonical: productionUrl },
+] as const)(
+  'uses the expected canonical and effective base for $name',
+  async ({ name, mode, base, canonical }) => {
+    await compile(name, {
+      mode,
+      ...(name === 'pages-default' ? {} : { canonical }),
+      config: mode === 'production' ? 'astro.config.mjs' : releaseConfig,
+    });
+    const html = await readOutput(name, 'index.html');
+    expect(html).toContain(`<link rel="canonical" href="${canonical}">`);
+    expect(html).toContain(`href="${base}favicon.svg"`);
+    expect(html.includes('name="robots" content="noindex"')).toBe(
+      mode === 'production',
+    );
+  },
+);
+
+it('rejects a release whose explicit base differs from the canonical path', async () => {
+  await expect(
+    compile('mismatched-release', { base: '/', canonical: productionUrl }),
+  ).rejects.toThrow(/must match the effective base/);
+});
+
+it('rejects a mismatched effective base even when PORTFOLIO_BASE is unset', async () => {
+  await expect(compile('missing-base', { config: 'astro.config.mjs' })).rejects.toThrow(
+    /must match the effective base/,
+  );
+});
 
 it.each([
   ['release', releaseBase, true],
@@ -198,33 +299,53 @@ it('ships the raster sharing image and correctly sized favicon fallbacks', async
   }
 });
 
-it.each(projectContent.projects.filter(({ highlighted }) => highlighted))(
-  'ships monochrome inline technology icons for $name',
-  async ({ id, card }) => {
-    const html = nodes(parse(await readOutput('release', 'index.html')));
-    const article = html.find((element) => attr(element, 'id') === 'project-' + id);
-    const row =
-      article &&
-      nodes(article).find((element) => attr(element, 'class') === 'project-tech');
-    const labels = row?.childNodes.filter((node) => 'tagName' in node) ?? [];
-    expect(labels.map(text)).toEqual(card.tech);
-    for (const label of labels) {
-      const icon = nodes(label).find((element) => element.tagName === 'svg');
-      expect(icon).toBeDefined();
-      if (!icon) continue;
-      expect(
-        Object.fromEntries(icon.attrs.map(({ name, value }) => [name, value])),
-      ).toMatchObject({
-        viewBox: '0 0 24 24',
-        width: '13',
-        height: '13',
-        fill: 'currentColor',
-        'aria-hidden': 'true',
-      });
-      expect(nodes(label).map(({ tagName }) => tagName)).toEqual(['svg', 'path']);
+function expectTechnologyLabels(page: string, id: string, names: string[]) {
+  const html = nodes(parse(page));
+  const article = html.find((element) => attr(element, 'id') === 'project-' + id);
+  const row =
+    article &&
+    nodes(article).find((element) => attr(element, 'class') === 'project-tech');
+  const labels = row?.childNodes.filter((node) => 'tagName' in node) ?? [];
+  expect(labels.map(text)).toEqual(names);
+  for (const label of labels) {
+    const icon = nodes(label).find((element) => element.tagName === 'svg');
+    if (approvedTechnologies.has(text(label))) expect(icon).toBeDefined();
+    if (!icon) {
+      expect(nodes(label)).toHaveLength(0);
+      continue;
     }
+    expect(
+      Object.fromEntries(icon.attrs.map(({ name, value }) => [name, value])),
+    ).toMatchObject({
+      viewBox: '0 0 24 24',
+      width: '13',
+      height: '13',
+      fill: 'currentColor',
+      'aria-hidden': 'true',
+    });
+    expect(nodes(label).map(({ tagName }) => tagName)).toEqual(['svg', 'path']);
+  }
+  return labels;
+}
+
+it.each(projectContent.projects.filter(({ highlighted }) => highlighted))(
+  'ships readable labels and decorative inline technology icons for $name',
+  async ({ id, card }) => {
+    expectTechnologyLabels(await readOutput('release', 'index.html'), id, card.tech);
   },
 );
+
+it('renders a future unsupported technology as plain text in the built project card', async () => {
+  const { id, card } = projectWithFallback;
+  const labels = expectTechnologyLabels(
+    await readOutput('production', 'index.html'),
+    id,
+    [...card.tech, unknownTechnology],
+  );
+  const fallback = labels.find((label) => text(label) === unknownTechnology);
+  expect(fallback?.tagName).toBe('span');
+  expect(fallback && nodes(fallback)).toEqual([]);
+});
 
 it('emits byte-identical HTML for repeated release builds with the same inputs', async () => {
   const repeat = await readOutput('release-repeat', 'index.html');
