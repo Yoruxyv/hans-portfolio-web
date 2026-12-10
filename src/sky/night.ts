@@ -65,7 +65,7 @@ function createEngine(
   let scrollOffset = 0,
     scrollTarget = 0,
     scrollImpulse = 0,
-    scrollYLast = window.scrollY;
+    scrollYLast = scrollY;
   let ripples: Ripple[] = [];
   let nextMeteor = meteorInterval();
   const pointer = {
@@ -175,7 +175,7 @@ function createEngine(
     return 'none';
   }
   function stop() {
-    if (frame) window.cancelAnimationFrame(frame);
+    if (frame) cancelAnimationFrame(frame);
     frame = 0;
     lastTimestamp = 0;
   }
@@ -185,16 +185,16 @@ function createEngine(
     data('running', running);
     data('pauseReason', reason);
     if (running) {
-      if (!frame) frame = window.requestAnimationFrame(tick);
+      if (!frame) frame = requestAnimationFrame(tick);
     } else stop();
   }
   function updateGeometry() {
     if (dead) return;
     if (resizeDirty) {
       const bounds = layer.getBoundingClientRect();
-      width = Math.max(1, Math.round(bounds.width || window.innerWidth));
-      height = Math.max(1, Math.round(bounds.height || window.innerHeight));
-      dpr = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.35 : 1.5);
+      width = Math.max(1, Math.round(bounds.width || innerWidth));
+      height = Math.max(1, Math.round(bounds.height || innerHeight));
+      dpr = Math.min(devicePixelRatio || 1, width < 700 ? 1.35 : 1.5);
       if (context) {
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
@@ -204,8 +204,7 @@ function createEngine(
           ? Math.min(96, Math.max(76, Math.round((width * height) / 4400)))
           : Math.min(250, Math.max(175, Math.round((width * height) / 8500)));
       stars = masterStars.slice(0, count);
-      scrollTarget = scrollOffset = window.scrollY;
-      scrollYLast = window.scrollY;
+      scrollTarget = scrollOffset = scrollYLast = scrollY;
       scrollImpulse = 0;
       data('starCount', count);
       data('pixelRatio', dpr);
@@ -313,10 +312,7 @@ function createEngine(
   function paintConstellation(context: CanvasRenderingContext2D) {
     const phase = ((elapsed % 13) - 2.5) / 7;
     const fade = Math.min(1, phase * 5, (1 - phase) * 4, (nextMeteor - elapsed) * 1.8);
-    if (fade <= 0) return;
-    if (heroBottom > 0) return;
-    if (shots.length) return;
-    if (!canAnimate()) return;
+    if (fade <= 0 || !canAnimate()) return;
     const path = constellations[Math.floor(elapsed / 13) % constellations.length];
     if (!path) return;
     const span = Math.min(width * 0.45, height * 0.29);
@@ -400,20 +396,14 @@ function createEngine(
     }
     return score;
   }
-  function choosePath(x?: number, y?: number) {
-    if (x !== undefined && y !== undefined) {
-      if (y < heroBottom) return;
-      const startX = clamp(x, 30, width - 30);
-      const startY = clamp(y, Math.max(48, heroBottom), height - 28);
-      return makePath(startX, startY, startX > width * 0.5 ? -1 : 1, 1);
-    }
+  function randomPath() {
     const minimumY = Math.max(48, heroBottom + 100);
     const available = height - 90 - minimumY;
     if (available <= 0) return;
     let best: Arc | undefined;
     let bestScore = -1;
     for (let index = 0; index < 10; index++) {
-      const side = index % 2 ? 1 : -1;
+      const side = (index % 2) * 2 - 1;
       const candidate = makePath(
         width * (0.5 + side * (0.2 + Math.random() * 0.24)),
         minimumY + available * Math.random(),
@@ -427,6 +417,13 @@ function createEngine(
       }
     }
     return best;
+  }
+  function choosePath(x?: number, y?: number) {
+    if (x === undefined || y === undefined) return randomPath();
+    if (y < heroBottom) return;
+    const startX = clamp(x, 30, width - 30);
+    const startY = clamp(y, Math.max(48, heroBottom), height - 28);
+    return makePath(startX, startY, startX > width * 0.5 ? -1 : 1, 1);
   }
   function launchStar(x?: number, y?: number) {
     if (dead || !enabled || reduce.matches || document.hidden || !context) return false;
@@ -521,7 +518,7 @@ function createEngine(
     try {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
-      paintConstellation(context);
+      if (!heroBottom && !shots.length) paintConstellation(context);
       paintStars(context);
       paintPointerArcs(context);
       paintShots(context);
@@ -568,7 +565,7 @@ function createEngine(
       return;
     }
     if (lastTimestamp && timestamp - lastTimestamp < 1000 / 60 - 0.4) {
-      frame = window.requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
       return;
     }
     const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
@@ -586,12 +583,12 @@ function createEngine(
       launchStar();
     }
     paint();
-    if (canAnimate() && !frame) frame = window.requestAnimationFrame(tick);
+    if (canAnimate() && !frame) frame = requestAnimationFrame(tick);
   }
   function redrawFromEvent() {
     if (dead || document.hidden) return;
     if (frame || eventFrame) return;
-    eventFrame = window.requestAnimationFrame(() => {
+    eventFrame = requestAnimationFrame(() => {
       eventFrame = 0;
       if (layoutDirty || resizeDirty) updateGeometry();
       paint();
@@ -599,7 +596,7 @@ function createEngine(
     });
   }
   function scrollChanged() {
-    const y = window.scrollY;
+    const y = scrollY;
     if (enabled && !reduce.matches) {
       scrollImpulse = clamp(scrollImpulse + (y - scrollYLast) * 0.006, -2.2, 2.2);
       scrollTarget = y;
@@ -669,8 +666,7 @@ function createEngine(
   }
   function visibilityChanged() {
     if (document.hidden) {
-      stop();
-      if (eventFrame) window.cancelAnimationFrame(eventFrame);
+      if (eventFrame) cancelAnimationFrame(eventFrame);
       eventFrame = 0;
     } else {
       layoutDirty = true;
@@ -702,7 +698,7 @@ function createEngine(
         star.ox = star.oy = star.ux = star.uy = 0;
       }
     }
-    if (enabled) scrollTarget = window.scrollY;
+    if (enabled) scrollTarget = scrollY;
     data('lastInteraction', enabled ? 'motion-resumed' : 'motion-paused');
     if (layoutDirty || resizeDirty) updateGeometry();
     paint();
@@ -747,7 +743,7 @@ function createEngine(
       if (dead) return;
       dead = true;
       stop();
-      if (eventFrame) window.cancelAnimationFrame(eventFrame);
+      if (eventFrame) cancelAnimationFrame(eventFrame);
       eventFrame = 0;
       shots = [];
       data('activeShotCount', 0);
