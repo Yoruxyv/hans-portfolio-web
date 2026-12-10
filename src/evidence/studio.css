@@ -738,6 +738,39 @@
   color: #b3c4e1;
   line-height: 1.85;
 }
+.localization-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  margin-top: 12px;
+  list-style: none;
+  color: #adbfe0;
+  font-size: 13px;
+}
+.localization-scope strong {
+  color: #e2d2a2;
+}
+.localization-flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding-left: 1.3em;
+}
+.localization-flow li {
+  padding: 0 10px 4px;
+  border-left: 1px solid #a8c0e62b;
+  color: #e2d2a2;
+}
+.localization-flow h4 {
+  font-size: 13px;
+  font-weight: 650;
+}
+.localization-flow p,
+.localization-flow a {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .story-proof {
   display: flex;
   gap: 20px;

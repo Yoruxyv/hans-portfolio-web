@@ -196,6 +196,54 @@ test('the current project and story rows open their own accessible dialogs', asy
   }
 });
 
+test('the localization showcase switches the entire preview and retains its evidence', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const opener = page.getByRole('button', { name: /A familiar interface/ });
+  await opener.click();
+
+  const dialog = page.getByRole('dialog');
+  const toggle = dialog.getByRole('group', { name: 'Preview language' });
+  const indonesian = toggle.getByRole('button', { name: 'Bahasa Indonesia' });
+  const english = toggle.getByRole('button', { name: 'English' });
+  const preview = dialog.locator('.localization-preview:visible');
+  await expect(indonesian).toHaveAttribute('aria-pressed', 'true');
+  await expect(preview).toHaveAttribute('lang', 'id');
+  await expect(preview.getByRole('link', { name: 'Fitur' })).toBeVisible();
+  await expect(
+    preview.getByRole('heading', { name: /^Peninjauan Kode/ }),
+  ).toBeVisible();
+  await expect(preview.getByText(/menghadirkan agen peninjau kode/)).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Mulai Cepat' })).toBeVisible();
+  await expect(
+    preview.getByRole('link', { name: 'Semua opsi instalasi' }),
+  ).toBeVisible();
+
+  await english.focus();
+  await page.keyboard.press('Enter');
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+  await expect(preview).toHaveAttribute('lang', 'en');
+  await expect(preview.getByRole('link', { name: 'Features' })).toBeVisible();
+  await expect(preview.getByRole('heading', { name: /^AI Code Review/ })).toBeVisible();
+  await expect(preview.getByText(/brings Alibaba's battle-tested/)).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Quick Start' })).toBeVisible();
+  await expect(
+    preview.getByRole('link', { name: 'All install options' }),
+  ).toBeVisible();
+  await expect(dialog.getByText('297 localized strings')).toBeVisible();
+  await expect(
+    dialog.getByText('152 passing upstream website unit tests'),
+  ).toBeVisible();
+  await expect(dialog.getByText('11 changed files')).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Under the hood' })).toBeVisible();
+  await expect(dialog.getByText(/supplies English article titles/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
 test('responsive anchors, copy feedback, and axe checks', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 768, height: 1024 });
