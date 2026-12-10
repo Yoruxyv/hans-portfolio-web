@@ -1,4 +1,4 @@
-export const paintingFragment = `
+
   precision mediump float;
   varying vec2 v_uv;
   uniform sampler2D u_image;
@@ -120,4 +120,4 @@ export const paintingFragment = `
    colour += vec3(.033,.025,.011) * lunarWake * u_motion;
    colour += vec3(.035,.026,.008) * ring * pulseLife * mask * (1.0 - u_pulse.w) * u_motion;
    gl_FragColor = vec4(colour, 1.0);
-  }`;
+  }

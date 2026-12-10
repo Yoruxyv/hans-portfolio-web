@@ -1,6 +1,5 @@
 import { media } from '@/shared/media';
 import { depthMask } from '@/shared/painting-depth';
-import { paintingFragment } from './painting-shader';
 
 type Patch = {
   x: number;
@@ -25,6 +24,30 @@ function paintingCanvas() {
   return canvas;
 }
 
+async function loadFragment(mask: HTMLImageElement, signal: AbortSignal) {
+  const request = new AbortController();
+  const cancel = () => {
+    request.abort();
+  };
+  if (signal.aborted) cancel();
+  signal.addEventListener('abort', cancel, { once: true });
+  const timeout = window.setTimeout(cancel, 5000);
+  try {
+    const source = fetch(media('painting-shader.glsl'), {
+      signal: request.signal,
+    }).then((response) => {
+      if (!response.ok) throw new Error('Painting shader could not be loaded');
+      return response.text();
+    });
+    const [fragment] = await Promise.all([source, mask.decode()]);
+    return fragment;
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener('abort', cancel);
+    cancel();
+  }
+}
+
 function afterPosterPaint(
   image: HTMLImageElement,
   signal: AbortSignal,
@@ -33,13 +56,16 @@ function afterPosterPaint(
   let initialFrame = 0;
   let initialTask = 0;
   let initialIdle = 0;
+  const afterPaint = () => {
+    if (typeof window.requestIdleCallback === 'function') {
+      initialIdle = window.requestIdleCallback(launch, { timeout: 250 });
+    } else initialTask = window.setTimeout(launch, 0);
+  };
   const afterDecode = () => {
     if (signal.aborted) return;
-    // Let the decoded poster paint before optional GPU work competes with it.
+    // Leave a paint opportunity between decoding and optional GPU work.
     initialFrame = requestAnimationFrame(() => {
-      if (typeof window.requestIdleCallback === 'function') {
-        initialIdle = window.requestIdleCallback(launch, { timeout: 250 });
-      } else initialTask = window.setTimeout(launch, 0);
+      initialFrame = requestAnimationFrame(afterPaint);
     });
   };
   const scheduleBoot = () => {
@@ -520,14 +546,14 @@ function createPainting(
     }
   }
 
-  async function initializeProgram(context: WebGLRenderingContext) {
+  async function initializeProgram(context: WebGLRenderingContext, fragment: string) {
     await nextBootTask(context);
     const vs = compile(context, context.VERTEX_SHADER, vertex);
     let fs: WebGLShader | null = null;
     try {
       // Shader compilation can block on a software GPU. Yield between each stage.
       await nextBootTask(context);
-      fs = compile(context, context.FRAGMENT_SHADER, paintingFragment);
+      fs = compile(context, context.FRAGMENT_SHADER, fragment);
       const linked = requireResource(context.createProgram(), 'program');
       program = linked;
       context.attachShader(linked, vs);
@@ -566,8 +592,8 @@ function createPainting(
       }
       const mask = new Image();
       mask.src = media(depthMask.file);
-      await mask.decode();
-      const linked = await initializeProgram(context);
+      const fragment = await loadFragment(mask, signal);
+      const linked = await initializeProgram(context, fragment);
       configureVertices(context, linked);
       await nextBootTask(context);
       uploadPainting(context, linked, mask);

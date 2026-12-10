@@ -544,7 +544,7 @@ function createEngine(
       paintStars(context);
       paintPointerArcs(context);
       paintShots(context);
-      layer.classList.add('is-ready');
+      layer.classList.toggle('is-ready', true);
     } catch {
       context = null;
       layer.classList.remove('is-ready');

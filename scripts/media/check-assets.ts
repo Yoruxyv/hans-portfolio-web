@@ -62,7 +62,9 @@ const measured = {
   javascriptGzip: await total('dist/_astro', assets, /\.js$/, true),
   stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
   font: await total('dist/_astro', assets, /\.woff2$/),
-  hero: (await readFile(join('dist/media', provenance.artwork.file))).length,
+  hero:
+    (await readFile(join('dist/media', provenance.artwork.file))).length +
+    (await readFile('dist/media/painting-shader.glsl')).length,
   lazyImages: await total('dist', lazyImagePaths, imageExtension),
 };
 for (const key of Object.keys(measured)) {

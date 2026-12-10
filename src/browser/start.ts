@@ -22,6 +22,15 @@ function starTitle(playing: boolean, reduced: boolean) {
     : 'Turn on motion to send a shooting star';
 }
 
+function lockPage(modal: boolean) {
+  const { body, documentElement: root } = document;
+  if (!modal) root.classList.remove('modal-gutter');
+  else if (!body.classList.contains('studio-open')) {
+    root.classList.toggle('modal-gutter', root.clientWidth < innerWidth);
+  }
+  body.classList.toggle('studio-open', modal);
+}
+
 function mountOptional<T>(name: string, mount: () => T): T | undefined {
   try {
     return mount();
@@ -45,15 +54,13 @@ function mountPage() {
 
   const update = () => {
     const playing = motion();
-    const modal = Array.from(document.querySelectorAll('dialog')).some(
-      (dialog) => dialog.open,
-    );
+    const modal = Boolean(document.querySelector('dialog[open]'));
     document.body.classList.toggle('motion-off', !playing);
     if (!playing) {
       for (const item of document.querySelectorAll('.reveal.in-view'))
         item.classList.remove('in-view');
     }
-    document.body.classList.toggle('studio-open', modal);
+    lockPage(modal);
     document.documentElement.style.scrollBehavior = playing ? 'smooth' : 'auto';
     const title = playing ? 'Pause animation' : 'Resume animation';
     if (toggle && label) {
