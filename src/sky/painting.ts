@@ -14,8 +14,16 @@ type Patch = {
 };
 type Uniforms = Record<
   'time' | 'pointer' | 'pulse' | 'motion' | 'texel',
-  WebGLUniformLocation | null
+  WebGLUniformLocation
 >;
+
+function paintingCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'living-painting';
+  canvas.id = 'living-painting';
+  canvas.setAttribute('aria-hidden', 'true');
+  return canvas;
+}
 
 function afterPosterPaint(
   image: HTMLImageElement,
@@ -79,10 +87,7 @@ function createPainting(
 ) {
   const lifetime = new AbortController();
   const { signal } = lifetime;
-  let canvas = document.createElement('canvas');
-  canvas.className = 'living-painting';
-  canvas.id = 'living-painting';
-  canvas.setAttribute('aria-hidden', 'true');
+  let canvas = paintingCanvas();
   surface.appendChild(canvas);
   scene.dataset.paintingRenderer = 'static';
   canvas.dataset.motion = 'waiting';
@@ -95,7 +100,6 @@ function createPainting(
   let enabled = !reduced.matches;
   let visible = true;
   let ready = false;
-  let lost = false;
   let raf = 0;
   let lastFrame = 0;
   let time = 0;
@@ -107,7 +111,6 @@ function createPainting(
   let gl: WebGLRenderingContext | null = null;
   let context2d: CanvasRenderingContext2D | null = null;
   let patches: Patch[] = [];
-  let renderer = 'static';
   let program: WebGLProgram | null = null;
   let texture: WebGLTexture | null = null;
   let depthTexture: WebGLTexture | null = null;
@@ -144,24 +147,21 @@ function createPainting(
     }
   }
   function resize() {
-    if (!ready || lost) return;
+    if (!ready) return;
     const width = surface.clientWidth;
     const height = surface.clientHeight;
     if (!width || !height) return;
     const ratio = Math.min(devicePixelRatio, 1.25, maxWidth / width, 1280 / height);
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      if (renderer === 'webgl') gl?.viewport(0, 0, w, h);
-    }
-    if (!active()) draw();
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w;
+    canvas.height = h;
+    gl?.viewport(0, 0, w, h);
   }
   function draw() {
-    if (!ready || lost) return;
-    if (renderer === 'webgl' && gl && uniforms) {
-      gl.useProgram(program);
+    if (!ready) return;
+    if (gl && uniforms) {
       gl.uniform1f(uniforms.time, time);
       gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.active);
       gl.uniform4f(uniforms.pulse, pulse.x, pulse.y, pulse.started, pulse.lunar);
@@ -170,8 +170,6 @@ function createPainting(
     } else if (context2d) {
       const w = canvas.width,
         h = canvas.height;
-      context2d.setTransform(1, 0, 0, 1, 0, 0);
-      context2d.globalAlpha = 1;
       context2d.drawImage(image, 0, 0, w, h);
       if (!reduced.matches) drawPatches(context2d, w, h);
     }
@@ -214,7 +212,7 @@ function createPainting(
   }
   function tick(now: number) {
     raf = 0;
-    if (!active() || !ready || lost) return;
+    if (!active() || !ready) return;
     const interval = 1000 / (target.active > 0 ? fps * 1.5 : fps);
     if (!lastFrame || now - lastFrame >= interval - 0.4) {
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.08) : 1 / 30;
@@ -236,11 +234,7 @@ function createPainting(
   function sync() {
     const running = active();
     hero.dataset.artMotion = running ? 'playing' : 'paused';
-    canvas.dataset.motion = !ready
-      ? 'fallback'
-      : running && !lost
-        ? 'running'
-        : 'paused';
+    canvas.dataset.motion = !ready ? 'fallback' : running ? 'running' : 'paused';
     if (!running) {
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
@@ -249,19 +243,25 @@ function createPainting(
       canvas.dataset.pointerActive = 'false';
       stopMeteors();
       if (reduced.matches && ready) draw();
-    } else if (ready && !lost && !raf) {
+    } else if (ready && !raf) {
       lastFrame = 0;
       raf = requestAnimationFrame(tick);
     }
   }
   function staticFallback() {
     ready = false;
-    renderer = 'static';
     canvas.hidden = true;
     scene.dataset.paintingRenderer = 'static';
     canvas.dataset.motion = 'fallback';
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+  }
+  function present(renderer: 'webgl' | 'canvas2d') {
+    ready = true;
+    resize();
+    draw();
+    scene.dataset.paintingRenderer = renderer;
+    sync();
   }
   function makePatch(
     x: number,
@@ -331,10 +331,7 @@ function createPainting(
     try {
       context2d = canvas.getContext('2d', { alpha: false });
       if (!context2d) {
-        const replacement = document.createElement('canvas');
-        replacement.className = canvas.className;
-        replacement.id = canvas.id;
-        replacement.setAttribute('aria-hidden', 'true');
+        const replacement = paintingCanvas();
         Object.assign(replacement.dataset, canvas.dataset);
         canvas.replaceWith(replacement);
         canvas = replacement;
@@ -345,13 +342,7 @@ function createPainting(
         return;
       }
       patches = makePatches();
-      renderer = 'canvas2d';
-      ready = true;
-      lost = false;
-      resize();
-      draw();
-      scene.dataset.paintingRenderer = 'canvas2d';
-      sync();
+      present('canvas2d');
     } catch {
       staticFallback();
     }
@@ -414,16 +405,18 @@ function createPainting(
     );
   }
 
-  function uploadDepth(context: WebGLRenderingContext, image: HTMLImageElement) {
-    depthTexture = requireResource(context.createTexture(), 'depth texture');
-    bindTexture(context, context.TEXTURE1, depthTexture);
+  function uploadTexture(
+    context: WebGLRenderingContext,
+    format: number,
+    source: HTMLImageElement,
+  ) {
     context.texImage2D(
       context.TEXTURE_2D,
       0,
-      context.LUMINANCE,
-      context.LUMINANCE,
+      format,
+      format,
       context.UNSIGNED_BYTE,
-      image,
+      source,
     );
   }
 
@@ -433,31 +426,23 @@ function createPainting(
     mask: HTMLImageElement,
   ) {
     context.pixelStorei(context.UNPACK_FLIP_Y_WEBGL, false);
-    uploadDepth(context, mask);
+    depthTexture = requireResource(context.createTexture(), 'depth texture');
+    bindTexture(context, context.TEXTURE1, depthTexture);
+    uploadTexture(context, context.LUMINANCE, mask);
     texture = requireResource(context.createTexture(), 'texture');
     bindTexture(context, context.TEXTURE0, texture);
-    uploadSelectedImage(context);
-    const imageUniform = requireResource(
-      context.getUniformLocation(linked, 'u_image'),
-      'image sampler',
-    );
-    const depthUniform = requireResource(
-      context.getUniformLocation(linked, 'u_depth'),
-      'depth sampler',
-    );
-    const bindings = {
-      time: context.getUniformLocation(linked, 'u_time'),
-      pointer: context.getUniformLocation(linked, 'u_pointer'),
-      pulse: context.getUniformLocation(linked, 'u_pulse'),
-      motion: context.getUniformLocation(linked, 'u_motion'),
-      texel: context.getUniformLocation(linked, 'u_texel'),
+    uploadTexture(context, context.RGB, image);
+    const uniform = (name: string) =>
+      requireResource(context.getUniformLocation(linked, name), name);
+    context.uniform1i(uniform('u_image'), 0);
+    context.uniform1i(uniform('u_depth'), 1);
+    uniforms = {
+      time: uniform('u_time'),
+      pointer: uniform('u_pointer'),
+      pulse: uniform('u_pulse'),
+      motion: uniform('u_motion'),
+      texel: uniform('u_texel'),
     };
-    if (Object.values(bindings).some((location) => location === null)) {
-      throw new Error('Painting shader bindings unavailable');
-    }
-    context.uniform1i(imageUniform, 0);
-    context.uniform1i(depthUniform, 1);
-    uniforms = bindings;
     updateTexel();
     verifyWebGL(context);
   }
@@ -481,6 +466,7 @@ function createPainting(
     if (gl) {
       updateRenderBudget(gl);
       resize();
+      if (!active()) draw();
     }
   }
 
@@ -506,22 +492,11 @@ function createPainting(
     }
   }
 
-  function uploadSelectedImage(context: WebGLRenderingContext) {
-    context.texImage2D(
-      context.TEXTURE_2D,
-      0,
-      context.RGB,
-      context.RGB,
-      context.UNSIGNED_BYTE,
-      image,
-    );
-  }
-
   function refreshPainting() {
     if (!ready) return;
     try {
       if (gl) {
-        uploadSelectedImage(gl);
+        uploadTexture(gl, gl.RGB, image);
         updateTexel();
         verifyWebGL(gl);
       } else patches = makePatches();
@@ -596,13 +571,7 @@ function createPainting(
       configureVertices(context, linked);
       await nextBootTask(context);
       uploadPainting(context, linked, mask);
-      renderer = 'webgl';
-      ready = true;
-      lost = false;
-      resize();
-      draw();
-      scene.dataset.paintingRenderer = 'webgl';
-      sync();
+      present('webgl');
     } catch {
       if (!signal.aborted && context === gl) boot2d();
     }
@@ -685,7 +654,6 @@ function createPainting(
       enabled = value;
       sync();
     },
-    launchStar,
     stir(x = 0.55, y = 0.34) {
       if (active()) {
         pulseAt(x, y, 1);
@@ -755,7 +723,6 @@ function createPainting(
       (event) => {
         if (event.currentTarget !== canvas || !gl) return;
         event.preventDefault();
-        lost = true;
         boot2d();
       },
       { signal },
@@ -777,7 +744,10 @@ function createPainting(
       );
       observer.observe(hero);
     }
-    const size = new ResizeObserver(resize);
+    const size = new ResizeObserver(() => {
+      resize();
+      if (!active()) draw();
+    });
     signal.addEventListener(
       'abort',
       () => {
