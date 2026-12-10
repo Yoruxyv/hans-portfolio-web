@@ -7,8 +7,8 @@ The proposed AGPL-3.0-only grant and Section 7 terms take effect only
 after the maintainer approves and publishes them as effective. This draft
 gives no new permissions. LICENSE contains the unmodified GNU AGPL v3
 text. The proposed grant covers the material identified in
-docs/licensing.md. See docs/evidence-and-credits.md for upstream notices
-and separate rights.
+docs/licensing.md. See THIRD_PARTY_NOTICES.md for upstream notices and
+docs/evidence-and-credits.md for provenance and separate rights.
 
 Proposed Section 7(b) term
 When conveying the marked material, including in a covered derivative,
