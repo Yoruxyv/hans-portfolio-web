@@ -1,17 +1,25 @@
 ---
-import type { SvgComponent } from 'astro/types';
+import geometry from './technology-icons.json';
 
 interface Props {
   name: string;
 }
 
 const { name } = Astro.props;
-const icons = import.meta.glob<SvgComponent>('./technology-icons/*.svg', {
-  import: 'default',
-  eager: true,
-});
-const filename = name.trim().toLowerCase().replace(/\s+/g, '-');
-const Icon = icons[`./technology-icons/${filename}.svg`];
+// All mark geometry uses the 24px viewBox from the pinned Simple Icons CC0 source.
+const icons: Record<string, string> = geometry;
+const key = name.trim().toLowerCase().replace(/\s+/g, '-');
+const path = Object.hasOwn(icons, key) ? icons[key] : undefined;
 ---
 
-{Icon && <Icon width={13} height={13} fill="currentColor" aria-hidden="true" />}
+{path && (
+  <svg
+    viewBox="0 0 24 24"
+    width="13"
+    height="13"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d={path} />
+  </svg>
+)}
