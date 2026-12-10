@@ -183,7 +183,8 @@ function createEngine(
     lastTimestamp = 0;
   }
   function schedule() {
-    if (!frame && !dead && !document.hidden) frame = requestAnimationFrame(tick);
+    if (frame) return;
+    if (!dead && !document.hidden) frame = requestAnimationFrame(tick);
   }
   function sync() {
     const reason = pauseReason();
