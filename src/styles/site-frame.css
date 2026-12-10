@@ -112,7 +112,7 @@
 }
 .footer-identity {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
 .footer-legal {
   display: flex;
