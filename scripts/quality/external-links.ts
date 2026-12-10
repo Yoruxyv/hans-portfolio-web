@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { productionUrl } from '../build/vercel-release.ts';
 
 const dailyInventoryAge = 26 * 60 * 60 * 1_000;
 const observationClockSkew = 5 * 60 * 1_000;
@@ -387,9 +388,15 @@ function collectCandidates(binary: string, directory: string, mode: Mode) {
     undefined,
     mode === 'daily',
   );
-  const inventory = loadInventory(revision, mode === 'daily', mode === 'full');
-  const candidates = [...source, ...(inventory?.urls ?? [])];
-  if (mode === 'daily') return { urls: introducedUrls([], candidates), inventory };
+  const reuse = mode === 'daily' || process.env.LINK_REUSED_PRODUCTION === 'true';
+  const inventory = loadInventory(revision, reuse, mode === 'full');
+  const candidates = [
+    ...source,
+    ...(inventory?.urls ?? []),
+    productionUrl,
+    new URL('social-card.jpg', productionUrl).href,
+  ];
+  if (reuse) return { urls: introducedUrls([], candidates), inventory };
   const pages = extractUrls(
     binary,
     directory,

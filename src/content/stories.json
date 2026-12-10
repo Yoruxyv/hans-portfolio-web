@@ -84,11 +84,11 @@
           "installOptions": "Pilih cara pemasangan"
         },
         "destinations": {
-          "features": "https://open-codereview.ai/features",
-          "docs": "https://open-codereview.ai/docs",
-          "quickStart": "https://open-codereview.ai/quickstart",
-          "learnMore": "https://open-codereview.ai/docs/architecture",
-          "installOptions": "https://open-codereview.ai/docs/installation"
+          "features": "https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/tools.md",
+          "docs": "https://github.com/alibaba/open-code-review/blob/main/README.md#documentation",
+          "quickStart": "https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/quickstart.md",
+          "learnMore": "https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/architecture.md",
+          "installOptions": "https://github.com/alibaba/open-code-review/blob/main/pages/src/content/docs/en/installation.md"
         },
         "engineering": [
           {

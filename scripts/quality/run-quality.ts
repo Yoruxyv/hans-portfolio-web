@@ -8,6 +8,7 @@ const checks = spawnSync(process.execPath, [npmCli, 'run', 'quality:checks'], {
   env: {
     ...process.env,
     PORTFOLIO_BASE: releaseBase(),
+    PORTFOLIO_INDEXING_AT_EDGE: '1',
   },
   stdio: 'inherit',
 });

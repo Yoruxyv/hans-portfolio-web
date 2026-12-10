@@ -66,22 +66,20 @@ PORTFOLIO_REQUIRE_LIVE=0 npm run build && npm run preview
 
 ### Live static preview
 
-After a successful live development refresh, stop the dev server and build with the snapshots it just wrote. Use the same base path for the build and preview to reproduce GitHub Pages locally. The static build and preview need the snapshots, and the acquisition commands handle authentication.
+After a successful live development refresh, stop the dev server and build with the snapshots it just wrote. The build and preview default to the production root path. Snapshot acquisition handles authentication.
 
 ```powershell
 # Windows PowerShell
 $env:PORTFOLIO_REQUIRE_LIVE = '1'
-$env:PORTFOLIO_BASE = '/hans-portfolio-web/'
 npm run build
 if ($LASTEXITCODE -ne 0) { throw 'Live build failed.' }
 npm run preview
-Remove-Item Env:PORTFOLIO_REQUIRE_LIVE, Env:PORTFOLIO_BASE
+Remove-Item Env:PORTFOLIO_REQUIRE_LIVE
 ```
 
 ```bash
 # Linux Bash
-PORTFOLIO_REQUIRE_LIVE=1 PORTFOLIO_BASE=/hans-portfolio-web/ npm run build &&
-  PORTFOLIO_BASE=/hans-portfolio-web/ npm run preview
+PORTFOLIO_REQUIRE_LIVE=1 npm run build && npm run preview
 ```
 
 ## Refresh

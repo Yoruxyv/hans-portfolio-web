@@ -30,23 +30,18 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - name: Build the complete audit target
-        if: env.LINK_MODE == 'full'
-        run: |
-          npm ci
-          npm run build
-          npx --no-install tsx scripts/quality/rendered-links.ts
       - name: Find the successful production run for this revision
         id: production
-        if: env.LINK_MODE == 'daily'
+        if: env.LINK_MODE != 'pr'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages.yml \
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow quality.yml \
             --branch "$DEFAULT_BRANCH" --commit "$GITHUB_SHA" --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            --limit 15 --json databaseId,event \
+            --jq '[.[] | select(.event == "push" or .event == "schedule")][0].databaseId // empty')
           if [[ "$run_id" =~ ^[0-9]+$ ]]; then
             echo "id=$run_id" >> "$GITHUB_OUTPUT"
           fi
@@ -60,9 +55,31 @@ jobs:
           path: ${{ runner.temp }}/portfolio-link-input
           github-token: ${{ steps.production.outputs.id != '' && github.token || '' }}
           run-id: ${{ steps.production.outputs.id || github.run_id }}
+      - name: Check whether the complete audit can reuse the production build
+        id: reuse
+        if: env.LINK_MODE == 'full' && steps.inventory.outcome == 'success'
+        env:
+          INVENTORY: ${{ runner.temp }}/portfolio-link-input/rendered-links.json
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import { renderedInventory } from './scripts/quality/external-links.ts';
+          try {
+            renderedInventory(JSON.parse(readFileSync(process.env.INVENTORY, 'utf8')), process.env.GITHUB_SHA, true);
+            appendFileSync(process.env.GITHUB_OUTPUT, 'verified=true\n');
+          } catch {
+            console.log('Production inventory is unavailable or stale. Building the offline audit target.');
+          }
+          JS
+      - name: Build the complete audit fallback
+        if: env.LINK_MODE == 'full' && steps.reuse.outputs.verified != 'true'
+        run: |
+          npm ci
+          npm run build
+          npx --no-install tsx scripts/quality/rendered-links.ts
       - name: Read the current Pages publishing status
         id: pages
-        if: github.repository == 'Yoruxyv/hans-portfolio-web'
+        if: github.repository == 'Yoruxyv/hans-portfolio-web' && vars.VERCEL_PUBLISH_ENABLED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -116,6 +133,7 @@ jobs:
       - name: Verify external links and report coverage
         env:
           LINK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          LINK_INVENTORY: ${{ env.LINK_MODE == 'full' && '.quality/rendered-links.json' || steps.inventory.outcome == 'success' && format('{0}/portfolio-link-input/rendered-links.json', runner.temp) || '' }}
+          LINK_INVENTORY: ${{ env.LINK_MODE == 'full' && steps.reuse.outputs.verified != 'true' && '.quality/rendered-links.json' || steps.inventory.outcome == 'success' && format('{0}/portfolio-link-input/rendered-links.json', runner.temp) || '' }}
+          LINK_REUSED_PRODUCTION: ${{ steps.reuse.outputs.verified }}
           LINK_PAGES_DISABLED: ${{ steps.pages.outputs.disabled }}
         run: node scripts/quality/external-links.ts
