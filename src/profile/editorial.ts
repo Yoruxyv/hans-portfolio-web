@@ -14,6 +14,7 @@ export const profileContentSchema = z.strictObject({
     institution: text,
   }),
   introduction: text,
+  seo: z.strictObject({ title: text, description: text, personFocus: text }),
   biography: z.tuple([text, text]),
   windowNote: z.strictObject({
     kicker: text,
@@ -60,7 +61,7 @@ export function parseProfileContent(input: unknown) {
     studyLabel: studying ? 'Studying' : 'Education',
     profileLocation: `${location} · ${credential}`,
     heroEyebrow: `${role} · ${location}`,
-    description: `${displayName}. ${role}, ${credential}, and open-source contributor. Explore highlighted projects and the qualifying merged contribution archive.`,
+    personDescription: `${displayName} is ${education.article} ${credential} and open-source contributor who ${content.seo.personFocus}`,
   };
 }
 

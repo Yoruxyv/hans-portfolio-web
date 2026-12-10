@@ -1,0 +1,72 @@
+---
+import { profile } from '@/profile/editorial';
+import { githubAccount, githubProfileUrl } from '@/profile/identity';
+import { indexable } from './indexing';
+import { canonicalHome, socialImage } from './site';
+
+const home = canonicalHome();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+if (indexable && process.env.PORTFOLIO_BASE && home.pathname !== base) {
+  throw new Error('The release canonical URL path must match PORTFOLIO_BASE.');
+}
+const image = new URL(socialImage.file, home).href;
+const websiteId = new URL('#website', home).href;
+const personId = new URL('#person', home).href;
+const pageId = new URL('#profile', home).href;
+const graph = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      url: home.href,
+      name: profile.displayName,
+      inLanguage: 'en',
+      publisher: { '@id': personId },
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': pageId,
+      url: home.href,
+      name: profile.seo.title,
+      description: profile.seo.description,
+      isPartOf: { '@id': websiteId },
+      mainEntity: { '@id': personId },
+    },
+    {
+      '@type': 'Person',
+      '@id': personId,
+      url: home.href,
+      name: profile.displayName,
+      alternateName: githubAccount.login,
+      description: profile.personDescription,
+      sameAs: [githubProfileUrl, profile.socials.linkedin, profile.socials.instagram],
+    },
+  ],
+};
+const jsonLd = JSON.stringify(graph).replaceAll('<', '\\u003c');
+---
+
+<title>{profile.seo.title}</title>
+<meta name="description" content={profile.seo.description} />
+{!indexable && <meta name="robots" content="noindex" />}
+<link rel="canonical" href={home.href} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={profile.displayName} />
+<meta property="og:title" content={profile.seo.title} />
+<meta property="og:description" content={profile.seo.description} />
+<meta property="og:url" content={home.href} />
+<meta property="og:image" content={image} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content={String(socialImage.width)} />
+<meta property="og:image:height" content={String(socialImage.height)} />
+<meta property="og:image:alt" content={socialImage.alt} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={profile.seo.title} />
+<meta name="twitter:description" content={profile.seo.description} />
+<meta name="twitter:image" content={image} />
+<meta name="twitter:image:alt" content={socialImage.alt} />
+<link rel="icon" type="image/png" sizes="32x32" href={base + 'favicon-32.png'} />
+<link rel="icon" type="image/svg+xml" sizes="any" href={base + 'favicon.svg'} />
+<link rel="apple-touch-icon" sizes="180x180" href={base + 'apple-touch-icon.png'} />
+<script type="application/ld+json" set:html={jsonLd} is:inline />

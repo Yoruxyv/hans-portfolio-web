@@ -19,7 +19,9 @@ it('derives public profile facts from one editable record', () => {
   expect(profile.educationIntro).toContain(
     'Computing graduate of Universitas Mikroskil, Bandung',
   );
-  expect(profile.description).toContain('Software engineer, Computing graduate');
+  expect(profile.personDescription).toContain(
+    'a Computing graduate and open-source contributor',
+  );
 });
 
 it('rejects an invalid social link and reports its source field', () => {

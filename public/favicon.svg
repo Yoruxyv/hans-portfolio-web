@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <style>
+    .sky { fill: #080e25 }
+    .star { fill: #ecdeb2 }
+    @media (prefers-color-scheme: dark) {
+      .sky { fill: #d4e1ff }
+      .star { fill: #080e25 }
+    }
+  </style>
+  <rect class="sky" width="16" height="16" rx="4"/>
+  <path class="star" d="m8 1.5 1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5Z" transform="rotate(22 8 8)"/>
+</svg>

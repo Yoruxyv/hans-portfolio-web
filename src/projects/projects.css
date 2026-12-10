@@ -84,16 +84,21 @@
 .project-tech {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 18px;
   margin-top: 18px;
 }
-.project-tech span {
+.project-tech > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 25px;
   font-size: 12px;
-  color: #bdceee;
+  color: var(--muted);
   line-height: 1.5;
-  border-bottom: 1px solid #93b2e733;
-  padding: 3px 0;
-  margin-right: 10px;
+  white-space: nowrap;
+}
+.project-tech svg {
+  flex: none;
 }
 .project-facts {
   display: grid;

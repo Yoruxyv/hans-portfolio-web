@@ -12,7 +12,12 @@
     "program": "Informatics",
     "institution": "Universitas Mikroskil"
   },
-  "introduction": "I build developer tools, explore how systems behave, and contribute to the open-source projects I learn from.",
+  "introduction": "I build developer tools and contribute to open source. I’m learning to make useful, accessible software people can rely on.",
+  "seo": {
+    "title": "Hans Valerie | Developer Tools & Open Source",
+    "description": "Explore Hans Valerie’s Python tools, desktop projects, and open-source contributions, with project notes on how the software is built and tested.",
+    "personFocus": "builds developer tools and desktop software, with an interest in accessibility and reliability."
+  },
   "biography": [
     "I enjoy understanding why software behaves the way it does and turning that curiosity into practical tools.",
     "My projects span developer tools, systems, and desktop and mobile applications. I also contribute code, documentation, and Indonesian localization to open-source projects, with an interest in making software more reliable and easier to use."
