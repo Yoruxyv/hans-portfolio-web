@@ -14,10 +14,10 @@
       "validation": "The regression fixture puts errors[0] before and after duplicate ValueError entries. Both expected fixes keep that expression in place and remove the duplicate.",
       "change": "I kept non-name expressions in the list used to rebuild the exception tuple and added regression cases for both positions.",
       "date": "2026-12-07",
-      "before": "            } else {\n                seen.entry(name).or_insert(type_);\n                unique_elts.push(type_);\n            }\n        }\n    }",
-      "after": "            } else {\n                seen.entry(name).or_insert(type_);\n                unique_elts.push(type_);\n            }\n        } else {\n            unique_elts.push(type_);\n        }\n    }",
+      "before": "Entry list: [NetworkError, errors[0], NetworkError]\nAfter deduplication: [NetworkError]",
+      "after": "Entry list: [NetworkError, errors[0], NetworkError]\nAfter deduplication: [NetworkError, errors[0]]",
       "code": true,
-      "excerptNote": "Exact source excerpt · duplicate_handler_exceptions",
+      "excerptNote": "Illustrative example of the autofix behavior.",
       "beforeSource": "https://github.com/astral-sh/ruff/blob/d98e9b53c326b79a6f627877eebf23662ea81b40/crates/ruff_linter/src/rules/flake8_bugbear/rules/duplicate_exceptions.rs#L141-L146",
       "afterSource": "https://github.com/Yoruxyv/ruff/blob/9f784b24f41025713453e0834c55edb17bcfe8a8/crates/ruff_linter/src/rules/flake8_bugbear/rules/duplicate_exceptions.rs#L141-L148",
       "testSource": "https://github.com/Yoruxyv/ruff/blob/9f784b24f41025713453e0834c55edb17bcfe8a8/crates/ruff_linter/resources/mdtest/flake8-bugbear/duplicate-handler-exception.md#L233-L278"
@@ -34,10 +34,10 @@
       "validation": "The merged change adds a regression covering six date inputs and checks both pipeline and scan-history output. The linked test source shows those assertions; this portfolio does not rerun the project’s test suite.",
       "change": "I validated and normalized the incoming date, forwarded it to the canonical writers, and added a regression that checks both persisted outputs.",
       "date": "2026-10-24",
-      "before": "      title: o.title || \"\",\n      location: o.location || \"\",\n      source: o.source || o.ats || \"explorer\",",
-      "after": "      title: o.title || \"\",\n      location: o.location || \"\",\n      postedAt: toCorePostedAt(o.postedAt),\n      source: o.source || o.ats || \"explorer\",",
+      "before": "Listing published: 8 June\nSaved to the pipeline: 11 June\nPublication date kept: missing",
+      "after": "Listing published: 8 June\nSaved to the pipeline: 11 June\nPublication date kept: 8 June",
       "code": true,
-      "excerptNote": "Exact source excerpt · web/src/lib/core/pipeline.ts",
+      "excerptNote": "Illustrative dates showing what the adapter preserves.",
       "beforeSource": "https://github.com/career-ops-hq/career-ops/blob/dff9703a092e2872245aef09b096edcee054ac69/web/src/lib/core/pipeline.ts#L28-L30",
       "afterSource": "https://github.com/career-ops-hq/career-ops/blob/104d1c0579710c52c4332d3f2a79f0cd7968c0a3/web/src/lib/core/pipeline.ts#L44-L47",
       "testSource": "https://github.com/career-ops-hq/career-ops/blob/104d1c0579710c52c4332d3f2a79f0cd7968c0a3/web/tests/lib/explore-posted-at.test.mjs#L105-L133"
@@ -54,10 +54,10 @@
       "validation": "Regression tests check non-empty translations, matching keys, placeholders, and line breaks. For Indonesian, they also verify that document bodies, titles, and full-text search results match English.",
       "change": "I registered Indonesian in the existing language provider, added the typed UI catalog, exposed Bahasa Indonesia in the header and footer selectors, and connected the locale to the existing English fallback for documentation.",
       "date": "2026-11-30",
-      "before": "Quick Start",
-      "after": "Mulai Cepat",
+      "before": "Get oriented",
+      "after": "Kenali alurnya",
       "code": false,
-      "excerptNote": "Selected strings from the merged UI catalog. The preview links open upstream resources.",
+      "excerptNote": "Illustrative UI copy. The links open the original project resources.",
       "beforeSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/en.ts#L6-L32",
       "afterSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.ts#L8-L34",
       "testSource": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.test.ts",
@@ -68,20 +68,20 @@
         "passingTests": 152,
         "changedFiles": 11,
         "en": {
-          "features": "Features",
-          "docs": "Docs",
-          "heading": "AI Code Review\nValidated on Millions of Real-World Tasks",
-          "description": "Open Code Review brings Alibaba's battle-tested code review Agent into your workflow. Connect any LLM, keep data fully private, and get review comments developers actually adopt.",
-          "learnMore": "Learn More",
-          "installOptions": "All install options"
+          "features": "What the tool covers",
+          "docs": "Read the guide",
+          "heading": "Set up your review workflow",
+          "description": "Learn how to connect a model and send your first change for review.",
+          "learnMore": "How the workflow fits together",
+          "installOptions": "Choose an installation path"
         },
         "id": {
-          "features": "Fitur",
-          "docs": "Dokumentasi",
-          "heading": "Peninjauan Kode dengan AI\nTeruji pada Jutaan Tugas di Dunia Nyata",
-          "description": "Open Code Review menghadirkan agen peninjau kode Alibaba yang telah teruji ke dalam alur kerja Anda. Hubungkan LLM apa pun, jaga privasi data sepenuhnya, dan dapatkan komentar tinjauan yang benar-benar diterapkan oleh pengembang.",
-          "learnMore": "Pelajari Lebih Lanjut",
-          "installOptions": "Semua opsi instalasi"
+          "features": "Cakupan alat",
+          "docs": "Baca panduan",
+          "heading": "Siapkan alur peninjauan kode",
+          "description": "Pelajari cara menghubungkan model dan mengirim perubahan pertama untuk ditinjau.",
+          "learnMore": "Cara kerja alur peninjauan",
+          "installOptions": "Pilih cara pemasangan"
         },
         "destinations": {
           "features": "https://open-codereview.ai/features",
@@ -94,19 +94,19 @@
           {
             "title": "Existing locale selection",
             "description": "The provider restores the saved preference from ocr-lang, then checks the browser’s language list, then defaults to English. Choosing a language saves the preference and updates the document language.",
-            "excerpt": "return detectBrowserLanguage() ?? 'en';",
+            "excerpt": "Read the language selection logic",
             "source": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/context.tsx#L25-L57"
           },
           {
             "title": "Indonesian registration",
             "description": "PR #2112 registered id in the language type and provider and added Bahasa Indonesia to both selectors. The new catalog uses the existing TranslationKeys type derived from the English keys.",
-            "excerpt": "const translations: Record<Language, TranslationKeys> = { en, zh, ja, ko, ru, tr, vi, id };",
+            "excerpt": "View the Indonesian locale registration",
             "source": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/context.tsx#L13-L27"
           },
           {
             "title": "Catalog parity and content fallback",
             "description": "New tests check 297-key parity and preserve placeholder tokens and line breaks. The Indonesian article catalog is empty, so the existing fallback supplies English article titles, bodies, and search results.",
-            "excerpt": "expect(placeholders(id[key]), key).toEqual(placeholders(en[key]));",
+            "excerpt": "Inspect the catalog consistency tests",
             "source": "https://github.com/alibaba/open-code-review/blob/90c248b73691d0e8584b3b8330cec6ab6704d53a/pages/src/i18n/id.test.ts#L10-L36"
           }
         ]

@@ -1,0 +1,32 @@
+Starry Night portfolio
+Copyright (c) 2026 Hans Valerie (@Yoruxyv)
+Original repository: https://github.com/Yoruxyv/hans-portfolio-web
+
+DRAFT FOR OWNER REVIEW
+The proposed AGPL-3.0-only grant and Section 7 terms take effect only
+after the maintainer approves and publishes them as effective. This draft
+gives no new permissions. LICENSE contains the unmodified GNU AGPL v3
+text. The proposed grant covers the material identified in
+docs/licensing.md. See THIRD_PARTY_NOTICES.md for upstream notices and
+docs/evidence-and-credits.md for provenance and separate rights.
+
+Proposed Section 7(b) term
+When conveying the marked material, including in a covered derivative,
+preserve the copyright and origin attribution at the top of this notice
+with that material or in the Appropriate Legal Notices displayed by the
+work containing it. Preserve the upstream attribution when adding your
+own. The marked files are src/pages/index.astro, src/components/Hero.astro,
+and src/styles/hero.css.
+
+Proposed Section 7(c) term
+Do not misrepresent the origin of the marked material. When conveying a
+modified version of it, mark it in a reasonable way as modified from the
+original. A source or release notice identifying the original and the
+modified version is sufficient for this term. Follow AGPL Section 5's
+change notices where applicable.
+
+Voluntary credit
+A brief visible credit to the original portfolio is appreciated. The
+proposed terms leave the wording and placement of any optional credit
+to the downstream maintainer. See docs/licensing.md for an example and
+for the independent Corresponding Source obligations under the AGPL.
