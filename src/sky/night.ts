@@ -10,6 +10,10 @@ type Shot = {
   life: number;
   color: number;
 };
+const wrap = (value: number, size: number) => ((value % size) + size) % size;
+const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
+const meteorInterval = () => 7 + Math.random() * 5;
 
 /**
  * Owns the lower starfield frame loop and canvas resources.
@@ -43,7 +47,7 @@ function createEngine(
     dpr = 1;
   let heroBottom = 0;
   let hero: Element | null = null;
-  let textZones: { left: number; top: number; right: number; bottom: number }[] = [];
+  let textZones: DOMRect[] = [];
   let layoutDirty = true,
     resizeDirty = true;
   let frame = 0,
@@ -55,14 +59,15 @@ function createEngine(
   let shots: Shot[] = [];
   let pressed: (Point & { time: number; scrolled: boolean }) | null = null;
   let stars: (typeof masterStars)[number][] = [];
-  const sprites = new Map<number, SpritePair>();
+  const sprites: SpritePair[] = [];
   const renderedStars: Starlight[] = [];
+  const datasets = [layer.dataset, canvas.dataset];
   let scrollOffset = 0,
     scrollTarget = 0,
     scrollImpulse = 0,
     scrollYLast = window.scrollY;
   let ripples: Ripple[] = [];
-  let nextMeteor = 22;
+  let nextMeteor = meteorInterval();
   const pointer = {
     x: 0,
     y: 0,
@@ -76,7 +81,7 @@ function createEngine(
   const textSelector =
     '.story-shelf,.experiment-invitation,.hero-copy h1,.hero-copy p,.hero-actions,.hero-proof,.section-heading h2,.section-heading>p,.project-copy,.contribution-intro h2,.contribution-description,.contribution-total,.archive-controls,.archive-status,.archive-note,.about-copy,.profile-name,.profile-handle,.profile-location,.closing-quote,.closing-attribution,.collaboration-note,.site-footer';
   const controlSelector =
-    'a,button,input,select,textarea,label,summary,details,dialog,[role="button"],[role="link"],[contenteditable=""],[contenteditable="true"],[data-no-sky],#top,.project-copy,.about-copy,.ledger,.section-heading,.contribution-intro,.scope-line,.archive-note,.archive-status,.site-header,.site-footer,p,h1,h2,h3,h4,li,dt,dd,time';
+    'a,button,input,select,textarea,label,summary,details,dialog,[role="button"],[role="link"],[contenteditable=""],[contenteditable="true"],[data-no-sky],#top,.project,.about-copy,.ledger,.section-heading,.contribution-intro,.scope-line,.archive-note,.archive-status,.site-header,.site-footer,p,h1,h2,h3,h4,li,dt,dd,time';
   let seed = 147203;
   function random() {
     seed += 0x6d2b79f5;
@@ -86,16 +91,16 @@ function createEngine(
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   }
   const masterStars = Array.from({ length: 250 }, (_, index) => {
-    const depth = index % 3;
     const bright = index % 29 === 0;
+    const depth = bright ? 2 : index % 3;
     return {
       x: random(),
       y: random(),
       depth,
-      radius: bright ? 1.95 + random() * 0.25 : 0.57 + depth * 0.27 + random() * 0.37,
-      alpha: bright ? 0.92 : 0.42 + depth * 0.1 + random() * 0.19,
+      radius: bright ? 1.95 + random() * 0.25 : 0.42 + depth * 0.42 + random() * 0.37,
+      alpha: bright ? 0.92 : 0.33 + depth * 0.19 + random() * 0.19,
       phase: random() * Math.PI * 2,
-      period: 7 + random() * 9,
+      frequency: (Math.PI * 2) / (7 + random() * 9),
       shimmer: bright ? 0.23 : 0.18,
       vx: (random() - 0.5) * (1.2 + depth * 0.7),
       vy: 0.18 + depth * 0.26 + random() * 0.35,
@@ -107,19 +112,16 @@ function createEngine(
       bright,
     };
   });
-  function constellationStar(index: number) {
-    const star = masterStars[index];
-    if (!star) throw new RangeError('Missing constellation star');
-    return star;
-  }
-  // Three nearby stars at the same parallax depth, with no added sprites.
-  const left = constellationStar(6);
-  const middle = constellationStar(51);
-  const right = constellationStar(36);
+  const constellations =
+    layer.dataset.constellations
+      ?.split(';')
+      .map((path) =>
+        path.split(',').flatMap((index) => masterStars[Number(index)] ?? []),
+      ) ?? [];
   function data(name: string, value: string | boolean | number) {
     const string = String(value);
-    if (layer.dataset[name] !== string) layer.dataset[name] = string;
-    if (canvas.dataset[name] !== string) canvas.dataset[name] = string;
+    for (const dataset of datasets)
+      if (dataset[name] !== string) dataset[name] = string;
   }
   function makeSprite(color: string, glint: boolean) {
     const sprite = document.createElement('canvas');
@@ -150,14 +152,14 @@ function createEngine(
     return sprite;
   }
   if (context) {
-    for (const [index, color] of colors.entries()) {
+    for (const color of colors) {
       const normal = makeSprite(color, false);
       const bright = makeSprite(color, true);
       if (!normal || !bright) {
         context = null;
         break;
       }
-      sprites.set(index, { normal, bright });
+      sprites.push({ normal, bright });
     }
   }
   function canAnimate() {
@@ -213,60 +215,40 @@ function createEngine(
       width <= 800
         ? document.querySelector('.painted-scene')
         : document.getElementById('top');
-    heroBottom = hero
-      ? Math.max(0, Math.min(height + 120, hero.getBoundingClientRect().bottom))
-      : 0;
-    if (heroBottom <= 0) {
-      layer.style.maskImage = 'none';
-    } else {
-      const start = Math.max(0, heroBottom - 30);
-      const end = heroBottom + 65;
-      const mask =
-        'linear-gradient(to bottom, transparent 0px, transparent ' +
-        start.toFixed(1) +
-        'px, #000 ' +
-        end.toFixed(1) +
-        'px, #000 100%)';
-      layer.style.maskImage = mask;
-    }
-    textZones = Array.from(document.querySelectorAll(textSelector))
-      .map((node) => node.getBoundingClientRect())
-      .filter((box) => box.width && box.height && box.bottom > 0 && box.top < height)
-      .map((box) => ({
-        left: box.left - 5,
-        top: box.top - 5,
-        right: box.right + 5,
-        bottom: box.bottom + 5,
-      }));
+    heroBottom = clamp(hero?.getBoundingClientRect().bottom ?? 0, 0, height + 120);
+    layer.style.maskImage = heroBottom
+      ? `linear-gradient(transparent ${Math.max(0, heroBottom - 30).toFixed(1)}px, #000 ${(heroBottom + 65).toFixed(1)}px)`
+      : 'none';
+    textZones = Array.from(document.querySelectorAll(textSelector), (node) =>
+      node.getBoundingClientRect(),
+    ).filter((box) => box.width && box.height && box.bottom > 0 && box.top < height);
     data('heroBottom', Math.round(heroBottom));
     layoutDirty = false;
   }
   function readability(x: number, y: number) {
     let factor = 1;
     for (const box of textZones) {
-      const dx = Math.max(box.left - x, 0, x - box.right);
-      const dy = Math.max(box.top - y, 0, y - box.bottom);
-      if (!dx && !dy) return 0.38;
-      const distance = Math.max(dx, dy);
+      const distance =
+        Math.max(box.left - x, x - box.right, box.top - y, y - box.bottom) - 5;
+      if (distance <= 0) return 0.38;
       if (distance < 20) factor = Math.min(factor, 0.38 + (distance / 20) * 0.62);
     }
     return factor;
   }
   function revealAt(y: number) {
     if (heroBottom <= 0) return 1;
-    return Math.max(0, Math.min(1, (y - (heroBottom - 30)) / 95));
+    return clamp((y - (heroBottom - 30)) / 95, 0, 1);
   }
   function starPosition(star: (typeof masterStars)[number]) {
-    const depth = 0.32 + star.depth * 0.34;
-    const parallax = scrollOffset * (0.035 + star.depth * 0.055);
+    const depth = 0.18 + star.depth * 0.51;
+    const parallax = scrollOffset * (0.02 + star.depth * 0.075);
     return {
       x:
-        ((((star.x * width + star.vx * elapsed) % width) + width) % width) +
+        wrap(star.x * width + star.vx * elapsed, width) +
         pointer.offsetX * depth +
         star.ox,
       y:
-        ((((star.y * height + star.vy * elapsed - parallax) % height) + height) %
-          height) +
+        wrap(star.y * height + star.vy * elapsed - parallax, height) +
         pointer.offsetY * depth +
         star.oy,
     };
@@ -304,11 +286,9 @@ function createEngine(
       if (position.y + size / 2 <= hiddenAbove) continue;
       const { shimmer } = star;
       const twinkle =
-        1 -
-        shimmer +
-        Math.sin((elapsed * Math.PI * 2) / star.period + star.phase) * shimmer;
+        1 - shimmer + Math.sin(elapsed * star.frequency + star.phase) * shimmer;
       const pulse = rippleIntensity(position);
-      const sprite = sprites.get(star.color);
+      const sprite = sprites[star.color];
       if (!sprite) continue;
       context.globalAlpha =
         Math.min(
@@ -331,30 +311,39 @@ function createEngine(
     context.globalAlpha = 1;
   }
   function paintConstellation(context: CanvasRenderingContext2D) {
-    const phase = ((elapsed % 48) - 10) / 5;
-    const fade = Math.min(1, phase * 4, (1 - phase) * 4);
+    const phase = ((elapsed % 13) - 2.5) / 7;
+    const fade = Math.min(1, phase * 5, (1 - phase) * 4, (nextMeteor - elapsed) * 1.8);
     if (fade <= 0) return;
     if (heroBottom > 0) return;
     if (shots.length) return;
     if (!canAnimate()) return;
-    const a = starPosition(left);
-    const b = starPosition(middle);
-    const c = starPosition(right);
-    const span = Math.max(
-      Math.hypot(a.x - b.x, a.y - b.y),
-      Math.hypot(b.x - c.x, b.y - c.y),
-    );
-    if (span > Math.min(width, height) * 0.27) return;
-    context.globalAlpha =
-      fade *
-      Math.min(readability(a.x, a.y), readability(b.x, b.y), readability(c.x, c.y));
-    context.strokeStyle = 'rgba(192,216,255,.22)';
-    context.lineWidth = 0.75;
+    const path = constellations[Math.floor(elapsed / 13) % constellations.length];
+    if (!path) return;
+    const span = Math.min(width * 0.45, height * 0.29);
+    let length = 0;
+    let visibility = 1;
+    let previous: Point | undefined;
     context.beginPath();
-    context.moveTo(a.x, a.y);
-    context.lineTo(b.x, b.y);
-    context.lineTo(c.x, c.y);
+    for (const star of path) {
+      const point = starPosition(star);
+      if (previous) {
+        const spanLength = Math.hypot(point.x - previous.x, point.y - previous.y);
+        if (spanLength > span) return;
+        length += spanLength;
+        visibility = Math.min(
+          visibility,
+          readability((point.x + previous.x) / 2, (point.y + previous.y) / 2),
+        );
+      }
+      context.lineTo(point.x, point.y);
+      previous = point;
+    }
+    context.globalAlpha = fade * visibility * 0.38;
+    context.strokeStyle = '#c0d8ff';
+    context.lineWidth = 0.8;
+    context.setLineDash([Math.min(1, phase * 2.6) * length, length]);
     context.stroke();
+    context.setLineDash([]);
     context.globalAlpha = 1;
   }
   function paintPointerArcs(context: CanvasRenderingContext2D) {
@@ -393,7 +382,7 @@ function createEngine(
   function makePath(x: number, y: number, direction: number, scale: number) {
     const length =
       Math.min(width < 700 ? width * 0.46 : width * 0.28, height * 0.37, 420) * scale;
-    const endX = Math.max(25, Math.min(width - 25, x + direction * length));
+    const endX = clamp(x + direction * length, 25, width - 25);
     return {
       start: { x, y },
       control: {
@@ -412,37 +401,32 @@ function createEngine(
     return score;
   }
   function choosePath(x?: number, y?: number) {
-    const minimumY = Math.max(48, heroBottom + 100);
-    const maximumY = height - 90;
-    if (minimumY >= maximumY) return null;
     if (x !== undefined && y !== undefined) {
-      const startX = Math.max(30, Math.min(width - 30, x));
-      const startY = Math.max(minimumY, Math.min(maximumY, y));
+      if (y < heroBottom) return;
+      const startX = clamp(x, 30, width - 30);
+      const startY = clamp(y, Math.max(48, heroBottom), height - 28);
       return makePath(startX, startY, startX > width * 0.5 ? -1 : 1, 1);
     }
-    const candidates = [];
-    const fractions = [0.1, 0.28, 0.46, 0.64, 0.82];
-    for (const fraction of fractions) {
-      const startY = minimumY + (maximumY - minimumY) * fraction;
-      candidates.push(makePath(width * 0.87, startY, -1, 1));
-      candidates.push(makePath(width * 0.13, startY, 1, 0.85));
-      candidates.push(makePath(width * 0.68, startY, -1, 0.78));
+    const minimumY = Math.max(48, heroBottom + 100);
+    const available = height - 90 - minimumY;
+    if (available <= 0) return;
+    let best: Arc | undefined;
+    let bestScore = -1;
+    for (let index = 0; index < 10; index++) {
+      const side = index % 2 ? 1 : -1;
+      const candidate = makePath(
+        width * (0.5 + side * (0.2 + Math.random() * 0.24)),
+        minimumY + available * Math.random(),
+        -side,
+        0.67 + Math.random() * 0.33,
+      );
+      const score = scorePath(candidate);
+      if (score > bestScore) {
+        bestScore = score;
+        best = candidate;
+      }
     }
-    // Include narrow edge arcs for pages whose central content fills the screen.
-    for (const side of [-1, 1]) {
-      const edgeX = side > 0 ? width - 23 : 23;
-      candidates.push({
-        start: { x: edgeX, y: minimumY + 18 },
-        control: {
-          x: edgeX - side * Math.min(95, width * 0.13),
-          y: minimumY + (maximumY - minimumY) * 0.4,
-        },
-        end: { x: edgeX - side * 12, y: Math.min(height - 35, minimumY + 250) },
-      });
-    }
-    return candidates.reduce((best, candidate) =>
-      scorePath(candidate) > scorePath(best) ? candidate : best,
-    );
+    return best;
   }
   function launchStar(x?: number, y?: number) {
     if (dead || !enabled || reduce.matches || document.hidden || !context) return false;
@@ -490,7 +474,7 @@ function createEngine(
           ? Math.max(0, 1 - (age - shot.duration) / (shot.life - shot.duration))
           : 1;
       const color = colors[shot.color];
-      const sprite = sprites.get(shot.color);
+      const sprite = sprites[shot.color];
       const first = shot.points[0];
       const head = shot.points[headIndex];
       if (!color || !sprite || !first || !head) continue;
@@ -571,8 +555,8 @@ function createEngine(
       star.uy += (ty - star.oy) * dt * 38;
       star.ux *= damping;
       star.uy *= damping;
-      star.ox = Math.max(-34, Math.min(34, star.ox + star.ux * dt));
-      star.oy = Math.max(-34, Math.min(34, star.oy + star.uy * dt));
+      star.ox = clamp(star.ox + star.ux * dt, -34, 34);
+      star.oy = clamp(star.oy + star.uy * dt, -34, 34);
     }
   }
   function tick(timestamp: number) {
@@ -593,13 +577,13 @@ function createEngine(
     const smooth = 1 - Math.exp(-dt * 7);
     pointer.offsetX += (pointer.targetX - pointer.offsetX) * smooth;
     pointer.offsetY += (pointer.targetY - pointer.offsetY) * smooth;
-    scrollOffset += (scrollTarget - scrollOffset) * (1 - Math.exp(-dt * 9));
+    scrollOffset += (scrollTarget - scrollOffset) * smooth;
     scrollImpulse *= Math.exp(-dt * 4.5);
     ripples = ripples.filter((wave) => elapsed - wave.born < 1.65);
     moveStars(dt);
-    if (elapsed >= nextMeteor) {
-      nextMeteor = elapsed + 34 + random() * 22;
-      if (!shots.length) launchStar();
+    if (elapsed >= nextMeteor && !shots.length) {
+      nextMeteor = elapsed + meteorInterval();
+      launchStar();
     }
     paint();
     if (canAnimate() && !frame) frame = window.requestAnimationFrame(tick);
@@ -617,10 +601,7 @@ function createEngine(
   function scrollChanged() {
     const y = window.scrollY;
     if (enabled && !reduce.matches) {
-      scrollImpulse = Math.max(
-        -2.2,
-        Math.min(2.2, scrollImpulse + (y - scrollYLast) * 0.006),
-      );
+      scrollImpulse = clamp(scrollImpulse + (y - scrollYLast) * 0.006, -2.2, 2.2);
       scrollTarget = y;
     } else {
       scrollImpulse = 0;
@@ -670,20 +651,21 @@ function createEngine(
         : null;
   }
   function clicked(event: MouseEvent) {
+    const gesture = pressed;
+    pressed = null;
     if (event.defaultPrevented || event.button !== 0 || event.detail === 0) return;
     const target = event.target instanceof Element ? event.target : null;
     if (!target || target.closest(controlSelector)) return;
     if (
-      pressed &&
-      (pressed.scrolled ||
-        Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 12 ||
-        performance.now() - pressed.time > 750)
+      gesture &&
+      (gesture.scrolled ||
+        Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 12 ||
+        performance.now() - gesture.time > 750)
     )
       return;
     const selection = window.getSelection();
     if (selection && selection.toString().trim()) return;
     launchStar(event.clientX, event.clientY);
-    pressed = null;
   }
   function visibilityChanged() {
     if (document.hidden) {
@@ -771,7 +753,7 @@ function createEngine(
       data('activeShotCount', 0);
       lifetime.abort();
       context = null;
-      sprites.clear();
+      sprites.length = 0;
       canvas.width = canvas.height = 1;
       layer.classList.remove('is-ready');
       data('running', false);

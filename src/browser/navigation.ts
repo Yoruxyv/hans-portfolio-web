@@ -9,6 +9,8 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   );
   let active: HTMLAnchorElement | undefined;
   let frame = 0;
+  let lastY = scrollY;
+  let upward = false;
 
   function updateLocation() {
     // Use a reading line within the old observer band. Document order breaks overlap ties.
@@ -28,6 +30,8 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
 
   const update = () => {
     frame = 0;
+    if (scrollY !== lastY) upward = scrollY < lastY;
+    lastY = scrollY;
     header?.classList.toggle('scrolled', scrollY > 16);
     const range = document.documentElement.scrollHeight - innerHeight;
     progress?.style.setProperty(
@@ -68,10 +72,13 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
     (entries) => {
       if (!motion() || document.hidden) return;
       for (const { target, isIntersecting } of entries) {
-        if (isIntersecting) target.classList.add('in-view');
+        if (!isIntersecting || target.classList.contains('in-view')) continue;
+        target.classList.toggle('reveal-up', upward);
+        target.classList.add('in-view');
       }
     },
-    { rootMargin: '40px 0px' },
+    // Account for the fixed header and the animation's starting translation.
+    { rootMargin: '-108px 0px -20px' },
   );
   const reset = new IntersectionObserver(
     (entries) => {
