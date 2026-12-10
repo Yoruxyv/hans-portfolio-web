@@ -565,19 +565,7 @@ function createEngine(
       star.oy = clamp(star.oy + star.uy * dt, -34, 34);
     }
   }
-  function tick(timestamp: number) {
-    frame = 0;
-    if (dead || document.hidden) return;
-    if (layoutDirty || resizeDirty) updateGeometry();
-    if (!canAnimate()) {
-      paint();
-      sync();
-      return;
-    }
-    if (lastTimestamp && timestamp - lastTimestamp < 1000 / 60 - 0.4) {
-      schedule();
-      return;
-    }
+  function advanceSky(timestamp: number) {
     if (!lastTimestamp) sync();
     const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
     lastTimestamp = timestamp;
@@ -593,7 +581,20 @@ function createEngine(
       nextMeteor = elapsed + meteorInterval();
       launchStar();
     }
-    paint();
+  }
+  function tick(timestamp: number) {
+    frame = 0;
+    if (document.hidden) return;
+    if (layoutDirty || resizeDirty) updateGeometry();
+    if (!canAnimate()) {
+      paint();
+      sync();
+      return;
+    }
+    if (!lastTimestamp || timestamp - lastTimestamp >= 1000 / 60 - 0.4) {
+      advanceSky(timestamp);
+      paint();
+    }
     if (canAnimate()) schedule();
   }
   function scrollChanged() {
