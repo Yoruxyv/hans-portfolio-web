@@ -3,7 +3,7 @@ import { projects } from './catalog';
 import { projectDefinition } from './definition';
 import { media } from '@/shared/media';
 import Spark from '@/components/Spark.astro';
-import TechnologyIcon from './TechnologyIcon.astro';
+import ProjectTechnologies from './ProjectTechnologies.astro';
 ---
 
 <section class="section shell" id="projects" aria-labelledby="projects-title">
@@ -75,14 +75,7 @@ import TechnologyIcon from './TechnologyIcon.astro';
           </div>
           <h3 id={`title-${project.id}`}>{project.name}</h3>
           <p class="project-description">{project.description}</p>
-          <div class="project-tech">
-            {project.tech.map((technology) => (
-              <span>
-                <TechnologyIcon name={technology} />
-                {technology}
-              </span>
-            ))}
-          </div>
+          <ProjectTechnologies technologies={project.tech} />
           <dl class="project-facts">
             <div>
               <dt>Engineering focus</dt>

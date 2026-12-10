@@ -6,7 +6,7 @@ Use `npm run build:release` for the indexable release artifact and `npm run qual
 
 The sharing card uses the repository’s credited reproduction of _The Starry Night_, Manrope, and the header’s celestial motif. Its 1200 × 630 canvas keeps the name, caption, and star at least 95 pixels from the nearest edge and clear of the bottom overlay area. Regenerate the JPEG and favicon fallbacks with `npx --no-install tsx scripts/media/generate-identity.ts`. [Artwork and typography sources](./evidence-and-credits.md)
 
-Highlighted projects select their technologies in `src/content/projects.json`. At build time, the resolver uses the pinned Simple Icons package to resolve the visible labels. Astro renders each selected mark inline at 13 pixels. Unknown names remain text, and Dart and Flutter use a shared neutral code glyph. Review brand terms when adding a technology or updating the package. [Technology mark sources and exceptions](./evidence-and-credits.md#technology-marks)
+Highlighted projects select their technologies in `src/content/projects.json`. At build time, the resolver uses the pinned Simple Icons package to resolve the visible labels. Astro renders marks at 13 pixels. Unknown names remain text. Dart and Flutter embed Google's supplied white marks with clear space and an adjacent trademark notice. Review brand terms when adding a technology or updating the package. [Technology mark sources and exceptions](./evidence-and-credits.md#technology-marks)
 
 ## After an approved deployment
 

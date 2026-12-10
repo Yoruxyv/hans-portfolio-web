@@ -3,6 +3,7 @@
   "type": "object",
   "properties": {
     "$schema": { "type": "string", "const": "./stories.schema.json" },
+    "subtitle": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "stories": {
       "type": "array",
       "items": {
@@ -65,6 +66,6 @@
       }
     }
   },
-  "required": ["stories"],
+  "required": ["subtitle", "stories"],
   "additionalProperties": false
 }

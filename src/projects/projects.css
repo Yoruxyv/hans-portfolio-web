@@ -100,6 +100,25 @@
 .project-tech svg {
   flex: none;
 }
+.project-tech > .project-tech-branded {
+  gap: 0;
+}
+.project-tech-brand-mark {
+  display: block;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin: 13px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.project-tech-attribution {
+  margin-top: 2px;
+  color: #93a6ce;
+  font-size: 10px;
+  line-height: 1.4;
+}
 .project-facts {
   display: grid;
   gap: 15px;

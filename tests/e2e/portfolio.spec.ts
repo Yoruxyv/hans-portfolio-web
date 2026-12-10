@@ -1,7 +1,10 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import projectContent from '@/content/projects.json' with { type: 'json' };
-import { approvedTechnologies } from '../fixtures/approved-technologies';
+import {
+  approvedBrandMarks,
+  approvedTechnologies,
+} from '../fixtures/approved-technologies';
 
 for (const { id, card } of projectContent.projects.filter(
   ({ highlighted }) => highlighted,
@@ -19,7 +22,9 @@ for (const { id, card } of projectContent.projects.filter(
     await page.goto('./');
     const row = page.locator(`#project-${id} .project-tech`);
     const labels = row.locator(':scope > span');
-    await expect(labels).toHaveText(card.tech);
+    await expect(labels).toHaveText(
+      card.tech.map((name) => approvedBrandMarks.get(name)?.label ?? name),
+    );
     await row.scrollIntoViewIfNeeded();
     const approvedRow = card.tech.every((label) => approvedTechnologies.has(label));
 
@@ -27,7 +32,7 @@ for (const { id, card } of projectContent.projects.filter(
       await page.setViewportSize({ width, height: 900 });
       const marks = await labels.evaluateAll((elements) =>
         elements.map((label) => {
-          const icon = label.querySelector('svg');
+          const icon = label.querySelector('svg, .project-tech-brand-mark');
           const bounds = icon?.getBoundingClientRect();
           const style = getComputedStyle(label);
           return {
@@ -40,6 +45,8 @@ for (const { id, card } of projectContent.projects.filter(
               height: bounds?.height,
               fill: getComputedStyle(icon).fill,
               ariaHidden: icon.getAttribute('aria-hidden'),
+              brandImage: getComputedStyle(icon).backgroundImage,
+              margin: getComputedStyle(icon).margin,
             },
           };
         }),
@@ -52,16 +59,21 @@ for (const { id, card } of projectContent.projects.filter(
           border: '0px',
         });
         if (approvedRow) expect(mark.top).toBe(rowTop);
-        if (approvedTechnologies.has(card.tech[index] ?? ''))
-          expect(mark.icon).not.toBeNull();
-        if (mark.icon) {
-          expect(mark.icon).toEqual({
-            width: 13,
-            height: 13,
-            fill: mark.color,
-            ariaHidden: 'true',
-          });
-        }
+        const name = card.tech[index] ?? '';
+        if (approvedTechnologies.has(name)) expect(mark.icon).not.toBeNull();
+        if (!mark.icon) continue;
+        const paint = approvedBrandMarks.has(name)
+          ? {
+              brandImage: expect.stringMatching(/^url\("data:image\/svg\+xml;base64,/),
+              margin: '13px',
+            }
+          : { fill: mark.color };
+        expect(mark.icon).toMatchObject({
+          width: 13,
+          height: 13,
+          ariaHidden: 'true',
+          ...paint,
+        });
       }
     }
     expect([...origins]).toEqual([new URL(page.url()).origin]);

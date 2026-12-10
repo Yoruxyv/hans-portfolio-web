@@ -37,6 +37,7 @@ const story = z.strictObject({
 
 export const contributionStoriesSchema = z.strictObject({
   $schema: z.literal('./stories.schema.json').optional(),
+  subtitle: text,
   stories: z.array(story),
 });
 
@@ -52,7 +53,7 @@ export function parseContributionStories(input: unknown) {
         .join('\n'),
     );
   const ids = new Set<string>();
-  return result.data.stories.map((record) => {
+  const stories = result.data.stories.map((record) => {
     if (ids.has(record.id))
       throw new Error(
         `src/content/stories.json · ${record.id} · id · Use a unique story ID.`,
@@ -61,6 +62,7 @@ export function parseContributionStories(input: unknown) {
     const url = `https://github.com/${record.repository}/pull/${record.number}`;
     return { ...record, date: formatDate(record.date), url, diffUrl: url + '/files' };
   });
+  return { subtitle: result.data.subtitle, stories };
 }
 
-export const stories = parseContributionStories(authored);
+export const { subtitle: storySubtitle, stories } = parseContributionStories(authored);

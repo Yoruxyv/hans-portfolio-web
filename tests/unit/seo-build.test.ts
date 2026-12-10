@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +12,10 @@ import projectContent from '@/content/projects.json';
 import { profile } from '@/profile/editorial';
 import { githubProfileUrl } from '@/profile/identity';
 import { canonicalHome } from '@/seo/site';
-import { approvedTechnologies } from '../fixtures/approved-technologies';
+import {
+  approvedBrandMarks,
+  approvedTechnologies,
+} from '../fixtures/approved-technologies';
 
 const run = promisify(execFile);
 const astro = fileURLToPath(
@@ -306,8 +310,27 @@ function expectTechnologyLabels(page: string, id: string, names: string[]) {
     article &&
     nodes(article).find((element) => attr(element, 'class') === 'project-tech');
   const labels = row?.childNodes.filter((node) => 'tagName' in node) ?? [];
-  expect(labels.map(text)).toEqual(names);
-  for (const label of labels) {
+  expect(labels.map(text)).toEqual(
+    names.map((name) => approvedBrandMarks.get(name)?.label ?? name),
+  );
+  for (const [index, label] of labels.entries()) {
+    const brand = approvedBrandMarks.get(names[index] ?? '');
+    if (brand) {
+      const [mark] = nodes(label);
+      expect(nodes(label)).toHaveLength(1);
+      if (!mark) throw new Error('Missing official brand mark.');
+      expect(mark.tagName).toBe('span');
+      expect(attr(mark, 'class')).toBe('project-tech-brand-mark');
+      expect(attr(mark, 'aria-hidden')).toBe('true');
+      const encoded = attr(mark, 'style')?.match(
+        /data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/,
+      )?.[1];
+      if (!encoded) throw new Error('Expected an embedded official SVG.');
+      expect(
+        createHash('sha256').update(Buffer.from(encoded, 'base64')).digest('hex'),
+      ).toBe(brand.sha256);
+      continue;
+    }
     const icon = nodes(label).find((element) => element.tagName === 'svg');
     if (approvedTechnologies.has(text(label))) expect(icon).toBeDefined();
     if (!icon) {
@@ -334,6 +357,23 @@ it.each(projectContent.projects.filter(({ highlighted }) => highlighted))(
     expectTechnologyLabels(await readOutput('release', 'index.html'), id, card.tech);
   },
 );
+
+it('shows Google’s attribution beside the Flutter and Dart marks', async () => {
+  const html = nodes(parse(await readOutput('release', 'index.html')));
+  const notice = html.find(
+    (element) => attr(element, 'class') === 'project-tech-attribution',
+  );
+  if (!notice) throw new Error('Missing technology mark attribution.');
+  expect(text(notice)).toContain(
+    'Flutter and the related logo are trademarks of Google LLC.',
+  );
+  expect(text(notice)).toContain(
+    'Dart and the related logo are trademarks of Google LLC.',
+  );
+  expect(text(notice)).toContain(
+    'We are not endorsed by or affiliated with Google LLC.',
+  );
+});
 
 it('renders a future unsupported technology as plain text in the built project card', async () => {
   const { id, card } = projectWithFallback;

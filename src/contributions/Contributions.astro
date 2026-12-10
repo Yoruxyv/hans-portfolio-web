@@ -1,5 +1,5 @@
 ---
-import { stories } from './stories';
+import { stories, storySubtitle } from './stories';
 import {
   author,
   categories,
@@ -58,7 +58,7 @@ const archiveDate = formatDate(snapshot.observedAt);
   <div class="story-shelf" data-no-sky>
     <div class="story-shelf-heading">
       <h3>A few changes, up close.</h3>
-      <p>Code, documentation, and localization.</p>
+      <p>{storySubtitle}</p>
     </div>
     <div class="story-grid">
       {stories.map((story) => (
