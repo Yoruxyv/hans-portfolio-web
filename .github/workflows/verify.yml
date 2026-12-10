@@ -14,7 +14,10 @@ permissions:
 jobs:
   site:
     name: Static site
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5 # v1.65.2-noble
+      options: --ipc=host
     timeout-minutes: 30
     outputs:
       pages_enabled: ${{ steps.pages.outputs.enabled }}
@@ -37,7 +40,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run sync
-      - run: npx --no-install playwright install --with-deps chromium firefox webkit
+      - name: Prepare browser runtime
+        shell: bash
+        run: |
+          version=$(node -p 'require("@playwright/test/package.json").version')
+          if [[ "$version" != 1.65.2 ]]; then
+            npx --no-install playwright install --with-deps chromium firefox webkit
+          fi
+          chrome=$(node --input-type=module -e 'import { chromium } from "playwright"; console.log(chromium.executablePath())')
+          test -x "$chrome"
+          printf 'CHROME_PATH=%s\n' "$chrome" >> "$GITHUB_ENV"
       - run: npm run quality
       - name: Reconcile the rendered production artifact
         if: inputs.production
@@ -58,16 +70,14 @@ jobs:
       - name: Read current GitHub Pages status
         id: pages
         if: inputs.production
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
-          if [[ "$enabled" != true && "$enabled" != false ]]; then
-            echo '::error::GitHub Pages status is missing or invalid.'
-            exit 1
-          fi
-          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { data } = await github.rest.repos.get(context.repo);
+            if (typeof data.has_pages !== 'boolean') {
+              throw new Error('GitHub Pages status is missing or invalid.');
+            }
+            core.setOutput('enabled', String(data.has_pages));
       - name: Prepare GitHub Pages artifact
         if: inputs.production
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
