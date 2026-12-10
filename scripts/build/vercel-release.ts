@@ -133,6 +133,12 @@ function manifest(
     html.includes(`<link rel="canonical" href="${productionUrl}">`),
     'The packaged build must use the production canonical.',
   );
+  const repository = 'https://github.com/Yoruxyv/hans-portfolio-web';
+  assert(
+    html.includes(`href="${repository}/tree/${revision}"`) &&
+      html.includes(`href="${repository}/blob/${revision}/docs/licensing.md"`),
+    'The packaged build must link to source and licensing at the verified revision.',
+  );
   const robots = readFileSync(
     join(directory, vercelOutput, 'static/robots.txt'),
     'utf8',

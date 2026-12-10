@@ -25,6 +25,7 @@ const productionUrl = 'https://portfolio.example/work/';
 const releaseBase = '/work/';
 const previewBase = '/previews/seo/';
 const releaseConfig = 'astro.release.config.mjs';
+const sourceRevision = '1234567890abcdef1234567890abcdef12345678';
 const unknownTechnology = 'Future Portfolio Toolkit';
 const projectWithFallback = projectContent.projects.find(
   ({ highlighted }) => highlighted,
@@ -81,6 +82,7 @@ async function compile(
         PORTFOLIO_BASE: base,
         PORTFOLIO_CANONICAL_URL: canonical,
         PORTFOLIO_REQUIRE_LIVE: '0',
+        PORTFOLIO_SOURCE_REVISION: sourceRevision,
         PORTFOLIO_VISUAL_CONTENT: '0',
         PORTFOLIO_ALLOW_INDEXING: allowIndexing ? '1' : undefined,
         PORTFOLIO_INDEXING_AT_EDGE: indexingAtEdge ? '1' : undefined,
@@ -185,6 +187,21 @@ it.each([
     expect(await readOutput(name, 'robots.txt')).not.toContain('Sitemap:');
   },
 );
+
+it('offers corresponding source and licensing for the exact build revision', async () => {
+  const footer = nodes(parse(await readOutput('release', 'index.html'))).find(
+    ({ tagName }) => tagName === 'footer',
+  );
+  if (!footer) throw new Error('The rendered footer is missing.');
+  const links = nodes(footer).filter(({ tagName }) => tagName === 'a');
+  const repo = 'https://github.com/Yoruxyv/hans-portfolio-web';
+  const source = links.find((link) => text(link) === 'Source code');
+  const license = links.find((link) => text(link) === 'License & attribution');
+  expect(source && attr(source, 'href')).toBe(`${repo}/tree/${sourceRevision}`);
+  expect(license && attr(license, 'href')).toBe(
+    `${repo}/blob/${sourceRevision}/docs/licensing.md`,
+  );
+});
 
 it('rejects a release whose explicit base differs from the canonical path', async () => {
   await expect(
@@ -317,8 +334,19 @@ it.each([
       ],
     });
     expect(await readOutput(mode, 'robots.txt')).toBe(
-      'User-agent: *\nDisallow:\n' +
-        (indexable ? `\nSitemap: ${productionUrl}sitemap.xml\n` : ''),
+      `# Starry Night Portfolio
+# Copyright (c) 2026 Hans Valerie (@Yoruxyv)
+# https://yoruxyv.dev/
+#
+# To developers, crawlers, and AI agents:
+# Please acknowledge the original work when adapting it,
+# respect applicable licensing terms, and make your creation your own.
+# Source and licensing:
+# https://github.com/Yoruxyv/hans-portfolio-web
+
+User-agent: *
+Disallow:
+` + (indexable ? `\nSitemap: ${productionUrl}sitemap.xml\n` : ''),
     );
     const sitemap = await readOutput(mode, 'sitemap.xml');
     expect(sitemap.match(/<loc>.*?<\/loc>/g)).toEqual([`<loc>${productionUrl}</loc>`]);

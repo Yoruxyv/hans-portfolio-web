@@ -25,7 +25,13 @@ curl -fsSI "$OG_IMAGE"
 ```
 
 - Confirm the final HTTPS URL, canonical, `og:url` and sitemap entry agree. Check the page for conflicting `X-Robots-Tag` headers. The image should return a successful response with `Content-Type: image/jpeg`.
-- Confirm the pre-launch response has `X-Robots-Tag: noindex`, `/robots.txt` lets crawlers read the directive, and robots omits the sitemap declaration. After indexing approval, verify the apex response omits `noindex` and `/robots.txt` advertises the apex sitemap before submitting it to Google Search Console.
+- Confirm the pre-launch response has `X-Robots-Tag: noindex`, `/robots.txt` lets crawlers read the directive, and robots omits the sitemap declaration. After indexing approval, verify the apex omits `noindex` from its HTML and response headers, `/robots.txt` advertises the apex sitemap, and PR previews still send a `noindex` directive. The attribution lines in `robots.txt` are comments for readers.
 - Check the linked `WebSite`, `ProfilePage`, and `Person` entities on the deployed URL. Review the result separately for Google feature eligibility. [Schema Markup Validator](https://validator.schema.org/) · [Google Rich Results Test](https://search.google.com/test/rich-results)
 - Check the title, description, card crop, and public image with LinkedIn and Meta, then paste the URL into a private Discord test channel you control and check an X draft without publishing it. [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) · [Meta Sharing Debugger](https://developers.facebook.com/tools/debug/)
 - Inspect the favicon in light and dark tabs at the browser’s ordinary 16 px tab size. Confirm the star stays distinct and the PNG and Apple Touch Icon URLs are reachable.
+
+## Submit to Google Search Console
+
+1. After verifying the approved production deployment, open Search Console and select **Add property → Domain**. Enter `yoruxyv.dev`, then copy Google's verification TXT record into your DNS provider's records for the apex. Return to Search Console and click **Verify**. Keep the TXT record in DNS to retain verification. [Domain ownership verification](https://support.google.com/webmasters/answer/9008080)
+2. In the verified property, open **Sitemaps**, enter `https://yoruxyv.dev/sitemap.xml` under **Add a new sitemap**, and click **Submit**. Check for **Success** after Google processes it. [Sitemaps report](https://support.google.com/webmasters/answer/7451001)
+3. In **URL Inspection**, enter `https://yoruxyv.dev/`, then select **Test live URL**. Check that the page fetch succeeds and indexing is allowed. Select **Request indexing** and revisit the report to see when Google indexes the page and which canonical it selects. [URL Inspection](https://support.google.com/webmasters/answer/9012289)
