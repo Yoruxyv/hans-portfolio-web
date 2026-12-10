@@ -212,26 +212,35 @@ test('the localization showcase switches the entire preview and retains its evid
   const preview = dialog.locator('.localization-preview:visible');
   await expect(indonesian).toHaveAttribute('aria-pressed', 'true');
   await expect(preview).toHaveAttribute('lang', 'id');
-  await expect(preview.getByRole('link', { name: 'Fitur' })).toBeVisible();
+  await expect(dialog.getByText('Illustrative website preview')).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Cakupan alat' })).toBeVisible();
   await expect(
-    preview.getByRole('heading', { name: /^Peninjauan Kode/ }),
+    preview.getByRole('heading', { name: 'Siapkan alur peninjauan kode' }),
   ).toBeVisible();
-  await expect(preview.getByText(/menghadirkan agen peninjau kode/)).toBeVisible();
-  await expect(preview.getByRole('link', { name: 'Mulai Cepat' })).toBeVisible();
+  await expect(preview.getByText(/cara menghubungkan model/)).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Kenali alurnya' })).toBeVisible();
   await expect(
-    preview.getByRole('link', { name: 'Semua opsi instalasi' }),
+    preview.getByRole('link', { name: 'Pilih cara pemasangan' }),
   ).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'View this source' })).toHaveAttribute(
+    'href',
+    /\/pages\/src\/i18n\/id\.ts#L8-L34$/,
+  );
 
   await english.focus();
   await page.keyboard.press('Enter');
   await expect(english).toHaveAttribute('aria-pressed', 'true');
   await expect(preview).toHaveAttribute('lang', 'en');
-  await expect(preview.getByRole('link', { name: 'Features' })).toBeVisible();
-  await expect(preview.getByRole('heading', { name: /^AI Code Review/ })).toBeVisible();
-  await expect(preview.getByText(/brings Alibaba's battle-tested/)).toBeVisible();
-  await expect(preview.getByRole('link', { name: 'Quick Start' })).toBeVisible();
   await expect(
-    preview.getByRole('link', { name: 'All install options' }),
+    preview.getByRole('link', { name: 'What the tool covers' }),
+  ).toBeVisible();
+  await expect(
+    preview.getByRole('heading', { name: 'Set up your review workflow' }),
+  ).toBeVisible();
+  await expect(preview.getByText(/connect a model/)).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Get oriented' })).toBeVisible();
+  await expect(
+    preview.getByRole('link', { name: 'Choose an installation path' }),
   ).toBeVisible();
   await expect(dialog.getByText('297 localized strings')).toBeVisible();
   await expect(
