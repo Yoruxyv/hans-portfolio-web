@@ -45,4 +45,4 @@ This personally maintained repository is public for inspection, learning, and ad
 
 Hans Valerie ([@Yoruxyv](https://github.com/Yoruxyv)) created this portfolio. This draft proposes **AGPL-3.0-only** for the original software and design implementation identified in the [licensing scope](docs/licensing.md). The proposed grant takes effect only when the maintainer approves and publishes it. See the [GNU AGPL v3 text](LICENSE) and [NOTICE](NOTICE) for the proposed terms and attribution.
 
-The contribution showcases and archive demonstrate Hans Valerie’s involvement in open-source projects. References imply no ownership, affiliation, or endorsement and grant no license to the referenced projects. See the [third-party notices](THIRD_PARTY_NOTICES.md) for reproduced and bundled material.
+See the [third-party notices](THIRD_PARTY_NOTICES.md) for the portfolio’s project references and for material reproduced or bundled here.
