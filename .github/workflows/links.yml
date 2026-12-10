@@ -1,47 +1,121 @@
 name: External links
 on:
+  workflow_call:
   schedule:
     - cron: '37 4 * * 1'
+    - cron: '37 4 * * 0,2-6'
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: portfolio-external-links
-  cancel-in-progress: true
+  actions: read
 jobs:
   lychee:
-    runs-on: ubuntu-latest
+    name: Lychee
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
+    concurrency:
+      group: external-links-${{ github.event_name }}-${{ github.event.schedule || github.ref }}
+      cancel-in-progress: false
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
+      LINK_MODE: ${{ github.event_name == 'pull_request' && 'pr' || github.event.schedule == '37 4 * * 0,2-6' && 'daily' || 'full' }}
+      LYCHEE_BIN: /usr/local/bin/portfolio-lychee
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: lychee-${{ runner.os }}-
-      - run: mkdir -p .quality
-      - name: Validate external links
-        id: links
-        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
-        with:
-          args: --cache --max-cache-age 1d --root-dir "${{ github.workspace }}/dist" --scheme https --max-retries 2 --retry-wait-time 2 --timeout 10 --no-progress 'README.md' 'docs/**/*.md' 'dist/**/*.html' 'src/content/provenance.json'
-          format: markdown
-          output: .quality/external-links.md
-          fail: true
-      - name: Summarize link results
-        if: ${{ always() }}
+          package-manager-cache: false
+      - name: Build the complete audit target
+        if: env.LINK_MODE == 'full'
         run: |
-          if [[ -f .quality/external-links.md ]]; then
-            cat .quality/external-links.md >> "$GITHUB_STEP_SUMMARY"
+          npm ci
+          npm run build
+          npx --no-install tsx scripts/quality/rendered-links.ts
+      - name: Find the successful production run for this revision
+        id: production
+        if: env.LINK_MODE == 'daily'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages.yml \
+            --branch "$DEFAULT_BRANCH" --commit "$GITHUB_SHA" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ "$run_id" =~ ^[0-9]+$ ]]; then
+            echo "id=$run_id" >> "$GITHUB_OUTPUT"
           fi
-          echo 'Review HTTP 404/410 as broken targets and retry HTTP 429/5xx or timeouts before changing a link.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Download the current URL inventory
+        id: inventory
+        if: env.LINK_MODE == 'pr' || steps.production.outputs.id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: external-links-rendered
+          path: ${{ runner.temp }}/portfolio-link-input
+          github-token: ${{ steps.production.outputs.id != '' && github.token || '' }}
+          run-id: ${{ steps.production.outputs.id || github.run_id }}
+      - name: Read the current Pages publishing status
+        id: pages
+        if: github.repository == 'Yoruxyv/hans-portfolio-web'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if state=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages'); then
+            if [[ "$state" == false ]]; then
+              echo 'disabled=true' >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo '::warning::Pages status is unavailable. Checking public URLs normally.'
+          fi
+      - name: Install release-verified Lychee
+        run: |
+          cd "$RUNNER_TEMP"
+          archive=lychee-x86_64-unknown-linux-gnu.tar.gz
+          curl --fail --silent --show-error --location --retry 2 --retry-max-time 45 \
+            --max-time 30 --output "$archive" \
+            "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/$archive"
+          printf '%s  %s\n' '1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a' "$archive" | sha256sum --check
+          tar -xzf "$archive" lychee-x86_64-unknown-linux-gnu/lychee
+          sudo install -m 0755 lychee-x86_64-unknown-linux-gnu/lychee "$LYCHEE_BIN"
+          "$LYCHEE_BIN" --version
+      - name: Limit the scanner to public destinations
+        run: |
+          # Apply policy at connect time so DNS answers and redirects cannot bypass it.
+          uid=$(id -u nobody)
+          for firewall in iptables ip6tables; do
+            sudo "$firewall" -N PORTFOLIO_LYCHEE
+            while read -r directive address _; do
+              if [[ "$directive" != nameserver ]]; then continue; fi
+              if [[ "$firewall" == ip6tables && "$address" == *:* ]] ||
+                 [[ "$firewall" == iptables && "$address" == *.* && "$address" != *:* ]]; then
+                sudo "$firewall" -A PORTFOLIO_LYCHEE -p udp --dport 53 -d "$address" -j ACCEPT
+              fi
+            done < /etc/resolv.conf
+            sudo "$firewall" -A PORTFOLIO_LYCHEE -m addrtype --dst-type LOCAL -j REJECT
+          done
+          for cidr in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 \
+            172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16 \
+            198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/3; do
+            sudo iptables -A PORTFOLIO_LYCHEE -d "$cidr" -j REJECT
+          done
+          sudo ip6tables -A PORTFOLIO_LYCHEE ! -d 2000::/3 -j REJECT
+          for cidr in 2001::/23 2001:db8::/32 2002::/16 3fff::/20; do
+            sudo ip6tables -A PORTFOLIO_LYCHEE -d "$cidr" -j REJECT
+          done
+          for firewall in iptables ip6tables; do
+            sudo "$firewall" -A PORTFOLIO_LYCHEE -p tcp -j RETURN
+            sudo "$firewall" -A PORTFOLIO_LYCHEE -j REJECT
+            sudo "$firewall" -I OUTPUT -m owner --uid-owner "$uid" -j PORTFOLIO_LYCHEE
+          done
+      - name: Verify external links and report coverage
+        env:
+          LINK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LINK_INVENTORY: ${{ env.LINK_MODE == 'full' && '.quality/rendered-links.json' || steps.inventory.outcome == 'success' && format('{0}/portfolio-link-input/rendered-links.json', runner.temp) || '' }}
+          LINK_PAGES_DISABLED: ${{ steps.pages.outputs.disabled }}
+        run: node scripts/quality/external-links.ts

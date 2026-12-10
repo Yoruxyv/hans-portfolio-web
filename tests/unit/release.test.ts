@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
+import { browserArgs, dependencyArgs } from '../../scripts/quality/browser-runtime';
 
 const step = z.object({ run: z.string().optional() });
 const workflow = async (name: string): Promise<unknown> =>
@@ -67,15 +68,24 @@ it('requires verified production and a positive current Pages status before publ
 it('provisions all three headless browser engines and runs full static quality', async () => {
   const { site } = z
     .object({
-      jobs: z.object({ site: z.object({ steps: z.array(step) }) }),
+      jobs: z.object({
+        site: z.object({ 'runs-on': z.string(), steps: z.array(step) }),
+      }),
     })
     .parse(await workflow('verify')).jobs;
   const commands = site.steps.flatMap(({ run }) => run ?? []);
   const install = commands.indexOf('npm ci');
-  const provision = commands.indexOf(
-    'npx --no-install playwright install --with-deps --only-shell chromium firefox webkit',
-  );
+  const provision = commands.indexOf('node scripts/quality/browser-runtime.ts');
 
+  expect(site['runs-on']).toBe('ubuntu-24.04');
+  expect(dependencyArgs).toEqual(['install-deps', 'chromium', 'firefox', 'webkit']);
+  expect(browserArgs).toEqual([
+    'install',
+    '--only-shell',
+    'chromium',
+    'firefox',
+    'webkit',
+  ]);
   expect(install).toBeGreaterThanOrEqual(0);
   expect(provision).toBeGreaterThan(install);
   expect(commands.indexOf('npm run quality')).toBeGreaterThan(provision);

@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { applyLabels, labelChanges } from '../../.github/labels';
+import {
+  applyLabels,
+  labelChanges,
+  labelMetadata,
+  reconcileLabels,
+} from '../../.github/labels';
 
 it('takes ownership of its labels, recognizes renamed files, and preserves manual labels', () => {
   const changes = labelChanges(
@@ -94,7 +99,24 @@ function labelerFixture(changedFiles: number) {
   );
   const issues = {
     listLabelsOnIssue,
+    listLabelsForRepo: Object.assign(
+      vi.fn(() =>
+        Promise.resolve({
+          data: [
+            { name: 'bug', color: '1d76db', description: null },
+            { name: 'dependencies', color: '0366d6', description: 'Dependabot' },
+            {
+              name: 'enhancement',
+              color: 'A2EEEF',
+              description: labelMetadata.enhancement[1],
+            },
+          ],
+        }),
+      ),
+      { endpoint: vi.fn() },
+    ),
     createLabel: vi.fn(() => Promise.resolve()),
+    updateLabel: vi.fn(() => Promise.resolve()),
     addLabels: vi.fn(() => Promise.resolve()),
     removeLabel: vi.fn(() => Promise.resolve()),
   };
@@ -122,7 +144,11 @@ it('passes both original Octokit endpoints and applies the complete paginated re
   const state = labelerFixture(101);
   await applyLabels(state);
 
-  expect(state.routes).toEqual([state.listFiles, state.issues.listLabelsOnIssue]);
+  expect(state.routes).toEqual([
+    state.listFiles,
+    state.issues.listLabelsOnIssue,
+    state.issues.listLabelsForRepo,
+  ]);
   expect(state.listFiles).toHaveBeenCalledWith({
     ...repository,
     pull_number: 42,
@@ -142,6 +168,47 @@ it('passes both original Octokit endpoints and applies the complete paginated re
     ...repository,
     issue_number: 42,
     name: 'area:frontend',
+  });
+});
+
+it('updates existing managed labels in place and creates missing labels with their metadata', async () => {
+  const { github, issues } = labelerFixture(0);
+  await reconcileLabels({ github, repo: repository });
+  expect(issues.updateLabel).toHaveBeenCalledExactlyOnceWith({
+    ...repository,
+    name: 'bug',
+    color: 'd73a4a',
+    description: labelMetadata.bug[1],
+  });
+  expect(issues.createLabel).toHaveBeenCalledTimes(
+    Object.keys(labelMetadata).length - 2,
+  );
+  expect(issues.createLabel).toHaveBeenCalledWith({
+    ...repository,
+    name: 'area:frontend',
+    color: 'e99695',
+    description: labelMetadata['area:frontend'][1],
+  });
+  expect(issues.addLabels).not.toHaveBeenCalled();
+  expect(issues.removeLabel).not.toHaveBeenCalled();
+});
+
+it('reconciles concurrent creations and surfaces unrelated label API errors', async () => {
+  const { github, issues } = labelerFixture(0);
+  const all = Object.entries(labelMetadata).map(([name, [color, description]]) => ({
+    name,
+    color,
+    description,
+  }));
+  issues.listLabelsForRepo
+    .mockResolvedValueOnce({ data: all.slice(1) })
+    .mockResolvedValueOnce({ data: all });
+  issues.createLabel.mockRejectedValueOnce({ status: 422 });
+  await reconcileLabels({ github, repo: repository });
+  expect(issues.updateLabel).not.toHaveBeenCalled();
+  issues.createLabel.mockRejectedValueOnce({ status: 403 });
+  await expect(reconcileLabels({ github, repo: repository })).rejects.toEqual({
+    status: 403,
   });
 });
 
