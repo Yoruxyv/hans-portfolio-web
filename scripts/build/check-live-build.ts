@@ -98,6 +98,7 @@ console.log(
   JSON.stringify({
     ...summary,
     activityCount: activity.items.length,
+    contributionsObservedAt: snapshot.observedAt,
     activityObservedAt: activity.observedAt,
     profileObservedAt: profile.observedAt,
     avatarSha256: profile.avatar.sha256,

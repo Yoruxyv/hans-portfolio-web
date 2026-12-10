@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://yoruxyv.dev/">Portfolio</a> ·
   <a href="https://github.com/Yoruxyv">@Yoruxyv on GitHub</a>
 </p>
 

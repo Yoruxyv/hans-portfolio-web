@@ -38,11 +38,20 @@ interface BuildOptions {
   base?: string;
   canonical?: string;
   config?: string;
+  allowIndexing?: boolean;
+  vercelEnvironment?: 'preview';
 }
 
 async function compile(
   outputName: string,
-  { mode = 'release', base, canonical, config = releaseConfig }: BuildOptions,
+  {
+    mode = 'release',
+    base,
+    canonical,
+    config = releaseConfig,
+    allowIndexing = false,
+    vercelEnvironment,
+  }: BuildOptions,
 ) {
   await run(
     process.execPath,
@@ -71,6 +80,8 @@ async function compile(
         PORTFOLIO_CANONICAL_URL: canonical,
         PORTFOLIO_REQUIRE_LIVE: '0',
         PORTFOLIO_VISUAL_CONTENT: '0',
+        PORTFOLIO_ALLOW_INDEXING: allowIndexing ? '1' : undefined,
+        VERCEL_ENV: vercelEnvironment,
       },
       timeout: 30_000,
     },
@@ -106,7 +117,7 @@ beforeAll(async () => {
   const scratch = fileURLToPath(new URL('../../.quality/', import.meta.url));
   await mkdir(scratch, { recursive: true });
   output = await mkdtemp(join(scratch, 'seo-artifacts-'));
-  const release = { base: releaseBase, canonical: productionUrl };
+  const release = { base: releaseBase, canonical: productionUrl, allowIndexing: true };
   await compile('release', release);
   await compile('release-repeat', release);
   await compile('production', {
@@ -135,32 +146,40 @@ async function readOutput(mode: string, file: string) {
 
 it.each([
   {
-    name: 'pages-default',
+    name: 'vercel-default',
     mode: 'release',
-    base: '/hans-portfolio-web/',
-    canonical: 'https://yoruxyv.github.io/hans-portfolio-web/',
+    base: '/',
+    canonical: 'https://yoruxyv.dev/',
+    vercelEnvironment: undefined,
   },
   {
     name: 'root-release',
     mode: 'release',
     base: '/',
     canonical: 'https://portfolio.example/',
+    vercelEnvironment: undefined,
   },
-  { name: 'root-preview', mode: 'production', base: '/', canonical: productionUrl },
+  {
+    name: 'root-preview',
+    mode: 'production',
+    base: '/',
+    canonical: productionUrl,
+    vercelEnvironment: 'preview',
+  },
 ] as const)(
   'uses the expected canonical and effective base for $name',
-  async ({ name, mode, base, canonical }) => {
+  async ({ name, mode, base, canonical, vercelEnvironment }) => {
     await compile(name, {
       mode,
-      ...(name === 'pages-default' ? {} : { canonical }),
+      ...(name === 'vercel-default' ? {} : { canonical }),
       config: mode === 'production' ? 'astro.config.mjs' : releaseConfig,
+      ...(vercelEnvironment ? { vercelEnvironment } : {}),
     });
     const html = await readOutput(name, 'index.html');
     expect(html).toContain(`<link rel="canonical" href="${canonical}">`);
     expect(html).toContain(`href="${base}favicon.svg"`);
-    expect(html.includes('name="robots" content="noindex"')).toBe(
-      mode === 'production',
-    );
+    expect(html).toContain('name="robots" content="noindex"');
+    expect(await readOutput(name, 'robots.txt')).not.toContain('Sitemap:');
   },
 );
 
@@ -171,10 +190,24 @@ it('rejects a release whose explicit base differs from the canonical path', asyn
 });
 
 it('rejects a mismatched effective base even when PORTFOLIO_BASE is unset', async () => {
-  await expect(compile('missing-base', { config: 'astro.config.mjs' })).rejects.toThrow(
-    /must match the effective base/,
-  );
+  await expect(
+    compile('missing-base', {
+      config: 'astro.config.mjs',
+      canonical: productionUrl,
+    }),
+  ).rejects.toThrow(/must match the effective base/);
 });
+
+it('keeps a Vercel preview non-indexable even when release mode and opt-in are supplied', async () => {
+  await compile('protected-preview', {
+    allowIndexing: true,
+    vercelEnvironment: 'preview',
+  });
+  expect(await readOutput('protected-preview', 'index.html')).toContain(
+    'name="robots" content="noindex"',
+  );
+  expect(await readOutput('protected-preview', 'robots.txt')).not.toContain('Sitemap:');
+}, 15_000);
 
 it.each([
   ['release', releaseBase, true],

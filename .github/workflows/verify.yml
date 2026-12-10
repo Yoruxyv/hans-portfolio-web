@@ -5,6 +5,9 @@ on:
       production:
         type: boolean
         default: false
+      legacy_pages:
+        type: boolean
+        default: false
     outputs:
       pages_enabled:
         description: Whether GitHub Pages is configured for this repository
@@ -20,7 +23,9 @@ jobs:
       pages_enabled: ${{ steps.pages.outputs.enabled }}
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-      PORTFOLIO_BASE: /${{ github.event.repository.name }}/
+      PORTFOLIO_BASE: ${{ inputs.legacy_pages && '/hans-portfolio-web/' || '/' }}
+      PORTFOLIO_CANONICAL_URL: ${{ inputs.legacy_pages && 'https://yoruxyv.github.io/hans-portfolio-web/' || 'https://yoruxyv.dev/' }}
+      PORTFOLIO_ALLOW_INDEXING: ${{ inputs.production && !inputs.legacy_pages && vars.PORTFOLIO_ALLOW_INDEXING == 'true' && '1' || '0' }}
       PORTFOLIO_REQUIRE_LIVE: ${{ inputs.production && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,11 +59,25 @@ jobs:
         if: inputs.production
         shell: bash
         run: npx --no-install tsx scripts/build/check-live-build.ts | tee .quality/live-build.json
+      - name: Package the exact verified Vercel release
+        if: inputs.production && !inputs.legacy_pages
+        run: |
+          node scripts/build/vercel-release.ts package
+          node scripts/build/vercel-release.ts verify
+      - name: Preserve the verified Vercel release
+        if: inputs.production && !inputs.legacy_pages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portfolio-production-release
+          path: .quality/production-release/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Collect rendered external links
         id: external
         continue-on-error: true
         if: >-
-          !cancelled() && ((inputs.production && success()) ||
+          !cancelled() && ((inputs.production && !inputs.legacy_pages && success()) ||
           (github.event_name == 'pull_request' && hashFiles('dist/index.html') != ''))
         run: npx --no-install tsx scripts/quality/rendered-links.ts
       - name: Preserve rendered URL inventory
@@ -79,13 +98,14 @@ jobs:
           include-hidden-files: true
           path: |
             .quality/
+            !.quality/production-release/**
             coverage/coverage-summary.json
             test-results/
           if-no-files-found: warn
           retention-days: 14
       - name: Read current GitHub Pages status
         id: pages
-        if: inputs.production
+        if: inputs.legacy_pages
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -97,7 +117,7 @@ jobs:
           fi
           echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
       - name: Prepare GitHub Pages artifact
-        if: inputs.production
+        if: inputs.legacy_pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist

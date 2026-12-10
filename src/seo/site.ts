@@ -1,10 +1,5 @@
-import portfolio from '../../package.json';
-import { githubAccount } from '@/profile/identity';
-
-const pagesHome = `https://${githubAccount.login.toLowerCase()}.github.io/${portfolio.name}/`;
-
 export function canonicalHome(
-  value = process.env.PORTFOLIO_CANONICAL_URL ?? pagesHome,
+  value = process.env.PORTFOLIO_CANONICAL_URL ?? 'https://yoruxyv.dev/',
 ) {
   const home = URL.parse(value);
   if (

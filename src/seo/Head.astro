@@ -2,12 +2,12 @@
 import { profile } from '@/profile/editorial';
 import { githubAccount, githubProfileUrl } from '@/profile/identity';
 import provenance from '@/content/provenance.json';
-import { indexable } from './indexing';
+import { indexable, releaseBuild } from './indexing';
 import { canonicalHome, socialImage } from './site';
 
 const home = canonicalHome();
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
-if (indexable && home.pathname !== base) {
+if (releaseBuild && home.pathname !== base) {
   throw new Error(
     `The release canonical URL path "${home.pathname}" must match the effective base "${base}".`,
   );

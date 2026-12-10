@@ -193,7 +193,7 @@ it('runs a replacement link job after any PR edit and keeps scheduled and manual
   const quality = z
     .object({
       on: z.object({ pull_request: z.object({ types: z.array(z.string()) }) }),
-      concurrency: z.object({ 'cancel-in-progress': z.literal(true) }),
+      concurrency: z.object({ 'cancel-in-progress': z.string() }),
       jobs: z.object({
         'external-links': z.object({
           if: z.string(),
@@ -209,6 +209,9 @@ it('runs a replacement link job after any PR edit and keeps scheduled and manual
     'reopened',
     'edited',
   ]);
+  expect(quality.concurrency['cancel-in-progress']).toBe(
+    "${{ github.event_name == 'pull_request' }}",
+  );
   expect(quality.jobs['external-links']).toEqual({
     if: "${{ !cancelled() && github.event_name == 'pull_request' }}",
     needs: 'verification',
@@ -239,10 +242,10 @@ it('runs a replacement link job after any PR edit and keeps scheduled and manual
     '37 4 * * 1',
     '37 4 * * 0,2-6',
   ]);
-  const pages = z
+  const production = z
     .object({
       on: z.object({ schedule: z.array(z.object({ cron: z.string() })) }),
     })
-    .parse(await workflow('pages'));
-  expect(pages.on.schedule).toEqual([{ cron: '23 3 * * *' }]);
+    .parse(await workflow('quality'));
+  expect(production.on.schedule).toEqual([{ cron: '23 3 * * *' }]);
 });
