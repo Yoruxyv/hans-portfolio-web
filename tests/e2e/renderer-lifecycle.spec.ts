@@ -1,5 +1,80 @@
 import { expect, test } from '@playwright/test';
 
+test('the lower sky coalesces resize and visibility redraws', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    let timestamp: number | undefined;
+    window.requestAnimationFrame = (callback) =>
+      request((time) => {
+        timestamp = time;
+        try {
+          callback(time);
+        } finally {
+          timestamp = undefined;
+        }
+      });
+    const prototype = CanvasRenderingContext2D.prototype;
+    const clearRect: unknown = Object.getOwnPropertyDescriptor(
+      prototype,
+      'clearRect',
+    )?.value;
+    if (typeof clearRect !== 'function') throw new Error('Canvas clearRect missing');
+    new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (
+          target instanceof HTMLCanvasElement &&
+          target.id === 'portfolio-night-canvas'
+        )
+          target.dataset.widthWrites = String(
+            Number(target.dataset.widthWrites ?? 0) + 1,
+          );
+      }
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['width'],
+    });
+    let previous: number | undefined;
+    prototype.clearRect = function (this: CanvasRenderingContext2D, x, y, w, h) {
+      if (this.canvas.id === 'portfolio-night-canvas' && timestamp !== undefined) {
+        if (timestamp === previous) this.canvas.dataset.duplicatePaint = 'true';
+        previous = timestamp;
+        this.canvas.dataset.paintFrame = String(timestamp);
+      }
+      Reflect.apply(clearRect, this, [x, y, w, h]);
+    };
+  });
+  await page.goto('./');
+  await page.evaluate(() => {
+    scrollTo({ top: 1440, behavior: 'instant' });
+  });
+  const canvas = page.locator('#portfolio-night-canvas');
+  await expect(canvas).toHaveAttribute('data-running', 'true');
+  await expect(canvas).toHaveAttribute('data-paint-frame', /\d/);
+  await expect(canvas).toHaveAttribute('data-width-writes', /\d/);
+  const initialWidthWrites = await canvas.getAttribute('data-width-writes');
+  const paint = await canvas.evaluate(async (element) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('resize'));
+    const frame = element.getAttribute('data-paint-frame');
+    await new Promise(requestAnimationFrame);
+    const hidden = element.getAttribute('data-paint-frame');
+    Reflect.deleteProperty(document, 'hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(requestAnimationFrame);
+    return { frame, hidden, restored: element.getAttribute('data-paint-frame') };
+  });
+  expect(paint.hidden).toBe(paint.frame);
+  expect(paint.restored).not.toBe(paint.hidden);
+  await expect(canvas).not.toHaveAttribute('data-duplicate-paint', 'true');
+  expect(await canvas.getAttribute('data-width-writes')).toBe(initialWidthWrites);
+
+  await page.setViewportSize({ width: 1280, height: 960 });
+  await expect(canvas).toHaveAttribute('width', '1280');
+});
+
 test('lower sky draws temporary constellations with different paths', async ({
   page,
 }) => {
