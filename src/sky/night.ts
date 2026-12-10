@@ -474,11 +474,33 @@ function createEngine(
     if (shots.length !== count) data('activeShotCount', shots.length);
     for (const shot of shots) paintShot(context, shot);
   }
+  function paintTail(
+    context: CanvasRenderingContext2D,
+    points: Point[],
+    headIndex: number,
+    color: string,
+    fade: number,
+  ) {
+    const start = Math.max(0, headIndex - 27);
+    for (let i = start + 1; i <= headIndex; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      if (!a || !b) continue;
+      const strength = (i - start) / (headIndex - start);
+      const readable = Math.max(0.48, readability(b.x, b.y));
+      context.strokeStyle =
+        'rgba(' + color + ',' + (strength * 0.85 * fade * readable).toFixed(3) + ')';
+      context.lineWidth = 0.7 + strength * 0.9;
+      context.beginPath();
+      context.moveTo(a.x, a.y);
+      context.lineTo(b.x, b.y);
+      context.stroke();
+    }
+  }
   function paintShot(context: CanvasRenderingContext2D, shot: Shot) {
     const age = elapsed - shot.born;
     const progress = Math.min(1, age / shot.duration);
     const headIndex = Math.max(1, Math.floor(progress * 100));
-    const tailStart = Math.max(0, headIndex - 27);
     const finalFade =
       age > shot.duration
         ? Math.max(0, 1 - (age - shot.duration) / (shot.life - shot.duration))
@@ -499,24 +521,7 @@ function createEngine(
       if (point) context.lineTo(point.x, point.y);
     }
     context.stroke();
-    for (let i = tailStart + 1; i <= headIndex; i++) {
-      const a = shot.points[i - 1],
-        b = shot.points[i];
-      if (!a || !b) continue;
-      const strength = (i - tailStart) / Math.max(1, headIndex - tailStart);
-      const readable = Math.max(0.48, readability(b.x, b.y));
-      context.strokeStyle =
-        'rgba(' +
-        color +
-        ',' +
-        (strength * 0.85 * finalFade * readable).toFixed(3) +
-        ')';
-      context.lineWidth = 0.7 + strength * 0.9;
-      context.beginPath();
-      context.moveTo(a.x, a.y);
-      context.lineTo(b.x, b.y);
-      context.stroke();
-    }
+    paintTail(context, shot.points, headIndex, color, finalFade);
     const size = width < 700 ? 35 : 42;
     context.globalAlpha = finalFade * Math.max(0.55, readability(head.x, head.y));
     context.drawImage(sprite.bright, head.x - size / 2, head.y - size / 2, size, size);
