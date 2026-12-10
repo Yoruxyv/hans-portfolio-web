@@ -1,13 +1,17 @@
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { transientAptFailure } from '../../scripts/quality/browser-runtime';
 import {
+  checkedArtifactFiles,
   classifyLink,
   classifyReport,
   introducedUrls,
   normalizeUrl,
+  planPrelaunchScan,
   planPrScan,
   renderedInventory,
 } from '../../scripts/quality/external-links';
@@ -69,7 +73,10 @@ it('requires exact revision and three fresh production observations', () => {
     observations: [observedAt, observedAt, observedAt],
     urls: ['https://github.com/Yoruxyv/tachyron'],
   };
-  expect(renderedInventory(inventory, 'main', true, now)).toEqual(inventory.urls);
+  expect(renderedInventory(inventory, 'main', true, now)).toEqual({
+    urls: inventory.urls,
+    localFiles: null,
+  });
   expect(() => renderedInventory(inventory, 'other', true, now)).toThrow('revision');
   expect(() => renderedInventory(inventory, 'main', false, now)).toThrow('mode');
   expect(() =>
@@ -81,6 +88,66 @@ it('requires exact revision and three fresh production observations', () => {
   expect(() =>
     renderedInventory({ ...inventory, urls: ['file:///tmp'] }, 'main', true, now),
   ).toThrow('Malformed');
+  expect(() =>
+    renderedInventory(
+      { ...inventory, localFiles: ['../index.html'] },
+      'main',
+      true,
+      now,
+    ),
+  ).toThrow('invalid artifact filenames');
+});
+
+const canonical = 'https://yoruxyv.github.io/hans-portfolio-web/';
+const socialCard = canonical + 'social-card.jpg';
+
+it('makes only the two exact undeployed targets local checks and restores public checks at launch', () => {
+  const other = [
+    canonical + 'missing',
+    canonical + 'social-card.jpg?variant=2',
+    'https://yoruxyv.github.io/another-project/',
+    'https://portfolio.example/',
+  ];
+  const urls = [canonical, socialCard, ...other];
+  const inventory = { urls, localFiles: ['index.html', 'social-card.jpg'] };
+  expect(planPrelaunchScan(urls, inventory, true)).toEqual({
+    urls: other,
+    local: [
+      { url: canonical, file: 'index.html', status: 'verified' },
+      { url: socialCard, file: 'social-card.jpg', status: 'verified' },
+    ],
+  });
+  expect(planPrelaunchScan(urls, inventory, false)).toEqual({ urls, local: [] });
+});
+
+it('reports partial pre-launch coverage and checks non-empty artifact files with exact case', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'portfolio-prelaunch-'));
+  try {
+    await writeFile(join(directory, 'index.html'), '<!doctype html>');
+    await writeFile(join(directory, 'Social-card.jpg'), 'not the expected filename');
+    await writeFile(join(directory, 'unrelated.txt'), 'not in the mapping');
+    expect(checkedArtifactFiles(directory)).toEqual(['index.html']);
+    await rm(join(directory, 'Social-card.jpg'));
+    await writeFile(join(directory, 'social-card.jpg'), '');
+    const inventory = {
+      urls: [canonical, socialCard],
+      localFiles: checkedArtifactFiles(directory),
+    };
+    expect(
+      planPrelaunchScan([], inventory, true).local.map(({ status }) => status),
+    ).toEqual(['verified', 'missing']);
+    expect(planPrelaunchScan([socialCard], undefined, true)).toEqual({
+      urls: [],
+      local: [{ url: socialCard, file: 'social-card.jpg', status: 'unavailable' }],
+    });
+    await writeFile(join(directory, 'social-card.jpg'), 'non-empty asset');
+    expect(checkedArtifactFiles(directory).sort()).toEqual([
+      'index.html',
+      'social-card.jpg',
+    ]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 it('distinguishes broken destinations, retryable responses, and inconclusive responses', () => {

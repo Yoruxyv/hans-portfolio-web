@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parse } from 'parse5';
 import { nodes } from '../build/check-links';
-import { normalizeUrl } from './external-links.ts';
+import { checkedArtifactFiles, normalizeUrl } from './external-links.ts';
 
 const pages = globSync('dist/**/*.html');
 if (pages.length === 0) throw new Error('No rendered HTML found.');
@@ -48,5 +48,6 @@ writeFileSync(
     production,
     observations,
     urls: [...urls].sort(),
+    localFiles: checkedArtifactFiles('dist'),
   }),
 );

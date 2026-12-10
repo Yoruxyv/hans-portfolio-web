@@ -3,8 +3,10 @@ import {
   appendFileSync,
   globSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,6 +15,47 @@ import { pathToFileURL } from 'node:url';
 
 const dailyInventoryAge = 26 * 60 * 60 * 1_000;
 const observationClockSkew = 5 * 60 * 1_000;
+
+// shortcut: the two current Pages metadata URLs, removed when the portfolio launches.
+const prelaunchFiles = new Map([
+  ['https://yoruxyv.github.io/hans-portfolio-web/', 'index.html'],
+  ['https://yoruxyv.github.io/hans-portfolio-web/social-card.jpg', 'social-card.jpg'],
+]);
+const artifactNames = new Set(prelaunchFiles.values());
+type RenderedInventory = { urls: string[]; localFiles: string[] | null };
+
+export function checkedArtifactFiles(directory: string) {
+  return readdirSync(directory, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        artifactNames.has(entry.name) &&
+        statSync(join(directory, entry.name)).size > 0,
+    )
+    .map((entry) => entry.name);
+}
+
+export function planPrelaunchScan(
+  urls: string[],
+  inventory: RenderedInventory | undefined,
+  pagesDisabled: boolean,
+) {
+  if (!pagesDisabled) return { urls, local: [] };
+  const relevant = new Set([...urls, ...(inventory?.urls ?? [])]);
+  const local = [...prelaunchFiles]
+    .filter(([url]) => relevant.has(url))
+    .map(([url, file]) => ({
+      url,
+      file,
+      status:
+        inventory?.localFiles == null
+          ? 'unavailable'
+          : inventory.localFiles.includes(file)
+            ? 'verified'
+            : 'missing',
+    }));
+  return { urls: urls.filter((url) => !prelaunchFiles.has(url)), local };
+}
 
 function recentObservation(value: unknown, now: number) {
   if (typeof value !== 'string') return false;
@@ -67,7 +110,7 @@ export function renderedInventory(
   revision: string,
   production: boolean,
   now = Date.now(),
-) {
+): RenderedInventory {
   if (!document || typeof document !== 'object')
     throw new Error('Missing rendered inventory.');
   if (!('revision' in document) || document.revision !== revision)
@@ -86,7 +129,19 @@ export function renderedInventory(
     );
   if (!('urls' in document) || !canonicalUrls(document.urls))
     throw new Error('Malformed rendered URL inventory.');
-  return document.urls;
+  const localFiles = 'localFiles' in document ? document.localFiles : null;
+  if (localFiles !== null && !validArtifactFiles(localFiles))
+    throw new Error('Rendered inventory contains invalid artifact filenames.');
+  return { urls: document.urls, localFiles };
+}
+
+function validArtifactFiles(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry: unknown) => typeof entry === 'string' && artifactNames.has(entry),
+    )
+  );
 }
 
 type Finding = { url: string; status: { code?: number; text: string } };
@@ -277,21 +332,27 @@ function summary(message: string) {
 
 type Mode = 'pr' | 'daily' | 'full';
 
-function loadInventory(revision: string, production: boolean) {
+function loadInventory(revision: string, production: boolean, required = false) {
   try {
     const document: unknown = JSON.parse(
       readFileSync(process.env.LINK_INVENTORY ?? '', 'utf8'),
     );
     const links = renderedInventory(document, revision, production);
-    summary(`Verified rendered inventory with ${links.length} URLs.`);
+    summary(`Verified rendered inventory with ${links.urls.length} URLs.`);
     return links;
   } catch (error) {
     const reason =
       error instanceof Error && /^Rendered inventory/.test(error.message)
         ? error.message
         : 'Rendered inventory is missing or unreadable.';
+    if (required) {
+      summary(`Rendered coverage unavailable. ${reason}`);
+      throw new Error('Comprehensive audit requires the local rendered inventory.', {
+        cause: error,
+      });
+    }
     summary(`Rendered coverage unavailable. ${reason} Checking authored URLs.`);
-    return [];
+    return undefined;
   }
 }
 
@@ -307,16 +368,17 @@ function collectCandidates(binary: string, directory: string, mode: Mode) {
     );
     const before = collectSource(binary, directory, base, paths);
     const after = collectSource(binary, directory, revision, paths);
+    const inventory = loadInventory(revision, false);
     const plan = planPrScan(
       before,
       after,
-      loadInventory(revision, false),
+      inventory?.urls ?? [],
       [...paths].some((path) => renderedInput.test(path)),
     );
     summary(
       `Rendered inventory contributes ${plan.rendered} of ${plan.urls.length} PR candidates.`,
     );
-    return plan.urls;
+    return { urls: plan.urls, inventory };
   }
   const source = collectSource(
     binary,
@@ -325,8 +387,9 @@ function collectCandidates(binary: string, directory: string, mode: Mode) {
     undefined,
     mode === 'daily',
   );
-  if (mode === 'daily')
-    return introducedUrls([], [...source, ...loadInventory(revision, true)]);
+  const inventory = loadInventory(revision, mode === 'daily', mode === 'full');
+  const candidates = [...source, ...(inventory?.urls ?? [])];
+  if (mode === 'daily') return { urls: introducedUrls([], candidates), inventory };
   const pages = extractUrls(
     binary,
     directory,
@@ -337,7 +400,14 @@ function collectCandidates(binary: string, directory: string, mode: Mode) {
   );
   if (pages.length === 0)
     throw new Error('Comprehensive audit did not find rendered URLs.');
-  return introducedUrls([], [...source, ...pages]);
+  return { urls: introducedUrls([], [...candidates, ...pages]), inventory };
+}
+
+function reportPrelaunch(plan: ReturnType<typeof planPrelaunchScan>) {
+  for (const { url, file, status } of plan.local) {
+    summary(`Pre-launch target ${url}. Local artifact ${file}: ${status}.`);
+    if (status === 'missing') process.exitCode = 1;
+  }
 }
 
 async function run() {
@@ -348,10 +418,17 @@ async function run() {
     throw new Error('Missing scanner configuration.');
   const directory = mkdtempSync(join(tmpdir(), 'portfolio-urls-'));
   try {
-    const urls = collectCandidates(binary, directory, mode);
+    const candidates = collectCandidates(binary, directory, mode);
+    const plan = planPrelaunchScan(
+      candidates.urls,
+      candidates.inventory,
+      process.env.LINK_PAGES_DISABLED === 'true',
+    );
+    reportPrelaunch(plan);
+    const { urls } = plan;
     summary(`External links (${mode}): ${urls.length} candidate URLs.`);
     if (urls.length === 0) {
-      if (mode !== 'pr')
+      if (mode !== 'pr' && candidates.urls.length === 0)
         throw new Error('Scheduled or manual audit found no external URLs.');
       return;
     }

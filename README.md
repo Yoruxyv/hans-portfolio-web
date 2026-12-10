@@ -1,49 +1,40 @@
-# Hans Valerie · Starry Night portfolio
+<h1 align="center">Hi, I’m Hans Valerie</h1>
 
-A personal portfolio of developer tools, engineering case studies, and open-source contributions, set against Vincent van Gogh’s _The Starry Night_.
+<p align="center">
+  I build developer tools and contribute to open source from Indonesia.
+  This is my portfolio, set against Vincent van Gogh’s <em>The Starry Night</em>.
+</p>
 
-![Desktop portfolio hero with Hans Valerie’s introduction over Vincent van Gogh’s The Starry Night](docs/assets/starry-night-hero.webp)
+<p align="center">
+  <a href="https://github.com/Yoruxyv">@Yoruxyv on GitHub</a>
+</p>
 
-## Selected work
+![The desktop portfolio opens on Hans Valerie’s introduction against Van Gogh’s The Starry Night](docs/assets/starry-night-hero.webp)
 
-- **Tachyron** explores parallel image processing through a benchmark with inspectable measurements and output checks. [Benchmark evidence](https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/README.md)
-- **Semantix** is an asynchronous Python library that caches responses for semantically similar prompts.
-- **RepoDitor** is a Windows desktop editor for local R.E.P.O. saves, with typed operations, validation, and backups.
-- **PanganKita** is a Flutter team prototype for discovering and collecting surplus food nearby in Indonesia.
+## What I’m building
 
-The contribution archive links to merged pull requests and shows the source and tests behind selected code, documentation, and localization changes.
+I learn by making things. I built this site to share the questions behind my projects, what I tried, and the code or tests I used to check the result.
 
-## Run locally
+- [Tachyron](https://github.com/Yoruxyv/tachyron) is where I explore how worker counts affect image processing. I keep the measurements and output checks with the project so anyone can inspect them. [Benchmark evidence](https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/README.md)
+- [Semantix](https://github.com/Yoruxyv/semantix) is my Python library for reusing cached responses to similar prompts.
+- [RepoDitor](https://github.com/Yoruxyv/RepoDitor) is a Windows editor I built for local R.E.P.O. saves, with validation and backups.
+- [PanganKita](https://github.com/PanganKita-Labs/android) is a Flutter team prototype I worked on for finding surplus food nearby in Indonesia.
 
-Use the Node.js 24 release pinned in [`.nvmrc`](.nvmrc). Install dependencies with `npm ci` from the repository root.
+I also keep an archive of my open-source contributions, from code and documentation to Indonesian localization. Selected entries link back to the merged pull requests and show the work behind them.
 
-| Mode                | Command                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Offline development | `npm run dev` uses the bundled profile image and historical contribution data.                                      |
-| Live development    | Run `gh auth login` or provide an existing `GH_TOKEN`, then run `npm run dev:live` to refresh the public snapshots. |
-| Static preview      | Run `npm run build`, then `npm run preview` to serve `dist/`.                                                       |
+## Run it locally
 
-Use `npm run sync` to refresh all three public snapshots without starting the dev server. The maintainer guide covers shell-specific commands, credential handling, and previewing an authenticated build at the release subpath. [Local previews and synchronization](docs/content-and-sync.md#local-preview-commands)
+Use the Node.js version in [`.nvmrc`](.nvmrc), then run:
 
-To run the local quality gate, install the browsers with `npx playwright install chromium firefox webkit`, then run `npm run quality`. Run `npm run content:check` for editorial changes and `npm run typecheck` to verify Astro and TypeScript configuration. In VS Code, use the recommended Astro extension and select **TypeScript: Select TypeScript Version → Use Workspace Version**. [Verification and release](docs/verification-and-release.md) · [Windows compiler file-lock recovery](docs/verification-and-release.md#windows-astro-compiler-file-lock)
+```sh
+npm ci
+npm run dev
+```
 
-## Architecture and customization
+The dev server uses bundled data by default. See the [maintainer guides](docs/content-and-sync.md#local-preview-commands) for live data and preview commands, or [Verification and release](docs/verification-and-release.md) for checks and CI.
 
-Astro renders static HTML and media from editorial JSON and optional GitHub snapshots. TypeScript in the browser handles navigation, dialogs, contribution filters, and motion. GitHub acquisition and validation run before the build. [Architecture and styling](docs/architecture.md)
+## Reuse and feedback
 
-Edit the [profile](src/content/profile.json), [project catalog](src/content/projects.json), or [contribution stories](src/content/stories.json), then run `npm run content:check`. The [customization guide](docs/content-and-sync.md#change-the-portfolio) covers identity, screenshot provenance, and theme tokens. See [search and sharing](docs/search-and-sharing.md) for release metadata and the website’s sharing card.
+If you’re adapting this portfolio, start with the [licensing scope](docs/licensing.md). My proposed AGPL-3.0-only grant remains a draft until I approve and publish it. Use your own identity, writing, photos, and branding, and consult the [attribution](NOTICE), [third-party notices](THIRD_PARTY_NOTICES.md), and [customization guide](docs/content-and-sync.md#change-the-portfolio).
 
-## Maintenance and feedback
-
-This personally maintained repository is public for inspection, learning, and adaptation under its applicable licensing terms. Permission to reuse the software does not grant permission to submit changes to this repository.
-
-- The [issue tracker](https://github.com/Yoruxyv/hans-portfolio-web/issues) is open for bug reports, factual corrections, and suggestions.
-- Pull requests are restricted to authorized collaborators. Dependabot remains enabled. All changes require maintainer approval and must pass the existing quality gates.
-- External link checks verify PR changes and run daily. The Monday audit also checks the full documentation and rendered site. [Hosted checks](docs/verification-and-release.md#hosted-checks-and-maintenance)
-- Report vulnerabilities through the designated private channel in the [security policy](SECURITY.md).
-
-## License & Attribution
-
-Hans Valerie ([@Yoruxyv](https://github.com/Yoruxyv)) created this portfolio. This draft proposes **AGPL-3.0-only** for the original software and design implementation identified in the [licensing scope](docs/licensing.md). The proposed grant takes effect only when the maintainer approves and publishes it. See the [GNU AGPL v3 text](LICENSE) and [NOTICE](NOTICE) for the proposed terms and attribution.
-
-See the [third-party notices](THIRD_PARTY_NOTICES.md) for the portfolio’s project references and for material reproduced or bundled here.
+I welcome bug reports and suggestions in [GitHub Issues](https://github.com/Yoruxyv/hans-portfolio-web/issues). Pull requests are for authorized collaborators. Please use the [private reporting channel](SECURITY.md) for security issues.
