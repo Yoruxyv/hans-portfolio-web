@@ -1,4 +1,27 @@
-const categories = new Map([
+export const labelMetadata = {
+  enhancement: ['a2eeef', 'New functionality or improvement'],
+  bug: ['d73a4a', 'Something is not working correctly'],
+  documentation: ['0075ca', 'Documentation changes'],
+  performance: ['5319e7', 'Measured performance improvement'],
+  refactor: ['c5def5', 'Internal restructuring without behavior changes'],
+  maintenance: ['fef2c0', 'Repository maintenance'],
+  ci: ['1d76db', 'Continuous integration changes'],
+  testing: ['bfdadc', 'Test coverage or test infrastructure'],
+  build: ['d4c5f9', 'Build system or dependency changes'],
+  style: ['ededed', 'Formatting or style-only changes'],
+  revert: ['b60205', 'Reverts a previous change'],
+  'area:frontend': ['e99695', 'Portfolio interface and browser code'],
+  'area:content': ['f9d0c4', 'Editorial content and public assets'],
+  'area:data-sync': ['0e8a16', 'Public data synchronization and contributions'],
+  'area:animation': ['8250df', 'Sky and painting animation'],
+  'area:accessibility': ['f143ab', 'Accessibility and keyboard interaction'],
+  'area:testing': ['006b75', 'Test suites and configuration'],
+  'area:ci': ['fbca04', 'GitHub workflows and automation'],
+  'area:documentation': ['c2e0c6', 'Repository guides and documentation'],
+} as const;
+
+type ManagedLabel = keyof typeof labelMetadata;
+const categories = new Map<string, ManagedLabel>([
   ['feat', 'enhancement'],
   ['fix', 'bug'],
   ['docs', 'documentation'],
@@ -11,7 +34,7 @@ const categories = new Map([
   ['style', 'style'],
   ['revert', 'revert'],
 ]);
-const paths: [string, RegExp][] = [
+const paths: [ManagedLabel, RegExp][] = [
   ['area:frontend', /^src\/(?:components|pages|styles|browser)\//],
   ['area:content', /^src\/(?:content|evidence)\/|^public\//],
   [
@@ -28,6 +51,8 @@ const paths: [string, RegExp][] = [
 type File = { filename: string; previous_filename?: string };
 type Repo = { owner: string; repo: string };
 type Issue = Repo & { issue_number: number };
+type Label = { name: string; color: string; description: string | null };
+type Metadata = Pick<Label, 'color'> & { description: string };
 type Rest = {
   pulls: {
     listFiles: (
@@ -38,7 +63,9 @@ type Rest = {
     listLabelsOnIssue: (
       input: Issue & { per_page: number },
     ) => Promise<{ data: { name: string }[] }>;
-    createLabel(input: Repo & { name: string; color: string }): Promise<unknown>;
+    listLabelsForRepo(input: Repo & { per_page: number }): Promise<{ data: Label[] }>;
+    createLabel(input: Repo & { name: string } & Metadata): Promise<unknown>;
+    updateLabel(input: Repo & { name: string } & Metadata): Promise<unknown>;
     addLabels(input: Issue & { labels: string[] }): Promise<unknown>;
     removeLabel(input: Issue & { name: string }): Promise<unknown>;
   };
@@ -59,7 +86,7 @@ type Context = {
 export function labelChanges(title: string, files: File[], current: Set<string>) {
   const type = /^([a-z]+)(?:\([a-z0-9/-]+\))?!?: /.exec(title)?.[1] ?? '';
   const feature = categories.get(type);
-  const desired = new Set(feature ? [feature] : []);
+  const desired = new Set<string>(feature ? [feature] : []);
   for (const [label, pattern] of paths) {
     if (
       files.some(
@@ -69,11 +96,55 @@ export function labelChanges(title: string, files: File[], current: Set<string>)
     )
       desired.add(label);
   }
-  const managed = new Set([...categories.values(), ...paths.map(([label]) => label)]);
   return {
     add: [...desired].filter((label) => !current.has(label)),
-    remove: [...current].filter((label) => managed.has(label) && !desired.has(label)),
+    remove: [...current].filter(
+      (label) => Object.hasOwn(labelMetadata, label) && !desired.has(label),
+    ),
   };
+}
+
+export async function reconcileLabels({
+  github,
+  repo,
+}: {
+  github: Pick<GitHub, 'paginate'> & {
+    rest: {
+      issues: Pick<Rest['issues'], 'listLabelsForRepo' | 'createLabel' | 'updateLabel'>;
+    };
+  };
+  repo: Repo;
+}) {
+  const list = () =>
+    github.paginate(github.rest.issues.listLabelsForRepo, { ...repo, per_page: 100 });
+  const existing = new Map((await list()).map((label) => [label.name, label]));
+  for (const [name, [color, description]] of Object.entries(labelMetadata)) {
+    const input = { ...repo, name, color, description };
+    const current =
+      existing.get(name) ??
+      (await createOrReadLabel(name, list, () =>
+        github.rest.issues.createLabel(input),
+      ));
+    if (!current) continue;
+    if (current.color.toLowerCase() !== color || current.description !== description)
+      await github.rest.issues.updateLabel(input);
+  }
+}
+
+async function createOrReadLabel(
+  name: string,
+  list: () => Promise<Label[]>,
+  create: () => Promise<unknown>,
+) {
+  try {
+    await create();
+  } catch (error) {
+    if (status(error) !== 422) throw error;
+    const current = (await list()).find((label) => label.name === name);
+    if (!current) throw error;
+    return current;
+  }
+  return undefined;
 }
 
 function status(error: unknown) {
@@ -108,16 +179,8 @@ export async function applyLabels({
     ).map((label) => label.name),
   );
   const changes = labelChanges(pull.title, files, current);
+  await reconcileLabels({ github, repo: context.repo });
   for (const label of changes.add) {
-    try {
-      await github.rest.issues.createLabel({
-        ...context.repo,
-        name: label,
-        color: '1d76db',
-      });
-    } catch (error) {
-      if (status(error) !== 422) throw error;
-    }
     await github.rest.issues.addLabels({ ...request, labels: [label] });
   }
   for (const label of changes.remove) {

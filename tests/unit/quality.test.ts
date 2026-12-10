@@ -21,9 +21,13 @@ const time = Date.parse('2026-01-01T00:00:00Z');
 
 it('keeps the configured runtime, supported engine and Node typings on the same major', async () => {
   const configured = await readFile(new URL('../../.nvmrc', import.meta.url), 'utf8');
-  const major = configured.trim();
+  const runtime = configured.trim();
+  expect(runtime).toMatch(/^\d+\.\d+\.\d+$/);
+  const major = runtime.split('.')[0];
   const locked = lockfile.packages[''];
   expect(process.versions.node.split('.')[0]).toBe(major);
+  if (process.env.GITHUB_ACTIONS === 'true')
+    expect(process.versions.node).toBe(runtime);
   expect(manifest.engines.node).toBe(`^${major}.0.0`);
   expect(locked.engines.node).toBe(manifest.engines.node);
   expect(manifest.devDependencies['@types/node'].split('.')[0]).toBe(`^${major}`);

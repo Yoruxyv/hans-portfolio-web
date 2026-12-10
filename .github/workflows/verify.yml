@@ -14,7 +14,7 @@ permissions:
 jobs:
   site:
     name: Static site
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       pages_enabled: ${{ steps.pages.outputs.enabled }}
@@ -37,12 +37,39 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run sync
-      - run: npx --no-install playwright install --with-deps --only-shell chromium firefox webkit
+      - name: Record browser environment
+        run: |
+          cat /etc/os-release
+          printf 'Runner image %s\n' "${ImageVersion:-unknown}"
+          id
+          stat -c 'HOME owner: %U (%u)' "$HOME"
+          node --version
+          npm --version
+          google-chrome --version
+          npx --no-install playwright install --dry-run --only-shell chromium firefox webkit
+      - name: Install Playwright system dependencies and browsers
+        run: node scripts/quality/browser-runtime.ts
       - run: npm run quality
       - name: Reconcile the rendered production artifact
         if: inputs.production
         shell: bash
         run: npx --no-install tsx scripts/build/check-live-build.ts | tee .quality/live-build.json
+      - name: Collect rendered external links
+        id: external
+        continue-on-error: true
+        if: >-
+          !cancelled() && ((inputs.production && success()) ||
+          (github.event_name == 'pull_request' && hashFiles('dist/index.html') != ''))
+        run: npx --no-install tsx scripts/quality/rendered-links.ts
+      - name: Preserve rendered URL inventory
+        if: steps.external.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: external-links-rendered
+          path: .quality/rendered-links.json
+          if-no-files-found: error
+          retention-days: 2
       - name: Preserve validation diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
