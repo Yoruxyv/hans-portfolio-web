@@ -37,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run sync
-      - run: npx --no-install playwright install --with-deps chromium firefox webkit
+      - run: npx --no-install playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run quality
       - name: Reconcile the rendered production artifact
         if: inputs.production

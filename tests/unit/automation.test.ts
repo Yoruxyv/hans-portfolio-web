@@ -54,6 +54,25 @@ it('keeps the imported ruleset check name aligned with the stable required job',
   expect(workflow.jobs['quality-gate'].if).toContain('always()');
 });
 
+it('runs the full required workflow on draft changes and title or base edits', async () => {
+  const trigger = z
+    .object({
+      on: z.object({
+        pull_request: z.strictObject({ types: z.array(z.string()) }),
+      }),
+    })
+    .parse(
+      parse(
+        await readFile(
+          new URL('../../.github/workflows/quality.yml', import.meta.url),
+          'utf8',
+        ),
+      ),
+    ).on.pull_request;
+
+  expect(trigger.types).toEqual(['opened', 'synchronize', 'reopened', 'edited']);
+});
+
 const repository = { owner: 'owner', repo: 'portfolio' };
 
 function labelerFixture(changedFiles: number) {

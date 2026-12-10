@@ -63,3 +63,32 @@ it('requires verified production and a positive current Pages status before publ
     'tsx scripts/build/check-live-build.ts',
   );
 });
+
+it('provisions all three headless browser engines and runs full static quality', async () => {
+  const { site } = z
+    .object({
+      jobs: z.object({ site: z.object({ steps: z.array(step) }) }),
+    })
+    .parse(await workflow('verify')).jobs;
+  const commands = site.steps.flatMap(({ run }) => run ?? []);
+  const install = commands.indexOf('npm ci');
+  const provision = commands.indexOf(
+    'npx --no-install playwright install --with-deps --only-shell chromium firefox webkit',
+  );
+
+  expect(install).toBeGreaterThanOrEqual(0);
+  expect(provision).toBeGreaterThan(install);
+  expect(commands.indexOf('npm run quality')).toBeGreaterThan(provision);
+});
+
+it('audits the complete lockfile and still runs the pinned security scanners', async () => {
+  const { scans } = z
+    .object({ jobs: z.object({ scans: z.object({ steps: z.array(step) }) }) })
+    .parse(await workflow('security')).jobs;
+  const commands = scans.steps.flatMap(({ run }) => run ?? []);
+
+  expect(commands).toContain('npm audit --package-lock-only --audit-level=moderate');
+  expect(commands).not.toContain('npm ci');
+  expect(commands.join('\n')).toContain('sha256sum --check');
+  expect(commands.join('\n')).toContain('gitleaks" git --redact');
+});
