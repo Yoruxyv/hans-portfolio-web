@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { renameSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
   assertFresh,
@@ -15,6 +15,53 @@ const receiptPath = '.quality/vercel-deployment.json';
 const deploymentId = /^dpl_[a-z0-9]+$/i;
 const apexHost = new URL(productionUrl).hostname;
 const wwwHost = 'www.' + apexHost;
+const productionDeadline = 45_000;
+const deadlineMessage = 'Production verification could not complete within 45 seconds.';
+const retryDelays = [0, 2_000, 5_000, 10_000];
+const fingerprintedAsset =
+  /^\/(?:_astro\/[\w.-]+\.[\w-]{8}\.[a-z\d]+|profile\/[a-f\d]{64}\.webp)$/;
+
+type AssetDiagnostics = {
+  path: string;
+  status: number | null;
+  timestamp: string;
+  vercelId: string | null;
+  vercelCache: string | null;
+};
+
+class AssetVerificationError extends Error {
+  readonly diagnostics: AssetDiagnostics;
+
+  constructor(message: string, diagnostics: AssetDiagnostics) {
+    super(message);
+    this.diagnostics = diagnostics;
+  }
+}
+
+type DeploymentRequest = (url: URL, options: RequestInit) => Promise<Response>;
+type Release = ReturnType<typeof verifyRelease>;
+
+type ProductionFailure = {
+  attempt: number;
+  phase: 'alias' | 'assets';
+  timestamp: string;
+} & Partial<AssetDiagnostics>;
+
+type ProductionVerification = {
+  attempts: number;
+  failures: ProductionFailure[];
+  deadlineExceeded: boolean;
+};
+
+type ProductionState =
+  'promoted' | 'production-verified' | 'production-verification-failed';
+type ReceiptState =
+  'staged' | 'staging-verified' | 'promotion-requested' | ProductionState;
+
+function requestSignal(timeout: number, deadline?: AbortSignal) {
+  const signal = AbortSignal.timeout(timeout);
+  return deadline ? AbortSignal.any([deadline, signal]) : signal;
+}
 
 export function immutableDeploymentUrl(value: string) {
   const url = URL.parse(value);
@@ -33,57 +80,173 @@ export function immutableDeploymentUrl(value: string) {
   return url.href;
 }
 
+async function verifyAssetResponse(
+  path: string,
+  file: Release['files'][number],
+  response: Response,
+  expectedNoindex: boolean,
+) {
+  assert.equal(response.status, 200, `The deployment did not serve /${path}.`);
+  const noindex = /\bnoindex\b/i.test(response.headers.get('x-robots-tag') ?? '');
+  assert.equal(
+    noindex,
+    expectedNoindex,
+    `The deployment returned an unexpected indexing policy for /${path}.`,
+  );
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  assert.equal(bytes.length, file.bytes, `Deployed size differs for /${path}.`);
+  assert.equal(sha256(bytes), file.sha256, `Deployed bytes differ for /${path}.`);
+  if (path === 'social-card.jpg')
+    assert(
+      response.headers.get('content-type')?.startsWith('image/jpeg'),
+      'The social card must be image/jpeg.',
+    );
+  if (path.startsWith('_astro/') || path.startsWith('profile/'))
+    assert(
+      response.headers.get('cache-control')?.includes('immutable'),
+      'Fingerprinted assets must be immutable.',
+    );
+  if (['index.html', 'robots.txt', 'sitemap.xml', 'social-card.jpg'].includes(path))
+    assert(
+      response.headers.get('cache-control')?.includes('must-revalidate'),
+      'Unversioned release files must revalidate.',
+    );
+}
+
+async function assetFailure(error: unknown, path: string, response?: Response) {
+  const vercelId = response?.headers.get('x-vercel-id') ?? '';
+  const vercelCache = response?.headers.get('x-vercel-cache') ?? '';
+  const diagnostics = {
+    path,
+    status: response?.status ?? null,
+    timestamp: new Date().toISOString(),
+    vercelId: /^(?:[a-z]{3}\d+::)+[a-z\d-]{1,100}$/.test(vercelId) ? vercelId : null,
+    vercelCache: /^(?:HIT|MISS|STALE|BYPASS|REVALIDATED|PRERENDER)$/.test(vercelCache)
+      ? vercelCache
+      : null,
+  };
+  if (response && !response.bodyUsed)
+    await response.body?.cancel().catch(() => undefined);
+  return new AssetVerificationError(
+    error instanceof assert.AssertionError
+      ? error.message
+      : `Unable to verify ${path}.`,
+    diagnostics,
+  );
+}
+
 export async function smokeDeployment(
   url: string,
-  release: ReturnType<typeof verifyRelease>,
+  release: Release,
   bypass?: string,
-  request: (url: URL, options: RequestInit) => Promise<Response> = globalThis.fetch,
+  request: DeploymentRequest = globalThis.fetch,
+  deadline?: AbortSignal,
 ) {
   const origin = url === productionUrl ? productionUrl : immutableDeploymentUrl(url);
+  const expectedNoindex = origin !== productionUrl || !release.allowIndexing;
   const headers = new Headers();
   if (bypass && origin !== productionUrl)
     headers.set('x-vercel-protection-bypass', bypass);
   for (const file of release.files.filter(({ path }) => path.startsWith('static/'))) {
     const path = file.path.slice('static/'.length);
     const target = new URL(path === 'index.html' ? '/' : path, origin);
-    const response = await request(target, {
-      headers,
-      redirect: 'error',
-      signal: AbortSignal.timeout(15_000),
-    });
-    assert.equal(response.status, 200, `The deployment did not serve /${path}.`);
-    const noindex = /\bnoindex\b/i.test(response.headers.get('x-robots-tag') ?? '');
-    assert.equal(
-      noindex,
-      origin !== productionUrl || !release.allowIndexing,
-      `The deployment returned an unexpected indexing policy for /${path}.`,
-    );
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    assert.equal(bytes.length, file.bytes, `Deployed size differs for /${path}.`);
-    assert.equal(sha256(bytes), file.sha256, `Deployed bytes differ for /${path}.`);
-    if (path === 'social-card.jpg')
-      assert(
-        response.headers.get('content-type')?.startsWith('image/jpeg'),
-        'The social card must be image/jpeg.',
-      );
-    if (path.startsWith('_astro/') || path.startsWith('profile/'))
-      assert(
-        response.headers.get('cache-control')?.includes('immutable'),
-        'Fingerprinted assets must be immutable.',
-      );
-    if (['index.html', 'robots.txt', 'sitemap.xml', 'social-card.jpg'].includes(path))
-      assert(
-        response.headers.get('cache-control')?.includes('must-revalidate'),
-        'Unversioned release files must revalidate.',
-      );
+    let response: Response | undefined;
+    try {
+      deadline?.throwIfAborted();
+      response = await request(target, {
+        headers,
+        redirect: 'error',
+        signal: requestSignal(15_000, deadline),
+      });
+      await verifyAssetResponse(path, file, response, expectedNoindex);
+    } catch (error) {
+      throw await assetFailure(error, target.pathname, response);
+    }
   }
 }
 
-async function api(base: string, path: string, token: string) {
+export async function verifyProduction(
+  release: Release,
+  confirmAlias: (signal: AbortSignal) => Promise<void>,
+  save: (state: ProductionState, verification: ProductionVerification) => void,
+  request?: DeploymentRequest,
+) {
+  const controller = new AbortController();
+  const expiresAt = performance.now() + productionDeadline;
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, productionDeadline);
+  const expired = () => controller.signal.aborted || performance.now() >= expiresAt;
+  const failures: ProductionFailure[] = [];
+  let attempts = 0;
+  let deadlineExceeded = false;
+  const record = (state: ProductionState) => {
+    save(state, { attempts, failures: [...failures], deadlineExceeded });
+  };
+  try {
+    for (const delay of retryDelays) {
+      const available = expiresAt - performance.now();
+      deadlineExceeded = expired() || delay >= available;
+      assert(!deadlineExceeded, deadlineMessage);
+      if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
+      deadlineExceeded = expired();
+      assert(!deadlineExceeded, deadlineMessage);
+      attempts++;
+      let phase: ProductionFailure['phase'] = 'alias';
+      try {
+        await confirmAlias(controller.signal);
+        assert(!expired(), deadlineMessage);
+        phase = 'assets';
+        await smokeDeployment(
+          productionUrl,
+          release,
+          undefined,
+          request,
+          controller.signal,
+        );
+        assert(!expired(), deadlineMessage);
+        phase = 'alias';
+        await confirmAlias(controller.signal);
+        deadlineExceeded = expired();
+        assert(!deadlineExceeded, deadlineMessage);
+      } catch (error) {
+        const asset =
+          error instanceof AssetVerificationError ? error.diagnostics : undefined;
+        const failure = {
+          attempt: attempts,
+          phase,
+          timestamp: new Date().toISOString(),
+          ...asset,
+        };
+        failures.push(failure);
+        console.warn('Production verification failure', JSON.stringify(failure));
+        deadlineExceeded = expired();
+        assert(!deadlineExceeded, deadlineMessage);
+        if (
+          attempts === retryDelays.length ||
+          asset?.status !== 404 ||
+          !fingerprintedAsset.test(asset.path)
+        )
+          throw error;
+        record('promoted');
+        continue;
+      }
+      record('production-verified');
+      return;
+    }
+  } catch (error) {
+    record('production-verification-failed');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function api(base: string, path: string, token: string, deadline?: AbortSignal) {
   const response = await fetch(base + path, {
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
     redirect: 'error',
-    signal: AbortSignal.timeout(20_000),
+    signal: requestSignal(20_000, deadline),
   });
   assert(response.ok, `Release API request failed (HTTP ${response.status}).`);
   return object(await response.json());
@@ -176,7 +339,8 @@ async function publish() {
   );
   const release = verifyRelease(releaseDirectory, revision);
   const scope = owner.startsWith('team_') ? '?teamId=' + encodeURIComponent(owner) : '';
-  const vercel = (path: string) => api('https://api.vercel.com', path + scope, token);
+  const vercel = (path: string, deadline?: AbortSignal) =>
+    api('https://api.vercel.com', path + scope, token, deadline);
   const promote = process.env.PROMOTE_PRODUCTION === 'true';
   const productionAlias = '/v4/aliases/' + apexHost;
   const apex = await vercel(productionAlias);
@@ -227,8 +391,13 @@ async function publish() {
     deploymentUrl: url,
     previousProductionId: previous,
   };
-  const save = (state: string) => {
-    writeFileSync(receiptPath, JSON.stringify({ ...receipt, state }, null, 2) + '\n');
+  const save = (state: ReceiptState, verification?: ProductionVerification) => {
+    const temporary = receiptPath + '.tmp';
+    writeFileSync(
+      temporary,
+      JSON.stringify({ ...receipt, state, verification }, null, 2) + '\n',
+    );
+    renameSync(temporary, receiptPath);
   };
   save('staged');
   await smokeDeployment(url, release, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
@@ -272,13 +441,17 @@ async function publish() {
   save('promotion-requested');
   cli(['promote', id, '--yes'], token, project, owner);
   save('promoted');
-  assert.equal(
-    servingDeployment(await vercel(productionAlias), project),
-    id,
-    'The production domain does not point to the verified deployment.',
+  await verifyProduction(
+    release,
+    async (signal) => {
+      assert.equal(
+        servingDeployment(await vercel(productionAlias, signal), project),
+        id,
+        'The production domain does not point to the verified deployment.',
+      );
+    },
+    save,
   );
-  await smokeDeployment(productionUrl, release);
-  save('production-verified');
   console.log(
     `Verified production deployment ${id}. Previous deployment ${receipt.previousProductionId}.`,
   );
@@ -290,7 +463,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } catch (error) {
     // Child output, fetch errors and assertion values may include credentials or protected URLs.
     console.error(
-      error instanceof assert.AssertionError
+      error instanceof assert.AssertionError || error instanceof AssetVerificationError
         ? error.message
         : 'Deployment verification failed. Inspect the deployment dashboard and saved receipt.',
     );

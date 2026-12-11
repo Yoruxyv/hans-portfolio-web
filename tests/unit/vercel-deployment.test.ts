@@ -8,6 +8,7 @@ import {
   immutableDeploymentUrl,
   servingDeployment,
   smokeDeployment,
+  verifyProduction,
 } from '../../scripts/build/vercel-publish';
 import {
   packageRelease,
@@ -20,8 +21,221 @@ import {
 const revision = 'a'.repeat(40);
 const workspaces: string[] = [];
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   for (const path of workspaces.splice(0))
     rmSync(path, { recursive: true, force: true });
+});
+
+function productionFixture() {
+  const { dist, directory, evidence } = fixture();
+  packageRelease(dist, directory, revision, evidence);
+  const release = verifyRelease(directory, revision);
+  const avatar = `/profile/${release.avatarSha256}.webp`;
+  const confirmAlias = vi
+    .fn<Parameters<typeof verifyProduction>[1]>()
+    .mockResolvedValue(undefined);
+  const save = vi.fn<Parameters<typeof verifyProduction>[2]>();
+  const respond = (url: URL) => {
+    const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    return new Response(readFileSync(join(dist, file)), {
+      headers: {
+        'Content-Type': file.endsWith('.jpg') ? 'image/jpeg' : 'text/plain',
+        'Cache-Control': url.pathname === avatar ? 'immutable' : 'must-revalidate',
+        'X-Robots-Tag': 'noindex',
+      },
+    });
+  };
+  const verification = (request: Parameters<typeof verifyProduction>[3]) =>
+    verifyProduction(release, confirmAlias, save, request);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  return { avatar, confirmAlias, save, respond, verification };
+}
+
+it('recovers from an asset 404 with a fresh, complete apex pass', async () => {
+  const now = new Date('2026-12-11T03:16:11Z');
+  vi.useFakeTimers({ now });
+  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  const request = vi.fn((url: URL) =>
+    Promise.resolve(
+      url.pathname === avatar && confirmAlias.mock.calls.length === 1
+        ? new Response('sensitive response body', {
+            status: 404,
+            headers: {
+              'x-vercel-id': 'sin1::edge-12345',
+              'x-vercel-cache': 'MISS',
+              'set-cookie': 'fixture-secret',
+            },
+          })
+        : respond(url),
+    ),
+  );
+  const done = verification(request);
+  await vi.advanceTimersByTimeAsync(1_999);
+  expect(confirmAlias).toHaveBeenCalledTimes(1);
+  expect(save.mock.lastCall?.[0]).toBe('promoted');
+  await vi.advanceTimersByTimeAsync(1);
+  await done;
+
+  expect(confirmAlias).toHaveBeenCalledTimes(3);
+  expect(request.mock.calls.map(([url]) => url.pathname)).toEqual([
+    '/',
+    avatar,
+    '/',
+    avatar,
+    '/robots.txt',
+    '/sitemap.xml',
+    '/social-card.jpg',
+  ]);
+  expect(save.mock.lastCall).toEqual([
+    'production-verified',
+    {
+      attempts: 2,
+      deadlineExceeded: false,
+      failures: [
+        {
+          attempt: 1,
+          phase: 'assets',
+          path: avatar,
+          status: 404,
+          timestamp: now.toISOString(),
+          vercelId: 'sin1::edge-12345',
+          vercelCache: 'MISS',
+        },
+      ],
+    },
+  ]);
+});
+
+it('fails a persistent fingerprinted 404 after the 2, 5, and 10 second delays', async () => {
+  vi.useFakeTimers({ now: 0 });
+  const { avatar, save, respond, verification } = productionFixture();
+  const probeTimes: number[] = [];
+  const request = (url: URL) => {
+    if (url.pathname !== avatar) return Promise.resolve(respond(url));
+    probeTimes.push(Date.now());
+    return Promise.resolve(
+      new Response(null, {
+        status: 404,
+        headers: {
+          'x-vercel-id': 'sin1::edge-1234 bearer credential',
+          'x-vercel-cache': 'MISS: credential',
+        },
+      }),
+    );
+  };
+  const failure = expect(verification(request)).rejects.toThrow('did not serve');
+  await vi.advanceTimersByTimeAsync(17_000);
+  await failure;
+
+  expect(probeTimes).toEqual([0, 2_000, 7_000, 17_000]);
+  const [state, receipt] = save.mock.lastCall ?? [];
+  expect(state).toBe('production-verification-failed');
+  expect(receipt?.attempts).toBe(4);
+  expect(receipt?.deadlineExceeded).toBe(false);
+  expect(
+    receipt?.failures.map(({ attempt, vercelId, vercelCache }) => [
+      attempt,
+      vercelId,
+      vercelCache,
+    ]),
+  ).toEqual([
+    [1, null, null],
+    [2, null, null],
+    [3, null, null],
+    [4, null, null],
+  ]);
+  expect(JSON.stringify(save.mock.calls)).not.toContain('credential');
+});
+
+it('aborts an in-flight alias check at the overall deadline', async () => {
+  vi.useFakeTimers();
+  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  confirmAlias.mockImplementationOnce(
+    () => new Promise((resolve) => setTimeout(resolve, 19_000)),
+  );
+  confirmAlias.mockImplementationOnce(
+    (signal) =>
+      new Promise((_, reject) => {
+        signal.addEventListener(
+          'abort',
+          () => {
+            reject(new Error('sensitive abort detail'));
+          },
+          { once: true },
+        );
+      }),
+  );
+  const request = vi.fn((url: URL) =>
+    Promise.resolve(
+      url.pathname === avatar ? new Response(null, { status: 404 }) : respond(url),
+    ),
+  );
+  const failure = expect(verification(request)).rejects.toThrow('45 seconds');
+  await vi.advanceTimersByTimeAsync(44_999);
+  expect(save.mock.lastCall?.[0]).toBe('promoted');
+  await vi.advanceTimersByTimeAsync(1);
+  await failure;
+
+  expect(confirmAlias).toHaveBeenCalledTimes(2);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
+  expect(save.mock.lastCall?.[1]).toMatchObject({
+    attempts: 2,
+    deadlineExceeded: true,
+    failures: [
+      { attempt: 1, path: avatar },
+      { attempt: 2, phase: 'alias' },
+    ],
+  });
+  expect(JSON.stringify(save.mock.calls)).not.toContain('sensitive abort detail');
+});
+
+it('stops before repeating any asset requests after alias drift', async () => {
+  vi.useFakeTimers();
+  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  confirmAlias
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('Alias changed.'));
+  const request = vi.fn((url: URL) =>
+    Promise.resolve(
+      url.pathname === avatar ? new Response(null, { status: 404 }) : respond(url),
+    ),
+  );
+  const failure = expect(verification(request)).rejects.toThrow('Alias changed.');
+  await vi.advanceTimersByTimeAsync(2_000);
+  await failure;
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
+  expect(save.mock.lastCall?.[1].failures.at(-1)).toMatchObject({
+    attempt: 2,
+    phase: 'alias',
+  });
+});
+
+it.each([
+  ['digest mismatch', 'Deployed bytes differ'],
+  ['indexing mismatch', 'unexpected indexing policy'],
+  ['unversioned 404', 'did not serve /robots.txt'],
+])('fails immediately on %s', async (failure, message) => {
+  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  await expect(
+    verification((url) => {
+      if (failure === 'digest mismatch' && url.pathname === avatar)
+        return Promise.resolve(
+          new Response('other!', { headers: { 'x-robots-tag': 'noindex' } }),
+        );
+      if (failure === 'indexing mismatch' && url.pathname === '/')
+        return Promise.resolve(new Response());
+      if (failure === 'unversioned 404' && url.pathname === '/robots.txt')
+        return Promise.resolve(new Response(null, { status: 404 }));
+      return Promise.resolve(respond(url));
+    }),
+  ).rejects.toThrow(message);
+  expect(confirmAlias).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
+  expect(save.mock.lastCall?.[1].attempts).toBe(1);
 });
 
 function fixture() {
