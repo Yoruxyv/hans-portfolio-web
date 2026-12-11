@@ -16,8 +16,7 @@ const receiptPath = '.quality/vercel-deployment.json';
 const deploymentId = /^dpl_[a-z0-9]+$/i;
 const apexHost = new URL(productionUrl).hostname;
 const wwwHost = 'www.' + apexHost;
-const productionDeadline = 45_000;
-const deadlineMessage = 'Production verification could not complete within 45 seconds.';
+const verificationDeadline = 45_000;
 const retryDelays = [0, 2_000, 5_000, 10_000];
 const fingerprintedAsset =
   /^\/(?:_astro\/[\w.-]+\.[\w-]{8}\.[a-z\d]+|profile\/[a-f\d]{64}\.webp)$/;
@@ -29,6 +28,10 @@ type AssetDiagnostics = {
   vercelId: string | null;
   vercelCache: string | null;
 };
+
+function canRetryAsset(asset?: AssetDiagnostics) {
+  return asset?.status === 404 && fingerprintedAsset.test(asset.path);
+}
 
 class AssetVerificationError extends Error {
   readonly diagnostics: AssetDiagnostics;
@@ -42,22 +45,26 @@ class AssetVerificationError extends Error {
 type DeploymentRequest = (url: URL, options: RequestInit) => Promise<Response>;
 type Release = ReturnType<typeof verifyRelease>;
 
-type ProductionFailure = {
+type VerificationFailure = {
   attempt: number;
-  phase: 'alias' | 'assets';
+  phase: 'identity' | 'alias' | 'assets';
   timestamp: string;
 } & Partial<AssetDiagnostics>;
 
-type ProductionVerification = {
+type Verification = {
   attempts: number;
-  failures: ProductionFailure[];
+  failures: VerificationFailure[];
   deadlineExceeded: boolean;
 };
 
-type ProductionState =
-  'promoted' | 'production-verified' | 'production-verification-failed';
-type ReceiptState =
-  'staged' | 'staging-verified' | 'promotion-requested' | ProductionState;
+const verificationStates = {
+  staging: ['staged', 'staging-verified', 'staging-verification-failed'],
+  production: ['promoted', 'production-verified', 'production-verification-failed'],
+} as const;
+type VerificationState =
+  (typeof verificationStates)[keyof typeof verificationStates][number];
+type ReceiptState = 'promotion-requested' | VerificationState;
+type DeploymentCheck = (signal: AbortSignal) => Promise<void>;
 
 function requestSignal(timeout: number, deadline?: AbortSignal) {
   const signal = AbortSignal.timeout(timeout);
@@ -170,50 +177,77 @@ export async function smokeDeployment(
   }
 }
 
-export async function verifyProduction(
-  release: Release,
-  confirmAlias: (signal: AbortSignal) => Promise<void>,
-  save: (state: ProductionState, verification: ProductionVerification) => void,
-  request?: DeploymentRequest,
-) {
+export async function verifyDeployment({
+  url,
+  release,
+  bypass,
+  confirmIdentity,
+  confirmAlias,
+  save,
+  request,
+}: {
+  url: string;
+  release: Release;
+  bypass?: string | undefined;
+  confirmIdentity?: DeploymentCheck | undefined;
+  confirmAlias: DeploymentCheck;
+  save: (state: VerificationState, verification: Verification) => void;
+  request?: DeploymentRequest | undefined;
+}) {
+  const production = url === productionUrl;
+  const name = production ? 'Production' : 'Staging';
+  const [pending, verified, failed] =
+    verificationStates[production ? 'production' : 'staging'];
+  const deadlineMessage = `${name} verification could not complete within 45 seconds.`;
   const controller = new AbortController();
-  const expiresAt = performance.now() + productionDeadline;
-  const timer = setTimeout(() => {
-    controller.abort();
-  }, productionDeadline);
-  const expired = () => controller.signal.aborted || performance.now() >= expiresAt;
-  const failures: ProductionFailure[] = [];
+  const { signal } = controller;
+  const expiresAt = performance.now() + verificationDeadline;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(deadlineMessage));
+    }, verificationDeadline);
+  });
+  const expired = () => signal.aborted || performance.now() >= expiresAt;
+  const failures: VerificationFailure[] = [];
   let attempts = 0;
   let deadlineExceeded = false;
-  const record = (state: ProductionState) => {
+  const checkDeadline = (delay = 0) => {
+    deadlineExceeded = expired() || delay >= expiresAt - performance.now();
+    assert(!deadlineExceeded, deadlineMessage);
+  };
+  const record = (state: VerificationState) => {
     save(state, { attempts, failures: [...failures], deadlineExceeded });
   };
   try {
     for (const delay of retryDelays) {
-      const available = expiresAt - performance.now();
-      deadlineExceeded = expired() || delay >= available;
-      assert(!deadlineExceeded, deadlineMessage);
-      if (delay) await new Promise<void>((resolve) => setTimeout(resolve, delay));
-      deadlineExceeded = expired();
-      assert(!deadlineExceeded, deadlineMessage);
+      checkDeadline(delay);
+      if (delay)
+        await Promise.race([
+          new Promise<void>((resolve) => setTimeout(resolve, delay)),
+          deadline,
+        ]);
+      checkDeadline();
       attempts++;
-      let phase: ProductionFailure['phase'] = 'alias';
-      try {
-        await confirmAlias(controller.signal);
-        assert(!expired(), deadlineMessage);
-        phase = 'assets';
-        await smokeDeployment(
-          productionUrl,
-          release,
-          undefined,
-          request,
-          controller.signal,
-        );
-        assert(!expired(), deadlineMessage);
+      let phase: VerificationFailure['phase'] = 'identity';
+      const verifyPass = async () => {
+        if (confirmIdentity) {
+          await confirmIdentity(signal);
+          checkDeadline();
+        }
         phase = 'alias';
-        await confirmAlias(controller.signal);
-        deadlineExceeded = expired();
-        assert(!deadlineExceeded, deadlineMessage);
+        await confirmAlias(signal);
+        checkDeadline();
+        phase = 'assets';
+        await smokeDeployment(url, release, bypass, request, signal);
+        checkDeadline();
+        phase = 'alias';
+        await confirmAlias(signal);
+        checkDeadline();
+      };
+      try {
+        await Promise.race([verifyPass(), deadline]);
       } catch (error) {
         const asset =
           error instanceof AssetVerificationError ? error.diagnostics : undefined;
@@ -224,25 +258,22 @@ export async function verifyProduction(
           ...asset,
         };
         failures.push(failure);
-        console.warn('Production verification failure', JSON.stringify(failure));
-        deadlineExceeded = expired();
-        assert(!deadlineExceeded, deadlineMessage);
-        if (
-          attempts === retryDelays.length ||
-          asset?.status !== 404 ||
-          !fingerprintedAsset.test(asset.path)
-        )
-          throw error;
-        record('promoted');
+        console.warn(`${name} verification failure`, JSON.stringify(failure));
+        checkDeadline();
+        if (attempts === retryDelays.length || !canRetryAsset(asset)) throw error;
+        record(pending);
         continue;
       }
-      record('production-verified');
+      record(verified);
       return;
     }
   } catch (error) {
-    record('production-verification-failed');
+    deadlineExceeded ||= expired();
+    record(failed);
+    assert(!deadlineExceeded, deadlineMessage);
     throw error;
   } finally {
+    controller.abort();
     clearTimeout(timer);
   }
 }
@@ -375,43 +406,65 @@ async function publish() {
       owner,
     ),
   );
-  const staged = await vercel('/v13/deployments/' + new URL(url).hostname);
-  const id = staged['id'];
-  assert(
-    typeof id === 'string' &&
-      deploymentId.test(id) &&
-      staged['projectId'] === project &&
-      staged['readyState'] === 'READY' &&
-      staged['target'] === 'production' &&
-      object(staged['meta'])['releaseManifestSha256'] === release.manifestSha256 &&
-      object(staged['meta'])['sourceRevision'] === revision,
-    'The staged deployment identity does not match the release.',
-  );
+  let id: string | undefined;
+  const checks: { stagingVerification?: Verification; verification?: Verification } =
+    {};
   const receipt = {
     revision,
     manifestSha256: release.manifestSha256,
     observations: release.observations,
     allowIndexing: release.allowIndexing,
-    deploymentId: id,
     deploymentUrl: url,
     previousProductionId: previous,
   };
-  const save = (state: ReceiptState, verification?: ProductionVerification) => {
+  const save = (state: ReceiptState) => {
     const temporary = receiptPath + '.tmp';
     writeFileSync(
       temporary,
-      JSON.stringify({ ...receipt, state, verification }, null, 2) + '\n',
+      JSON.stringify({ ...receipt, deploymentId: id, state, ...checks }, null, 2) +
+        '\n',
     );
     renameSync(temporary, receiptPath);
   };
   save('staged');
-  await smokeDeployment(url, release, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
-  assert.equal(
-    servingDeployment(await vercel(servingAlias), project),
-    previous,
-    'The production domain moved while staging. Inspect both deployments before proceeding.',
-  );
-  save('staging-verified');
+  await verifyDeployment({
+    url,
+    release,
+    bypass: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+    confirmIdentity: async (signal) => {
+      const staged = await vercel('/v13/deployments/' + new URL(url).hostname, signal);
+      signal.throwIfAborted();
+      const found = staged['id'];
+      const metadata = object(staged['meta']);
+      assert(
+        typeof found === 'string' &&
+          deploymentId.test(found) &&
+          (id === undefined || found === id) &&
+          staged['projectId'] === project &&
+          staged['readyState'] === 'READY' &&
+          staged['target'] === 'production' &&
+          metadata['releaseManifestSha256'] === release.manifestSha256 &&
+          metadata['sourceRevision'] === revision,
+        'The staged deployment identity does not match the release.',
+      );
+      if (id === undefined) {
+        id = found;
+        save('staged');
+      }
+    },
+    confirmAlias: async (signal) => {
+      assert.equal(
+        servingDeployment(await vercel(servingAlias, signal), project),
+        previous,
+        'The production domain moved while staging. Inspect both deployments before proceeding.',
+      );
+    },
+    save: (state, result) => {
+      checks.stagingVerification = result;
+      save(state);
+    },
+  });
+  assert(id, 'The staged deployment identity is unavailable.');
   console.log(`Verified staged deployment ${id} at ${url}.`);
   if (!promote) return;
 
@@ -446,17 +499,21 @@ async function publish() {
   save('promotion-requested');
   cli(['promote', id, '--yes'], token, project, owner);
   save('promoted');
-  await verifyProduction(
+  await verifyDeployment({
+    url: productionUrl,
     release,
-    async (signal) => {
+    confirmAlias: async (signal) => {
       assert.equal(
         servingDeployment(await vercel(productionAlias, signal), project),
         id,
         'The production domain does not point to the verified deployment.',
       );
     },
-    save,
-  );
+    save: (state, result) => {
+      checks.verification = result;
+      save(state);
+    },
+  });
   console.log(
     `Verified production deployment ${id}. Previous deployment ${receipt.previousProductionId}.`,
   );

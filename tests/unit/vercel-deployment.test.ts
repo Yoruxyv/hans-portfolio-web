@@ -9,7 +9,7 @@ import {
   immutableDeploymentUrl,
   servingDeployment,
   smokeDeployment,
-  verifyProduction,
+  verifyDeployment,
 } from '../../scripts/build/vercel-publish';
 import {
   packageRelease,
@@ -20,6 +20,8 @@ import {
 } from '../../scripts/build/vercel-release';
 
 const revision = 'a'.repeat(40);
+const stagingUrl = 'https://portfolio-immutable.vercel.app/';
+const stylesheet = '/_astro/Portfolio.BLxsuRJV.css';
 const workspaces: string[] = [];
 afterEach(() => {
   vi.useRealTimers();
@@ -28,15 +30,24 @@ afterEach(() => {
     rmSync(path, { recursive: true, force: true });
 });
 
-function productionFixture() {
+type VerificationOptions = Parameters<typeof verifyDeployment>[0];
+
+function verificationFixture(phase: 'staging' | 'production' = 'production') {
   const { dist, directory, evidence } = fixture();
+  if (phase === 'staging') {
+    mkdirSync(join(dist, '_astro'));
+    writeFileSync(join(dist, stylesheet.slice(1)), 'a{color:navy}');
+  }
   packageRelease(dist, directory, revision, evidence);
   const release = verifyRelease(directory, revision);
   const avatar = `/profile/${release.avatarSha256}.webp`;
   const confirmAlias = vi
-    .fn<Parameters<typeof verifyProduction>[1]>()
+    .fn<VerificationOptions['confirmAlias']>()
     .mockResolvedValue(undefined);
-  const save = vi.fn<Parameters<typeof verifyProduction>[2]>();
+  const confirmIdentity = vi
+    .fn<NonNullable<VerificationOptions['confirmIdentity']>>()
+    .mockResolvedValue(undefined);
+  const save = vi.fn<VerificationOptions['save']>();
   const respond = (url: URL) => {
     const file =
       localizedPages.find(({ path }) => '/' + path === url.pathname)?.file ??
@@ -44,21 +55,31 @@ function productionFixture() {
     return new Response(readFileSync(join(dist, file)), {
       headers: {
         'Content-Type': file.endsWith('.jpg') ? 'image/jpeg' : 'text/plain',
-        'Cache-Control': url.pathname === avatar ? 'immutable' : 'must-revalidate',
+        'Cache-Control': [avatar, stylesheet].includes(url.pathname)
+          ? 'immutable'
+          : 'must-revalidate',
         'X-Robots-Tag': 'noindex',
       },
     });
   };
-  const verification = (request: Parameters<typeof verifyProduction>[3]) =>
-    verifyProduction(release, confirmAlias, save, request);
+  const verification = (request: VerificationOptions['request']) =>
+    verifyDeployment({
+      url: phase === 'staging' ? stagingUrl : productionUrl,
+      release,
+      bypass: phase === 'staging' ? 'fixture-bypass' : undefined,
+      confirmIdentity: phase === 'staging' ? confirmIdentity : undefined,
+      confirmAlias,
+      save,
+      request,
+    });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  return { avatar, confirmAlias, save, respond, verification };
+  return { avatar, confirmAlias, confirmIdentity, save, respond, verification };
 }
 
 it('recovers from an asset 404 with a fresh, complete apex pass', async () => {
   const now = new Date('2026-12-11T03:16:11Z');
   vi.useFakeTimers({ now });
-  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  const { avatar, confirmAlias, save, respond, verification } = verificationFixture();
   const request = vi.fn((url: URL) =>
     Promise.resolve(
       url.pathname === avatar && confirmAlias.mock.calls.length === 1
@@ -117,7 +138,7 @@ it('recovers from an asset 404 with a fresh, complete apex pass', async () => {
 
 it('fails a persistent fingerprinted 404 after the 2, 5, and 10 second delays', async () => {
   vi.useFakeTimers({ now: 0 });
-  const { avatar, save, respond, verification } = productionFixture();
+  const { avatar, save, respond, verification } = verificationFixture();
   const probeTimes: number[] = [];
   const request = (url: URL) => {
     if (url.pathname !== avatar) return Promise.resolve(respond(url));
@@ -158,7 +179,7 @@ it('fails a persistent fingerprinted 404 after the 2, 5, and 10 second delays', 
 
 it('aborts an in-flight alias check at the overall deadline', async () => {
   vi.useFakeTimers();
-  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  const { avatar, confirmAlias, save, respond, verification } = verificationFixture();
   confirmAlias.mockImplementationOnce(
     () => new Promise((resolve) => setTimeout(resolve, 19_000)),
   );
@@ -205,7 +226,7 @@ it('aborts an in-flight alias check at the overall deadline', async () => {
 
 it('stops before repeating any asset requests after alias drift', async () => {
   vi.useFakeTimers();
-  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  const { avatar, confirmAlias, save, respond, verification } = verificationFixture();
   confirmAlias
     .mockResolvedValueOnce(undefined)
     .mockRejectedValueOnce(new Error('Alias changed.'));
@@ -234,7 +255,7 @@ it.each([
   ['indexing mismatch', 'unexpected indexing policy'],
   ['unversioned 404', 'did not serve /robots.txt'],
 ])('fails immediately on %s', async (failure, message) => {
-  const { avatar, confirmAlias, save, respond, verification } = productionFixture();
+  const { avatar, confirmAlias, save, respond, verification } = verificationFixture();
   await expect(
     verification((url) => {
       if (failure === 'digest mismatch' && url.pathname === avatar)
@@ -251,6 +272,173 @@ it.each([
   expect(confirmAlias).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenCalledTimes(1);
   expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
+  expect(save.mock.lastCall?.[1].attempts).toBe(1);
+});
+
+it('recovers a staging stylesheet 404 on the same immutable URL and verifies every file', async () => {
+  vi.useFakeTimers({ now: 0 });
+  const { confirmAlias, confirmIdentity, save, respond, verification } =
+    verificationFixture('staging');
+  const request = vi.fn((url: URL, init: RequestInit) => {
+    expect(url.origin).toBe(new URL(stagingUrl).origin);
+    expect(init.redirect).toBe('error');
+    expect(new Headers(init.headers).get('x-vercel-protection-bypass')).toBe(
+      'fixture-bypass',
+    );
+    if (url.pathname === stylesheet && confirmIdentity.mock.calls.length === 1)
+      return Promise.resolve(
+        new Response('sensitive response body', {
+          status: 404,
+          headers: { 'x-vercel-id': 'iad1::edge-12345', 'x-vercel-cache': 'MISS' },
+        }),
+      );
+    return Promise.resolve(respond(url));
+  });
+  const done = verification(request);
+  await vi.advanceTimersByTimeAsync(1_999);
+  expect(save.mock.lastCall?.[0]).toBe('staged');
+  expect(confirmIdentity).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(1);
+  await done;
+  expect(confirmIdentity).toHaveBeenCalledTimes(2);
+  expect(confirmAlias).toHaveBeenCalledTimes(3);
+  expect(request.mock.calls.map(([url]) => url.pathname)).toEqual([
+    stylesheet,
+    stylesheet,
+    '/id/',
+    '/',
+    expect.stringMatching(/^\/profile\//),
+    '/robots.txt',
+    '/sitemap.xml',
+    '/social-card-id.jpg',
+    '/social-card-zh.jpg',
+    '/social-card.jpg',
+    '/zh/',
+  ]);
+  expect(save.mock.lastCall).toEqual([
+    'staging-verified',
+    {
+      attempts: 2,
+      deadlineExceeded: false,
+      failures: [
+        {
+          attempt: 1,
+          phase: 'assets',
+          path: stylesheet,
+          status: 404,
+          timestamp: new Date(0).toISOString(),
+          vercelId: 'iad1::edge-12345',
+          vercelCache: 'MISS',
+        },
+      ],
+    },
+  ]);
+  expect(JSON.stringify(save.mock.calls)).not.toContain('sensitive response body');
+});
+
+it('exhausts staging retries within the same phase and preserves the failure receipt', async () => {
+  vi.useFakeTimers({ now: 0 });
+  const { confirmAlias, confirmIdentity, save, verification } =
+    verificationFixture('staging');
+  const times: number[] = [];
+  const request = vi.fn((url: URL) => {
+    expect(url.pathname).toBe(stylesheet);
+    times.push(Date.now());
+    return Promise.resolve(new Response(null, { status: 404 }));
+  });
+  const failure = expect(verification(request)).rejects.toThrow('did not serve');
+  await vi.advanceTimersByTimeAsync(17_000);
+  await failure;
+  expect(times).toEqual([0, 2_000, 7_000, 17_000]);
+  expect(confirmIdentity).toHaveBeenCalledTimes(4);
+  expect(confirmAlias).toHaveBeenCalledTimes(4);
+  expect(save.mock.calls.map(([state]) => state)).toEqual([
+    'staged',
+    'staged',
+    'staged',
+    'staging-verification-failed',
+  ]);
+  expect(save.mock.lastCall?.[1]).toMatchObject({
+    attempts: 4,
+    deadlineExceeded: false,
+    failures: Array.from({ length: 4 }, (_, index) => ({
+      attempt: index + 1,
+      phase: 'assets',
+      path: stylesheet,
+      status: 404,
+    })),
+  });
+});
+
+it('stops staging at its overall deadline even during an unresponsive request', async () => {
+  vi.useFakeTimers();
+  const { save, verification } = verificationFixture('staging');
+  const request = vi
+    .fn<NonNullable<VerificationOptions['request']>>()
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+    .mockImplementationOnce(() => new Promise(() => undefined));
+  const failure = expect(verification(request)).rejects.toThrow(
+    'Staging verification could not complete within 45 seconds',
+  );
+  await vi.advanceTimersByTimeAsync(45_000);
+  await failure;
+  expect(request.mock.calls[1]?.[1].signal?.aborted).toBe(true);
+  expect(save.mock.lastCall?.[0]).toBe('staging-verification-failed');
+  expect(save.mock.lastCall?.[1]).toMatchObject({
+    attempts: 2,
+    deadlineExceeded: true,
+    failures: [
+      { attempt: 1, status: 404 },
+      { attempt: 2, phase: 'assets' },
+    ],
+  });
+});
+
+it.each(['alias', 'identity'] as const)(
+  'rejects staging %s drift before re-probing',
+  async (phase) => {
+    vi.useFakeTimers();
+    const { confirmAlias, confirmIdentity, save, verification } =
+      verificationFixture('staging');
+    const guard = phase === 'alias' ? confirmAlias : confirmIdentity;
+    guard
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error(`${phase} changed`));
+    const request = vi.fn(() => Promise.resolve(new Response(null, { status: 404 })));
+    const failure = expect(verification(request)).rejects.toThrow(`${phase} changed`);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await failure;
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(save.mock.lastCall?.[0]).toBe('staging-verification-failed');
+    expect(save.mock.lastCall?.[1].failures.at(-1)).toMatchObject({
+      attempt: 2,
+      phase,
+    });
+  },
+);
+
+it.each([
+  [
+    'digest mismatch',
+    new Response('a{color:cyan}', { headers: { 'X-Robots-Tag': 'noindex' } }),
+    'Deployed bytes differ',
+  ],
+  [
+    'cache policy',
+    new Response('a{color:navy}', { headers: { 'X-Robots-Tag': 'noindex' } }),
+    'assets must be immutable',
+  ],
+  ['indexing policy', new Response('a{color:navy}'), 'unexpected indexing policy'],
+  ['authorization', new Response(null, { status: 401 }), 'did not serve'],
+  ['server error', new Response(null, { status: 503 }), 'did not serve'],
+])('fails staging immediately on %s', async (_, response, message) => {
+  const { confirmAlias, save, verification } = verificationFixture('staging');
+  const request = vi.fn(() => Promise.resolve(response));
+  await expect(verification(request)).rejects.toThrow(message);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(confirmAlias).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save.mock.lastCall?.[0]).toBe('staging-verification-failed');
   expect(save.mock.lastCall?.[1].attempts).toBe(1);
 });
 
