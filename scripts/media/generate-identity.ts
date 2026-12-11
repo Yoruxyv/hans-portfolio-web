@@ -8,10 +8,20 @@ const root = new URL('../../', import.meta.url);
 const path = (file: string) => fileURLToPath(new URL(file, root));
 const fontfile = path('src/assets/manrope-variable.ttf');
 const { width, height } = socialImage;
+const safeInset = 72;
+const safeTextWidth = height - safeInset * 2;
+const artworkWidth = 840;
+const artworkLeft = 96;
 
-function text(value: string, size: number, color: string, weight: string) {
+async function centeredText(
+  value: string,
+  size: number,
+  color: string,
+  weight: string,
+  top: number,
+) {
   const escaped = value.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-  return sharp({
+  const { data, info } = await sharp({
     text: {
       text: `<span foreground="${color}">${escaped}</span>`,
       font: `Manrope ${weight} ${size}`,
@@ -19,37 +29,56 @@ function text(value: string, size: number, color: string, weight: string) {
       rgba: true,
     },
   })
-    .resize({ width: 620, withoutEnlargement: true })
+    .resize({ width: safeTextWidth, withoutEnlargement: true })
     .png()
-    .toBuffer();
+    .toBuffer({ resolveWithObject: true });
+  return { input: data, left: Math.floor((width - info.width) / 2), top };
 }
 
-const artwork = await sharp(path('public/media/' + provenance.artwork.file))
-  .resize(734, height, { fit: 'cover', position: 'east' })
+const painting = sharp(path('public/media/' + provenance.artwork.file));
+const { width: sourceWidth, height: sourceHeight } = await painting.metadata();
+const artworkInset = 20;
+const artwork = await painting
+  .extract({
+    left: artworkInset,
+    top: artworkInset,
+    width: sourceWidth - 2 * artworkInset,
+    height: sourceHeight - 2 * artworkInset,
+  })
+  .resize(artworkWidth, height, { fit: 'cover', position: 'north' })
   .toBuffer();
 const shade = Buffer.from(`
   <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
     <defs>
       <linearGradient id="shade">
-        <stop offset=".39" stop-color="#080e25"/>
-        <stop offset=".62" stop-color="#080e25" stop-opacity=".74"/>
-        <stop offset="1" stop-color="#080e25" stop-opacity=".10"/>
+        <stop offset="${artworkLeft / width}" stop-color="#080e25"/>
+        <stop offset=".24" stop-color="#080e25" stop-opacity=".45"/>
+        <stop offset=".69" stop-color="#080e25" stop-opacity=".12"/>
+        <stop offset=".75" stop-color="#080e25" stop-opacity=".55"/>
+        <stop offset="${(artworkLeft + artworkWidth) / width}" stop-color="#080e25"/>
       </linearGradient>
+      <radialGradient id="text-wash" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+        gradientTransform="translate(${width / 2} 300) scale(390 208)">
+        <stop offset=".45" stop-color="#080e25" stop-opacity=".90"/>
+        <stop offset=".68" stop-color="#080e25" stop-opacity=".74"/>
+        <stop offset="1" stop-color="#080e25" stop-opacity="0"/>
+      </radialGradient>
     </defs>
-    <rect width="1200" height="630" fill="url(#shade)"/>
-    <path fill="#ecdeb2" d="m115 186 3.4 11.6 11.6 3.4-11.6 3.4-3.4 11.6-3.4-11.6-11.6-3.4 11.6-3.4Z"
-      transform="rotate(22 115 201)"/>
+    <rect width="${width}" height="${height}" fill="url(#shade)"/>
+    <rect width="${width}" height="${height}" fill="url(#text-wash)"/>
+    <path fill="#ecdeb2" d="M0-15 3.4-3.4 15 0 3.4 3.4 0 15-3.4 3.4-15 0-3.4-3.4Z"
+      transform="translate(${width / 2} 194) rotate(22)"/>
   </svg>
 `);
-const title = await text(profile.displayName, 75, '#f1eee4', 'Bold');
-const subtitle = await text(profile.seo.topic, 29, '#ecdeb2', 'SemiBold');
+const title = await centeredText(profile.displayName, 84, '#f1eee4', 'Bold', 242);
+const subtitle = await centeredText(profile.seo.topic, 29, '#ecdeb2', 'SemiBold', 348);
 
 await sharp({ create: { width, height, channels: 3, background: '#080e25' } })
   .composite([
-    { input: artwork, left: width - 734, top: 0 },
+    { input: artwork, left: artworkLeft, top: 0 },
     { input: shade },
-    { input: title, left: 99, top: 248 },
-    { input: subtitle, left: 103, top: 353 },
+    title,
+    subtitle,
   ])
   .jpeg({ quality: 84, mozjpeg: true })
   .toFile(path('public/' + socialImage.file));
