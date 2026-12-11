@@ -12,9 +12,11 @@ if (releaseBuild && home.pathname !== base) {
     `The release canonical URL path "${home.pathname}" must match the effective base "${base}".`,
   );
 }
-const image = new URL(socialImage.file, home).href;
+const imageUrl = new URL(socialImage.file, home);
+imageUrl.searchParams.set('v', socialImage.version);
+const image = imageUrl.href;
 const { title, artist } = provenance.artwork;
-const imageAlt = `${profile.displayName}: ${profile.seo.topic}, beside ${title} by ${artist}.`;
+const imageAlt = `${profile.displayName}: ${profile.seo.topic}, over ${title} by ${artist}.`;
 const websiteId = new URL('#website', home).href;
 const personId = new URL('#person', home).href;
 const pageId = new URL('#profile', home).href;

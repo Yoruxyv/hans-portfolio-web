@@ -265,7 +265,7 @@ it.each([
       value: productionUrl,
     });
 
-    const image = new URL('social-card.jpg', productionUrl).href;
+    const image = new URL('social-card.jpg?v=2', productionUrl).href;
     const og = {
       type: 'website',
       site_name: 'Hans Valerie',
@@ -353,7 +353,7 @@ Disallow:
   },
 );
 
-it('ships the raster sharing image and correctly sized favicon fallbacks', async () => {
+it('ships a decodable, optimized sharing image with the title inside the square crop', async () => {
   const image = await readFile(join(output, 'release', 'social-card.jpg'));
   expect(image.length).toBeLessThan(150_000);
   expect(await sharp(image).metadata()).toMatchObject({
@@ -361,6 +361,33 @@ it('ships the raster sharing image and correctly sized favicon fallbacks', async
     width: 1200,
     height: 630,
   });
+  const { data, info } = await sharp(image)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let left = info.width;
+  let right = 0;
+  // The near-white title occupies this band. The caption and painted stars are outside it.
+  for (let y = 242; y < 322; y++) {
+    for (let x = 0; x < info.width; x++) {
+      const pixel = (y * info.width + x) * info.channels;
+      if (
+        (data[pixel] ?? 0) >= 230 &&
+        (data[pixel + 1] ?? 0) >= 225 &&
+        (data[pixel + 2] ?? 0) >= 210
+      ) {
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+    }
+  }
+  const cropLeft = (info.width - info.height) / 2;
+  expect(left).toBeGreaterThanOrEqual(cropLeft + 60);
+  expect(right).toBeLessThan(cropLeft + info.height - 60);
+  expect(right - left).toBeGreaterThan(400);
+});
+
+it('ships correctly sized favicon fallbacks', async () => {
   const svg = await readOutput('release', 'favicon.svg');
   expect(svg).toContain('viewBox="0 0 16 16"');
   expect(svg).toContain('prefers-color-scheme: dark');

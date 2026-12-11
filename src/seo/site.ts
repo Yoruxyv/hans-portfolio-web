@@ -24,6 +24,7 @@ export function releaseBase() {
 
 export const socialImage = {
   file: 'social-card.jpg',
+  version: '2',
   width: 1200,
   height: 630,
 } as const;
