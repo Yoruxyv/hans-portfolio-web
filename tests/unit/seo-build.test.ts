@@ -11,7 +11,8 @@ import { nodes } from '../../scripts/build/check-links';
 import projectContent from '@/content/projects.json';
 import { profile } from '@/profile/editorial';
 import { githubProfileUrl } from '@/profile/identity';
-import { canonicalHome } from '@/seo/site';
+import { canonicalHome, localizedUrls } from '@/seo/site';
+import { translate } from '@/i18n/index';
 import {
   approvedBrandMarks,
   approvedTechnologies,
@@ -186,6 +187,7 @@ it.each([
     expect(html).toContain('name="robots" content="noindex"');
     expect(await readOutput(name, 'robots.txt')).not.toContain('Sitemap:');
   },
+  15_000,
 );
 
 it('offers corresponding source and licensing for the exact build revision', async () => {
@@ -349,7 +351,41 @@ Disallow:
 ` + (indexable ? `\nSitemap: ${productionUrl}sitemap.xml\n` : ''),
     );
     const sitemap = await readOutput(mode, 'sitemap.xml');
-    expect(sitemap.match(/<loc>.*?<\/loc>/g)).toEqual([`<loc>${productionUrl}</loc>`]);
+    const pages = localizedUrls(new URL(productionUrl));
+    expect(sitemap.match(/<loc>.*?<\/loc>/g)).toEqual(
+      pages.map(({ url }) => `<loc>${url}</loc>`),
+    );
+    for (const { file, locale, url, image } of pages) {
+      const document = await readOutput(mode, file);
+      const expectedImage = new URL(image + '?v=2', productionUrl).href;
+      expect(document).toContain(`<html lang="${locale}">`);
+      expect(document).toContain(`<link rel="canonical" href="${url}">`);
+      expect(document).toContain(
+        `<meta property="og:image" content="${expectedImage}">`,
+      );
+      expect(document).toContain(
+        `<meta name="twitter:image" content="${expectedImage}">`,
+      );
+      expect(document).toContain(translate(locale, 'seo.description'));
+      expect(document.includes('<meta name="robots" content="noindex">')).toBe(
+        !indexable,
+      );
+      for (const alternate of [...pages, { locale: 'x-default', url: productionUrl }]) {
+        expect(document).toContain(
+          `hreflang="${alternate.locale}" href="${alternate.url}"`,
+        );
+        expect(sitemap).toContain(
+          `hreflang="${alternate.locale}" href="${alternate.url}"`,
+        );
+      }
+      const bytes = await readFile(join(output, mode, image));
+      expect(bytes.length).toBeLessThan(150_000);
+      expect(await sharp(bytes).metadata()).toMatchObject({
+        width: 1200,
+        height: 630,
+        format: 'jpeg',
+      });
+    }
   },
 );
 
@@ -488,8 +524,10 @@ it('renders a future unsupported technology as plain text in the built project c
 });
 
 it('emits byte-identical HTML for repeated release builds with the same inputs', async () => {
-  const repeat = await readOutput('release-repeat', 'index.html');
-  expect(repeat).toBe(await readOutput('release', 'index.html'));
+  for (const { file } of localizedUrls(new URL(productionUrl))) {
+    const repeat = await readOutput('release-repeat', file);
+    expect(repeat).toBe(await readOutput('release', file));
+  }
 });
 
 it.each([

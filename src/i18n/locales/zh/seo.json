@@ -1,0 +1,7 @@
+{
+  "personDescription": "{name} 是一名开源贡献者，{focus}",
+  "socialImageAlt": "{name}：{topic}，背景为文森特·梵高的《星月夜》。",
+  "topic": "开发工具与开源",
+  "description": "浏览我开发的 Python 工具、桌面项目和开源贡献，了解这些软件是怎样做出来、又是怎样测试的。",
+  "personFocus": "开发面向开发者的工具与桌面应用，关注软件的无障碍体验和可靠性。"
+}

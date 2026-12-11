@@ -1,0 +1,14 @@
+{
+  "navigationLabel": "主导航",
+  "workNav": "项目",
+  "contributionsNav": "开源贡献",
+  "aboutNav": "关于我",
+  "chooseLanguage": "选择语言",
+  "homeLink": "{name}，首页",
+  "skipToContent": "跳至正文",
+  "sourceCode": "源代码",
+  "licenseAttribution": "许可与署名",
+  "backToTop": "返回顶部 ↑",
+  "close": "关闭",
+  "email": "电子邮件"
+}

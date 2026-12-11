@@ -1,6 +1,6 @@
 {
   "$schema": "./projects.schema.json",
-  "introduction": "from Python systems and developer tools to desktop and mobile applications.",
+  "introduction": "@i18n:projects.introduction",
   "projects": [
     {
       "id": "tachyron",
@@ -14,75 +14,72 @@
       "card": {
         "variant": "featured",
         "screenshot": "tachyron",
-        "description": "A Python image-processing and benchmarking workbench for comparing worker counts, inspecting outcomes, and checking output parity.",
-        "role": "Personal project",
+        "description": "@i18n:projects.tachyron.description",
+        "role": "@i18n:projects.tachyron.role",
         "tech": ["Python", "React", "TypeScript"],
-        "headline": "Measure the tradeoff. Inspect the result.",
+        "headline": "@i18n:projects.tachyron.headline",
         "notes": [
           {
-            "heading": "What I’m building",
-            "text": "A Python image-processing workbench with a React dashboard, local execution modes, and optional distributed execution."
+            "heading": "@i18n:projects.tachyron.notes.0.heading",
+            "text": "@i18n:projects.tachyron.notes.0.text"
           },
           {
-            "heading": "The engineering question",
-            "text": "Changing worker counts can change elapsed time and memory use. The workbench makes those differences observable instead of assuming that additional parallelism always helps."
+            "heading": "@i18n:projects.tachyron.notes.1.heading",
+            "text": "@i18n:projects.tachyron.notes.1.text"
           },
           {
-            "heading": "How I make it inspectable",
-            "text": "Recorded batch measurements, workload and hardware context, and decoded-output checks connect a result to the experiment that produced it."
+            "heading": "@i18n:projects.tachyron.notes.2.heading",
+            "text": "@i18n:projects.tachyron.notes.2.text"
           },
           {
-            "heading": "What this example establishes",
-            "text": "The explorer presents one committed experiment across five machines. Its results remain specific to the synthetic image workload and those recorded sessions."
+            "heading": "@i18n:projects.tachyron.notes.3.heading",
+            "text": "@i18n:projects.tachyron.notes.3.text"
           }
         ],
-        "scope": "Recorded measurements, not a live benchmark.",
+        "scope": "@i18n:projects.tachyron.scope",
         "sources": [
           {
-            "label": "Source repository",
+            "label": "@i18n:projects.tachyron.sources.0.label",
             "target": "repository",
-            "detail": "Code, documentation, and project scope"
+            "detail": "@i18n:projects.tachyron.sources.0.detail"
           },
           {
-            "label": "Experiment report",
+            "label": "@i18n:projects.tachyron.sources.1.label",
             "target": "report",
-            "detail": "Workload, protocol, results, and limits"
+            "detail": "@i18n:projects.tachyron.sources.1.detail"
           },
           {
-            "label": "Raw batch observations",
+            "label": "@i18n:projects.tachyron.sources.2.label",
             "target": "observations",
-            "detail": "Warm-ups and all measured batches"
+            "detail": "@i18n:projects.tachyron.sources.2.detail"
           },
           {
-            "label": "Configuration summaries",
+            "label": "@i18n:projects.tachyron.sources.3.label",
             "target": "summaries",
-            "detail": "Mean times, spread, speedups, and memory"
+            "detail": "@i18n:projects.tachyron.sources.3.detail"
           },
           {
-            "label": "Hardware records",
+            "label": "@i18n:projects.tachyron.sources.4.label",
             "target": "hardware",
-            "detail": "Recorded CPU identifiers and system context"
+            "detail": "@i18n:projects.tachyron.sources.4.detail"
           },
           {
-            "label": "Experiment protocol",
+            "label": "@i18n:projects.tachyron.sources.5.label",
             "target": "protocol",
-            "detail": "Configuration and execution version"
+            "detail": "@i18n:projects.tachyron.sources.5.detail"
           }
         ],
-        "kind": "Systems & observability",
-        "stage": "Source available",
-        "caption": "Tachyron dashboard · image-processing run comparison",
-        "facts": [
-          "Compare worker configurations and inspect distributed runs with task storage, authenticated workers, and replay.",
-          "Per-image receipts and decoded-output parity checks keep run results inspectable. Benchmark results remain workload-specific."
-        ],
+        "kind": "@i18n:projects.tachyron.kind",
+        "stage": "@i18n:projects.tachyron.stage",
+        "caption": "@i18n:projects.tachyron.caption",
+        "facts": ["@i18n:projects.tachyron.facts.0", "@i18n:projects.tachyron.facts.1"],
         "details": [
-          "Process PNG or JPEG folders into resized grayscale PNGs and inspect per-image outcomes.",
-          "Compare recorded runs in a local dashboard, or use the CLI and loopback API for automation.",
-          "Benchmark, fixed-worker, and adaptive modes expose different ways to run and measure the same processing pipeline.",
-          "Optional distributed modes use Cassandra task storage, authenticated workers, and JetStream ingress and replay.",
-          "Repeated measurements and per-image receipts make individual runs inspectable.",
-          "Decoded-output checks help compare pipeline results, with benchmark conclusions kept specific to their workload and devices."
+          "@i18n:projects.tachyron.details.0",
+          "@i18n:projects.tachyron.details.1",
+          "@i18n:projects.tachyron.details.2",
+          "@i18n:projects.tachyron.details.3",
+          "@i18n:projects.tachyron.details.4",
+          "@i18n:projects.tachyron.details.5"
         ],
         "evidence": "tachyron-cross-device"
       }
@@ -99,65 +96,62 @@
       "card": {
         "variant": "standard",
         "screenshot": "semantix",
-        "description": "An asynchronous Python library that reuses cached responses for semantically similar prompts, with configurable storage and an optional dashboard.",
-        "role": "Personal project",
+        "description": "@i18n:projects.semantix.description",
+        "role": "@i18n:projects.semantix.role",
         "tech": ["Python", "FastAPI", "React"],
-        "headline": "Make cached responses part of an existing Python application.",
+        "headline": "@i18n:projects.semantix.headline",
         "notes": [
           {
-            "heading": "What I’m building",
-            "text": "An asynchronous Python library for semantic response caching, with configurable matching, retention, storage, and an optional monitoring dashboard."
+            "heading": "@i18n:projects.semantix.notes.0.heading",
+            "text": "@i18n:projects.semantix.notes.0.text"
           },
           {
-            "heading": "The integration decision",
-            "text": "The embedded library uses the application’s own async generation function. The server and dashboard are optional rather than prerequisites for using the cache."
+            "heading": "@i18n:projects.semantix.notes.1.heading",
+            "text": "@i18n:projects.semantix.notes.1.text"
           },
           {
-            "heading": "The verification boundary",
-            "text": "A confirmed hit checks candidate validity, retention, and revisions before a cached response is returned. Matching quality still depends on the embedding model and the workload."
+            "heading": "@i18n:projects.semantix.notes.2.heading",
+            "text": "@i18n:projects.semantix.notes.2.text"
           },
           {
-            "heading": "A small, inspectable example",
-            "text": "The repository includes a credential-free example for miss, write, and confirmed-hit behavior. Its deterministic toy embeddings demonstrate the integration contract, not real-world semantic accuracy."
+            "heading": "@i18n:projects.semantix.notes.3.heading",
+            "text": "@i18n:projects.semantix.notes.3.text"
           }
         ],
-        "scope": "Source available. The displayed snapshot does not claim a published PyPI release or measured production savings.",
+        "scope": "@i18n:projects.semantix.scope",
         "sources": [
           {
-            "label": "Source repository",
+            "label": "@i18n:projects.semantix.sources.0.label",
             "target": "repository",
-            "detail": "Code, documentation, and project scope"
+            "detail": "@i18n:projects.semantix.sources.0.detail"
           },
           {
-            "label": "Credential-free example",
+            "label": "@i18n:projects.semantix.sources.1.label",
             "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/examples/custom_integration.py",
-            "detail": "Pinned source from the reviewed example"
+            "detail": "@i18n:projects.semantix.sources.1.detail"
           },
           {
-            "label": "Guide",
+            "label": "@i18n:projects.semantix.sources.2.label",
             "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/README.md",
-            "detail": "Pinned source from the reviewed example"
+            "detail": "@i18n:projects.semantix.sources.2.detail"
           },
           {
-            "label": "Resultcontract",
+            "label": "@i18n:projects.semantix.sources.3.label",
             "target": "https://github.com/Yoruxyv/semantix/blob/efd1054a29757858049c4d709cd3b8fb55e6538a/packages/cache/src/semantix_cache/models.py",
-            "detail": "Pinned source from the reviewed example"
+            "detail": "@i18n:projects.semantix.sources.3.detail"
           }
         ],
-        "kind": "Python library",
-        "stage": "Source available · PyPI pending",
-        "caption": "Semantix · optional monitoring dashboard",
-        "facts": [
-          "Async semantic lookup with configurable matching policies and storage, embedded in an existing Python application.",
-          "Confirmed hits validate candidates, retention, and revisions before returning a cached response."
-        ],
+        "kind": "@i18n:projects.semantix.kind",
+        "stage": "@i18n:projects.semantix.stage",
+        "caption": "@i18n:projects.semantix.caption",
+        "facts": ["@i18n:projects.semantix.facts.0", "@i18n:projects.semantix.facts.1"],
         "details": [
-          "The embedded semantix-cache library runs inside an existing Python application and uses its own async generation function.",
-          "The source is available; version 0.1.0 has not yet been published to PyPI.",
-          "Validated embeddings and cosine similarity support semantic lookup, with namespace, retention, and matching policies configured by the application.",
-          "Storage options include memory, SQLite, MySQL, PostgreSQL/pgvector, and Redis or Valkey; the server and dashboard are optional.",
-          "Confirmed hits check candidate validity, retention, and revision before returning a cached response.",
-          "The credential-free example demonstrates miss, write, and confirmed-hit behavior; semantic match quality depends on the application's embeddings and workload."
+          "@i18n:projects.semantix.details.0",
+          "@i18n:projects.semantix.details.1",
+          "@i18n:projects.semantix.details.2",
+          "@i18n:projects.semantix.details.3",
+          "@i18n:projects.semantix.details.4",
+          "@i18n:projects.semantix.details.5"
         ]
       }
     },
@@ -173,50 +167,50 @@
       "card": {
         "variant": "standard",
         "screenshot": "repoditor",
-        "description": "A Windows desktop application for inspecting and editing local R.E.P.O. saves, with typed operations, validation, and backups.",
-        "role": "Personal project",
+        "description": "@i18n:projects.repoditor.description",
+        "role": "@i18n:projects.repoditor.role",
         "tech": ["Tauri", "React", "Python"],
-        "headline": "Give save editing clear boundaries.",
+        "headline": "@i18n:projects.repoditor.headline",
         "notes": [
           {
-            "heading": "What I’m building",
-            "text": "A Windows desktop application for inspecting and editing supported local R.E.P.O. save data through focused workspaces."
+            "heading": "@i18n:projects.repoditor.notes.0.heading",
+            "text": "@i18n:projects.repoditor.notes.0.text"
           },
           {
-            "heading": "The architecture decision",
-            "text": "The Tauri shell and React interface call narrow, typed operations. The Python backend owns save parsing, validation, backups, game semantics, and encrypted writes."
+            "heading": "@i18n:projects.repoditor.notes.1.heading",
+            "text": "@i18n:projects.repoditor.notes.1.text"
           },
           {
-            "heading": "What matters in the workflow",
-            "text": "Edits need to respect the save format and supported game semantics. Backups and validation are part of the editing workflow, with the application running separately from the game."
+            "heading": "@i18n:projects.repoditor.notes.2.heading",
+            "text": "@i18n:projects.repoditor.notes.2.text"
           },
           {
-            "heading": "How releases are checked",
-            "text": "Release documentation includes checksum verification and a manual in-game compatibility check. Compatibility claims should be read against the corresponding release and supported game version."
+            "heading": "@i18n:projects.repoditor.notes.3.heading",
+            "text": "@i18n:projects.repoditor.notes.3.text"
           }
         ],
-        "scope": "A desktop project with supported save operations. Check the repository and release documentation for the current compatibility scope.",
+        "scope": "@i18n:projects.repoditor.scope",
         "sources": [
           {
-            "label": "Source repository",
+            "label": "@i18n:projects.repoditor.sources.0.label",
             "target": "repository",
-            "detail": "Code, documentation, and project scope"
+            "detail": "@i18n:projects.repoditor.sources.0.detail"
           }
         ],
-        "kind": "Desktop application",
-        "stage": "Desktop releases",
-        "caption": "RepoDitor · desktop application with sample save data",
+        "kind": "@i18n:projects.repoditor.kind",
+        "stage": "@i18n:projects.repoditor.stage",
+        "caption": "@i18n:projects.repoditor.caption",
         "facts": [
-          "Typed desktop operations, with save parsing, validation, backups, and encrypted writes owned by the Python backend.",
-          "Supported edits follow the save format and game semantics, with checksum verification and manual in-game compatibility checks."
+          "@i18n:projects.repoditor.facts.0",
+          "@i18n:projects.repoditor.facts.1"
         ],
         "details": [
-          "Inspect local R.E.P.O. run data through focused workspaces for players, upgrades, items, and other supported save fields.",
-          "The standalone desktop application runs separately from the game and includes its Python backend.",
-          "A Tauri desktop shell and React interface call narrow typed operations.",
-          "The Python backend owns save parsing, validation, backups, game semantics, and encrypted writes.",
-          "Supported edits are constrained by the save data and established game semantics.",
-          "Release documentation includes checksum verification and a manual in-game compatibility check."
+          "@i18n:projects.repoditor.details.0",
+          "@i18n:projects.repoditor.details.1",
+          "@i18n:projects.repoditor.details.2",
+          "@i18n:projects.repoditor.details.3",
+          "@i18n:projects.repoditor.details.4",
+          "@i18n:projects.repoditor.details.5"
         ]
       }
     },
@@ -232,50 +226,50 @@
       "card": {
         "variant": "portrait",
         "screenshot": "pangankita",
-        "description": "A Flutter™ team prototype exploring nearby discovery and pickup of surplus food in Indonesia.",
-        "role": "Team lead & software quality",
+        "description": "@i18n:projects.pangankita.description",
+        "role": "@i18n:projects.pangankita.role",
         "tech": ["Flutter", "Dart"],
-        "headline": "Make a team prototype clear enough to review.",
+        "headline": "@i18n:projects.pangankita.headline",
         "notes": [
           {
-            "heading": "My role",
-            "text": "Team lead and software quality work on a Flutter prototype with Vincent Lawi, Jensen, and Wellson. This is a team project, with design and implementation shared across the group."
+            "heading": "@i18n:projects.pangankita.notes.0.heading",
+            "text": "@i18n:projects.pangankita.notes.0.text"
           },
           {
-            "heading": "The product idea",
-            "text": "Explore discovery and pickup of surplus food in Indonesia through customer-facing discovery, search, product details, nearby merchants, and sample order states."
+            "heading": "@i18n:projects.pangankita.notes.1.heading",
+            "text": "@i18n:projects.pangankita.notes.1.text"
           },
           {
-            "heading": "Making the work reviewable",
-            "text": "A documented app walkthrough and screenshot catalog help reviewers inspect the prototype’s screens and interactions."
+            "heading": "@i18n:projects.pangankita.notes.2.heading",
+            "text": "@i18n:projects.pangankita.notes.2.text"
           },
           {
-            "heading": "The current boundary",
-            "text": "The educational prototype uses example content and temporary local state. Live authentication, reservations, payments, messaging, and pickup confirmation are not implemented in this snapshot."
+            "heading": "@i18n:projects.pangankita.notes.3.heading",
+            "text": "@i18n:projects.pangankita.notes.3.text"
           }
         ],
-        "scope": "Educational team prototype. Product outcomes and environmental impact are goals for future validation.",
+        "scope": "@i18n:projects.pangankita.scope",
         "sources": [
           {
-            "label": "Source repository",
+            "label": "@i18n:projects.pangankita.sources.0.label",
             "target": "repository",
-            "detail": "Code, documentation, and project scope"
+            "detail": "@i18n:projects.pangankita.sources.0.detail"
           }
         ],
-        "kind": "Mobile team prototype",
-        "stage": "Team prototype",
-        "caption": "PanganKita · educational prototype with example content",
+        "kind": "@i18n:projects.pangankita.kind",
+        "stage": "@i18n:projects.pangankita.stage",
+        "caption": "@i18n:projects.pangankita.caption",
         "facts": [
-          "Team lead and software quality work on a Flutter discovery-and-pickup prototype for surplus food.",
-          "An educational prototype with example data and temporary local state. Live payments and reservations are not implemented."
+          "@i18n:projects.pangankita.facts.0",
+          "@i18n:projects.pangankita.facts.1"
         ],
         "details": [
-          "Explore a pickup-first surplus-food marketplace concept for Indonesia.",
-          "The current educational prototype demonstrates customer-facing screens with example data and temporary local state.",
-          "The Flutter interface covers discovery, search, product details, nearby merchants, and sample order states.",
-          "Live account authentication, reservations, payments, messaging, and pickup confirmation are not implemented in the prototype.",
-          "A documented app walkthrough and screenshot catalog make the prototype's screens and interactions reviewable.",
-          "Product outcomes and environmental impact remain goals for future validation."
+          "@i18n:projects.pangankita.details.0",
+          "@i18n:projects.pangankita.details.1",
+          "@i18n:projects.pangankita.details.2",
+          "@i18n:projects.pangankita.details.3",
+          "@i18n:projects.pangankita.details.4",
+          "@i18n:projects.pangankita.details.5"
         ]
       }
     }

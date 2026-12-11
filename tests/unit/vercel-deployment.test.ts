@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
+import { localizedPages, localizedUrls } from '@/seo/site';
 import { z } from 'zod';
 import {
   immutableDeploymentUrl,
@@ -37,7 +38,9 @@ function productionFixture() {
     .mockResolvedValue(undefined);
   const save = vi.fn<Parameters<typeof verifyProduction>[2]>();
   const respond = (url: URL) => {
-    const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const file =
+      localizedPages.find(({ path }) => '/' + path === url.pathname)?.file ??
+      url.pathname.slice(1);
     return new Response(readFileSync(join(dist, file)), {
       headers: {
         'Content-Type': file.endsWith('.jpg') ? 'image/jpeg' : 'text/plain',
@@ -79,13 +82,18 @@ it('recovers from an asset 404 with a fresh, complete apex pass', async () => {
 
   expect(confirmAlias).toHaveBeenCalledTimes(3);
   expect(request.mock.calls.map(([url]) => url.pathname)).toEqual([
+    '/id/',
     '/',
     avatar,
+    '/id/',
     '/',
     avatar,
     '/robots.txt',
     '/sitemap.xml',
+    '/social-card-id.jpg',
+    '/social-card-zh.jpg',
     '/social-card.jpg',
+    '/zh/',
   ]);
   expect(save.mock.lastCall).toEqual([
     'production-verified',
@@ -178,7 +186,11 @@ it('aborts an in-flight alias check at the overall deadline', async () => {
   await failure;
 
   expect(confirmAlias).toHaveBeenCalledTimes(2);
-  expect(request).toHaveBeenCalledTimes(2);
+  expect(request.mock.calls.map(([url]) => url.pathname)).toEqual([
+    '/id/',
+    '/',
+    avatar,
+  ]);
   expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
   expect(save.mock.lastCall?.[1]).toMatchObject({
     attempts: 2,
@@ -205,7 +217,11 @@ it('stops before repeating any asset requests after alias drift', async () => {
   const failure = expect(verification(request)).rejects.toThrow('Alias changed.');
   await vi.advanceTimersByTimeAsync(2_000);
   await failure;
-  expect(request).toHaveBeenCalledTimes(2);
+  expect(request.mock.calls.map(([url]) => url.pathname)).toEqual([
+    '/id/',
+    '/',
+    avatar,
+  ]);
   expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
   expect(save.mock.lastCall?.[1].failures.at(-1)).toMatchObject({
     attempt: 2,
@@ -244,16 +260,31 @@ function fixture() {
   const dist = join(workspace, 'dist');
   mkdirSync(join(dist, 'profile'), { recursive: true });
   const repo = 'https://github.com/Yoruxyv/hans-portfolio-web';
-  const html = Buffer.from(
-    `<link rel="canonical" href="${productionUrl}">` +
-      `<a href="${repo}/tree/${revision}">Source code</a>` +
-      `<a href="${repo}/blob/${revision}/docs/licensing.md">License &amp; attribution</a>`,
+  const pages = localizedUrls(new URL(productionUrl));
+  const alternates = [...pages, { locale: 'x-default', url: productionUrl }]
+    .map(
+      ({ locale, url }) => `<link rel="alternate" hreflang="${locale}" href="${url}">`,
+    )
+    .join('');
+  const pageSha256 = Object.fromEntries(
+    pages.map(({ file, locale, path, url, image }) => {
+      const html = Buffer.from(
+        `<html lang="${locale}"><link rel="canonical" href="${url}">${alternates}<meta property="og:image" content="${productionUrl}${image}?v=2">` +
+          `<a href="${repo}/tree/${revision}">Source code</a><a href="${repo}/blob/${revision}/docs/licensing.md">License &amp; attribution</a>`,
+      );
+      if (path) mkdirSync(join(dist, path));
+      writeFileSync(join(dist, file), html);
+      writeFileSync(join(dist, image), image);
+      return [file, sha256(html)];
+    }),
   );
   const avatar = Buffer.from('avatar');
   const avatarSha256 = sha256(avatar);
-  writeFileSync(join(dist, 'index.html'), html);
-  for (const name of ['social-card.jpg', 'robots.txt', 'sitemap.xml'])
-    writeFileSync(join(dist, name), name);
+  writeFileSync(join(dist, 'robots.txt'), 'robots.txt');
+  writeFileSync(
+    join(dist, 'sitemap.xml'),
+    pages.map(({ url }) => `<loc>${url}</loc>`).join(''),
+  );
   writeFileSync(join(dist, 'profile', avatarSha256 + '.webp'), avatar);
   const observedAt = new Date().toISOString();
   return {
@@ -265,7 +296,7 @@ function fixture() {
       profileObservedAt: observedAt,
       activityObservedAt: observedAt,
       avatarSha256,
-      htmlSha256: sha256(html),
+      pageSha256,
     },
   };
 }
@@ -292,7 +323,7 @@ it('rejects stale data and a build replaced after verification', () => {
       profileObservedAt: '2000-01-01T00:00:00Z',
     }),
   ).toThrow('stale');
-  writeFileSync(join(dist, 'index.html'), 'changed');
+  writeFileSync(join(dist, 'zh/index.html'), 'changed');
   expect(() => packageRelease(dist, second, revision, evidence)).toThrow(
     'verified build',
   );
@@ -323,7 +354,9 @@ it('confines the protection bypass to immutable deployment requests and detects 
     expect(new Headers(init.headers).get('x-vercel-protection-bypass')).toBe(
       url.origin === new URL(productionUrl).origin ? null : 'fixture-bypass',
     );
-    const path = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const path =
+      localizedPages.find(({ path: route }) => '/' + route === url.pathname)?.file ??
+      url.pathname.slice(1);
     return Promise.resolve(
       new Response(readFileSync(join(dist, path)), {
         headers: {

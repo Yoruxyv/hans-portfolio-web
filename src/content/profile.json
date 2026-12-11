@@ -4,57 +4,57 @@
     "given": "Hans",
     "family": "Valerie"
   },
-  "role": "Software developer",
-  "location": "Indonesia",
+  "role": "@i18n:home.profile.role",
+  "location": "@i18n:home.profile.location",
   "education": {
     "status": "student",
     "article": "an",
-    "program": "Informatics",
+    "program": "@i18n:experience.profile.education.program",
     "institution": "Universitas Mikroskil"
   },
-  "introduction": "I build developer tools and contribute to open source. I’m learning to make useful, accessible software people can rely on.",
+  "introduction": "@i18n:home.profile.introduction",
   "seo": {
-    "topic": "Developer tools & open source",
-    "description": "Explore Python tools, desktop projects, and open-source contributions, with project notes on how the software is built and tested.",
-    "personFocus": "builds developer tools and desktop software, with an interest in accessibility and reliability."
+    "topic": "@i18n:seo.topic",
+    "description": "@i18n:seo.description",
+    "personFocus": "@i18n:seo.personFocus"
   },
   "biography": [
-    "I enjoy understanding why software behaves the way it does and turning that curiosity into practical tools.",
-    "My projects span developer tools, systems, and desktop and mobile applications. I also contribute code, documentation, and Indonesian localization to open-source projects, with an interest in making software more reliable and easier to use."
+    "@i18n:experience.profile.biography.0",
+    "@i18n:experience.profile.biography.1"
   ],
   "windowNote": {
-    "kicker": "A LITTLE NOTE FROM ME",
-    "heading": "Oh, you found me.",
+    "kicker": "@i18n:home.profile.windowNote.kicker",
+    "heading": "@i18n:home.profile.windowNote.heading",
     "paragraphs": [
-      "Most of what you'll find here started with curiosity. I wanted to understand how something worked, fix something that bothered me, or make a tool a little easier for someone else to use.",
-      "I'm still learning, and building things is how I do that.",
-      "Thanks for taking the time to look around."
+      "@i18n:home.profile.windowNote.paragraphs.0",
+      "@i18n:home.profile.windowNote.paragraphs.1",
+      "@i18n:home.profile.windowNote.paragraphs.2"
     ],
-    "workLabel": "Explore my work",
-    "contributionsLabel": "See my contributions"
+    "workLabel": "@i18n:home.exploreWork",
+    "contributionsLabel": "@i18n:home.profile.windowNote.contributionsLabel"
   },
-  "exploring": "Python, TypeScript, desktop & mobile",
+  "exploring": "@i18n:experience.profile.exploring",
   "interests": [
     {
-      "label": "Favourite artist",
+      "label": "@i18n:experience.profile.interests.0.label",
       "value": "Yorushika",
       "link": {
         "href": "https://yorushika.com/",
-        "accessibleName": "Yorushika, official artist website (opens in a new tab)"
+        "accessibleName": "@i18n:experience.profile.interests.0.link.accessibleName"
       }
     },
     {
-      "label": "On my learning list",
+      "label": "@i18n:experience.profile.interests.1.label",
       "value": "Rust"
     },
     {
-      "label": "Outside of coding",
-      "value": "Japanese culture"
+      "label": "@i18n:experience.profile.interests.2.label",
+      "value": "@i18n:experience.profile.interests.2.value"
     }
   ],
   "collaboration": {
-    "title": "Open to collaboration",
-    "invitation": "I’m open to volunteering on open-source projects, whether through code, testing, documentation, or Indonesian localization. If you maintain a project and could use an extra hand, I’d be happy to hear from you."
+    "title": "@i18n:experience.profile.collaboration.title",
+    "invitation": "@i18n:experience.profile.collaboration.invitation"
   },
   "socials": {
     "linkedin": "https://www.linkedin.com/in/hans-valerie",

@@ -1,0 +1,112 @@
+---
+// AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
+import '@/styles/portfolio.css';
+import '@/styles/chinese.css';
+import manropeUrl from '@/assets/manrope-variable.woff2';
+import chineseUrl from '@/assets/noto-sans-sc-portfolio.woff2';
+import RecentWork from '@/activity/RecentWork.astro';
+import About from '@/profile/About.astro';
+import Closing from './Closing.astro';
+import Contributions from '@/contributions/Contributions.astro';
+import Desk from '@/sky/Desk.astro';
+import Evidence from '@/evidence/Evidence.astro';
+import Footer from './Footer.astro';
+import Header from './Header.astro';
+import Hero from './Hero.astro';
+import Lightbox from '@/projects/Lightbox.astro';
+import NightLayer from '@/sky/NightLayer.astro';
+import Projects from '@/projects/Projects.astro';
+import { projects } from '@/projects/catalog';
+import { loadSnapshot } from '@/contributions/load';
+import { minimumStars, summarize } from '@/contributions/model';
+import { painting, paintingSrcset } from '@/sky/artwork';
+import Head from '@/seo/Head.astro';
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from './LocalizedText.astro';
+const { locale, t, date, number } = pageLanguage(
+  Astro.url.pathname,
+  import.meta.env.BASE_URL,
+);
+const snapshot = await loadSnapshot(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
+const { total, repositoryCount } = summarize(snapshot.repositories);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080e25" />
+    <link
+      rel="preload"
+      as="image"
+      type={`image/${painting.delivery.format}`}
+      imagesrcset={paintingSrcset}
+      imagesizes={painting.delivery.sizes}
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      href={locale === 'zh-Hans' ? chineseUrl : manropeUrl}
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+      fetchpriority="low"
+    />
+    <Head />
+  </head>
+  <body>
+    <NightLayer />
+    <div class="reading-line" id="reading-line" aria-hidden="true"></div>
+    <div class="site">
+      <a class="skip-link" href="#main">
+        {t('common.skipToContent')}
+      </a>
+      <Header />
+      <main id="main">
+        <Hero total={total} />
+        <div class="hero-proof shell" aria-label={t('home.overviewLabel')}>
+          <a class="proof-item" href="#projects">
+            <strong>{number(projects.length)}</strong>
+            <span>
+              <LocalizedText message="home.projectsProof" />
+            </span>
+          </a>
+          <a class="proof-item" href="#contributions">
+            <strong>{number(total)}</strong>
+            <span>
+              <LocalizedText message="home.contributionsProof" />
+            </span>
+          </a>
+          <a class="proof-item" href="#contributions">
+            <strong>{number(repositoryCount)}</strong>
+            <span>
+              <LocalizedText
+                message="home.repositoriesProof"
+                values={{ count: number(minimumStars - 1) }}
+              />
+            </span>
+          </a>
+          <p class="proof-note">
+            <strong>{t('home.contributionFocus')}</strong>
+            <span>
+              {t('home.snapshotDate', { date: date(snapshot.observedAt, 'long') })}
+            </span>
+          </p>
+        </div>
+        <Projects />
+        <RecentWork />
+        <Contributions snapshot={snapshot} />
+        <About />
+        <Closing />
+      </main>
+      <Footer />
+    </div>
+    <Lightbox />
+    <Evidence />
+    <Desk />
+    <script>
+      import '@/browser/start';
+    </script>
+  </body>
+</html>

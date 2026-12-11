@@ -1,31 +1,32 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
 import { loadActivity } from '@/activity/load';
-import {
-  categoryNames,
-  repositoryUrl,
-  snapshotSchema,
-  summarize,
-} from '@/contributions/model';
+import { repositoryUrl, snapshotSchema, summarize } from '@/contributions/model';
+import { categoryLabel } from '@/i18n/index';
 import { loadProfile } from '@/profile/load';
 import { avatarPath } from '@/profile/snapshot';
+import { localizedPages } from '@/seo/site';
 import { nodes } from './check-links';
 
 const snapshotBytes = await readFile('src/contributions/live.json');
 const snapshot = snapshotSchema.parse(JSON.parse(snapshotBytes.toString('utf8')));
 assert.equal(snapshot.source, 'github');
-const html = await readFile('dist/index.html');
-const expected = snapshot.repositories
-  .flatMap((repo) =>
-    repo.pulls.map((pull) => [
-      `${repositoryUrl(repo)}/pull/${pull.number}`,
-      pull.categories.join(' '),
-      pull.categories.map((category) => categoryNames[category]).join(' '),
-    ]),
-  )
-  .sort();
+const profile = await loadProfile(true);
+const activity = await loadActivity(true);
+assert(profile && activity);
+
+const projectById = new Map(
+  profile.repositories.map((entry) => [entry.id, entry.slug]),
+);
+const expectedActivity = activity.items.map((item) => {
+  const name = projectById.get(item.repositoryId);
+  assert(name);
+  return `https://github.com/${name}/pull/${item.number}`;
+});
+const summary = summarize(snapshot.repositories);
 const attr = (node: DefaultTreeAdapterTypes.Element, name: string) =>
   node.attrs.find((entry) => entry.name === name)?.value;
 const text = (element: DefaultTreeAdapterTypes.Element) =>
@@ -35,64 +36,71 @@ const text = (element: DefaultTreeAdapterTypes.Element) =>
     .trim();
 const hasClass = (node: DefaultTreeAdapterTypes.Element, name: string) =>
   attr(node, 'class')?.split(' ').includes(name);
-const elements = nodes(parse(html.toString('utf8')));
-const profile = await loadProfile(true);
-assert(profile);
-const avatar = elements.find((node) =>
-  attr(node, 'class')?.split(' ').includes('profile-photo'),
-);
-assert(
-  avatar && attr(avatar, 'src')?.endsWith('/' + avatarPath(profile.avatar.sha256)),
-  'The build must render the locally synchronized avatar',
-);
-const activity = await loadActivity(true);
-assert(activity);
-const activityLinks = elements
-  .filter((node) => attr(node, 'data-recent-merge') !== undefined)
-  .map((node) => attr(node, 'href'));
-const projectById = new Map(
-  profile.repositories.map((entry) => [entry.id, entry.slug]),
-);
-const expectedActivity = activity.items.map((item) => {
-  const name = projectById.get(item.repositoryId);
-  assert(name);
-  return `https://github.com/${name}/pull/${item.number}`;
-});
-assert.deepEqual(
-  activityLinks,
-  expectedActivity,
-  'The build must render the observed public merges',
-);
-const rendered = elements
-  .filter((row) => hasClass(row, 'pr-row'))
-  .map((row) => {
-    const children = nodes(row);
-    const link = children.find((child) => hasClass(child, 'pr-title'));
-    const labels = children.filter((child) => hasClass(child, 'tag')).map(text);
-    return [link && attr(link, 'href'), attr(row, 'data-categories'), labels.join(' ')];
-  })
-  .sort();
-assert.deepEqual(
-  rendered,
-  expected,
-  'Rendered PR identities, category keys and visible labels must reconcile',
-);
+const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const pageSha256: Record<string, string> = {};
 
-const summary = summarize(snapshot.repositories);
-const renderedCounts = elements
-  .filter((element) => element.tagName === 'button' && attr(element, 'data-category'))
-  .map((button) => {
-    const count = nodes(button).find((child) => hasClass(child, 'filter-count'));
-    return [attr(button, 'data-category'), count && text(count)];
-  })
-  .sort();
-assert.deepEqual(
-  renderedCounts,
-  Object.entries(summary.counts)
-    .map(([key, count]) => [key, String(count)])
-    .sort(),
-  'Archive filter counts must reconcile with the observed categories',
-);
+for (const { file, locale } of localizedPages) {
+  const html = await readFile(join('dist', file));
+  const elements = nodes(parse(html.toString('utf8')));
+  const document = elements.find((element) => element.tagName === 'html');
+  assert(document);
+  assert.equal(attr(document, 'lang'), locale);
+  const avatar = elements.find((node) => hasClass(node, 'profile-photo'));
+  assert(
+    avatar && attr(avatar, 'src')?.endsWith('/' + avatarPath(profile.avatar.sha256)),
+    `${locale}: The build must render the locally synchronized avatar`,
+  );
+  const activityLinks = elements
+    .filter((node) => attr(node, 'data-recent-merge') !== undefined)
+    .map((node) => attr(node, 'href'));
+  assert.deepEqual(
+    activityLinks,
+    expectedActivity,
+    `${locale}: Render the observed public merges`,
+  );
+  const expected = snapshot.repositories
+    .flatMap((repo) =>
+      repo.pulls.map((pull) => [
+        `${repositoryUrl(repo)}/pull/${pull.number}`,
+        pull.categories.join(' '),
+        pull.categories.map((category) => categoryLabel(locale, category)).join(' '),
+      ]),
+    )
+    .sort();
+  const rendered = elements
+    .filter((row) => hasClass(row, 'pr-row'))
+    .map((row) => {
+      const children = nodes(row);
+      const link = children.find((child) => hasClass(child, 'pr-title'));
+      const labels = children.filter((child) => hasClass(child, 'tag')).map(text);
+      return [
+        link && attr(link, 'href'),
+        attr(row, 'data-categories'),
+        labels.join(' '),
+      ];
+    })
+    .sort();
+  assert.deepEqual(
+    rendered,
+    expected,
+    `${locale}: Reconcile PR identities, category keys and visible labels`,
+  );
+  const renderedCounts = elements
+    .filter((element) => element.tagName === 'button' && attr(element, 'data-category'))
+    .map((button) => {
+      const count = nodes(button).find((child) => hasClass(child, 'filter-count'));
+      return [attr(button, 'data-category'), count && text(count)];
+    })
+    .sort();
+  assert.deepEqual(
+    renderedCounts,
+    Object.entries(summary.counts)
+      .map(([key, count]) => [key, count.toLocaleString(locale)])
+      .sort(),
+    `${locale}: Reconcile archive filter counts with the observed categories`,
+  );
+  pageSha256[file] = digest(html);
+}
 
 console.log(
   JSON.stringify({
@@ -102,7 +110,7 @@ console.log(
     activityObservedAt: activity.observedAt,
     profileObservedAt: profile.observedAt,
     avatarSha256: profile.avatar.sha256,
-    htmlSha256: createHash('sha256').update(html).digest('hex'),
-    snapshotSha256: createHash('sha256').update(snapshotBytes).digest('hex'),
+    pageSha256,
+    snapshotSha256: digest(snapshotBytes),
   }),
 );

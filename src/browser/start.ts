@@ -8,20 +8,6 @@ import { mountLightbox } from '@/projects/screenshot.browser';
 import { mountEvidence } from '@/evidence/studio.browser';
 import { mountNavigation } from './navigation';
 
-function motionTitle(playing: boolean, reduced: boolean) {
-  if (reduced) return 'Your system prefers reduced motion. The sky is still.';
-  return playing
-    ? 'Pause the painted sky and stars'
-    : 'Resume the painted sky and stars';
-}
-
-function starTitle(playing: boolean, reduced: boolean) {
-  if (playing) return 'Send a shooting star across the sky';
-  return reduced
-    ? 'The sky is still while reduced motion is enabled'
-    : 'Turn on motion to send a shooting star';
-}
-
 function lockPage(modal: boolean) {
   const { body, documentElement: root } = document;
   if (!modal) root.classList.remove('modal-gutter');
@@ -38,6 +24,33 @@ function mountOptional<T>(name: string, mount: () => T): T | undefined {
     console.warn(`Portfolio ${name} unavailable.`, error);
     return undefined;
   }
+}
+
+function updateMotionToggle(
+  toggle: HTMLButtonElement | null,
+  label: Element | null | undefined,
+  playing: boolean,
+  reduced: boolean,
+) {
+  if (!toggle || !label) return;
+  const messages = toggle.dataset;
+  const title = (playing ? messages.pause : messages.resume) ?? '';
+  toggle.disabled = reduced;
+  toggle.dataset.skyPlaying = String(playing);
+  toggle.setAttribute('aria-label', reduced ? (messages.offLabel ?? title) : title);
+  label.textContent = reduced ? (messages.off ?? title) : title;
+  const tooltip = playing ? messages.pauseTitle : messages.resumeTitle;
+  toggle.title = (reduced ? messages.offTitle : tooltip) ?? title;
+}
+
+function updateStarButton(
+  button: HTMLButtonElement,
+  playing: boolean,
+  reduced: boolean,
+) {
+  button.disabled = !playing;
+  const unavailable = reduced ? button.dataset.starReduced : button.dataset.starPaused;
+  button.title = (playing ? button.dataset.starReady : unavailable) ?? '';
 }
 
 function mountPage() {
@@ -62,23 +75,9 @@ function mountPage() {
     }
     lockPage(modal);
     document.documentElement.style.scrollBehavior = playing ? 'smooth' : 'auto';
-    const title = playing ? 'Pause animation' : 'Resume animation';
-    if (toggle && label) {
-      toggle.disabled = reduced.matches;
-      toggle.dataset.skyPlaying = String(playing);
-      toggle.setAttribute(
-        'aria-label',
-        reduced.matches
-          ? 'Animation off. Reduced motion enabled in system settings'
-          : title,
-      );
-      label.textContent = reduced.matches ? 'Animation off' : title;
-      toggle.title = motionTitle(playing, reduced.matches);
-    }
-    for (const button of starButtons) {
-      button.disabled = !playing;
-      button.title = starTitle(playing, reduced.matches);
-    }
+    updateMotionToggle(toggle, label, playing, reduced.matches);
+    for (const button of starButtons)
+      updateStarButton(button, playing, reduced.matches);
     const animate = playing && !modal && !suspended;
     painting?.setMotion(animate);
     night?.setMotion(animate);

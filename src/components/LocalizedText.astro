@@ -1,0 +1,37 @@
+---
+import { pageLanguage, richText } from '@/i18n/index';
+import type { MessageKey, Values } from '@/i18n/types';
+
+interface Props {
+  message: MessageKey;
+  values?: Values;
+  link?: string;
+  datetime?: string;
+}
+const { message, values, link, datetime } = Astro.props;
+const { locale } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const parts = richText(locale, message, values);
+---
+
+{parts.map(({ kind, text }) => {
+  switch (kind) {
+    case 'em':
+      return <em>{text}</em>;
+    case 'b':
+      return <b>{text}</b>;
+    case 'strong':
+      return <strong>{text}</strong>;
+    case 'break':
+      return <br />;
+    case 'time':
+      return <time datetime={datetime}>{text}</time>;
+    case 'link':
+      return (
+        <a href={link} target="_blank" rel="noopener noreferrer">
+          {text}
+        </a>
+      );
+    default:
+      return text;
+  }
+})}

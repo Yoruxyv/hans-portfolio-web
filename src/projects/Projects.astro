@@ -4,19 +4,29 @@ import { projectDefinition } from './definition';
 import { media } from '@/shared/media';
 import Spark from '@/components/Spark.astro';
 import ProjectTechnologies from './ProjectTechnologies.astro';
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from '@/components/LocalizedText.astro';
+const { t, copy, number } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 ---
 
 <section class="section shell" id="projects" aria-labelledby="projects-title">
   <div class="section-heading reveal">
     <div>
-      <p class="eyebrow">Ideas made tangible</p>
+      <p class="eyebrow">{t('projects.ideasEyebrow')}</p>
       <h2 id="projects-title">
-        A few things <em>I’ve built.</em>
+        <LocalizedText message="projects.title" />
       </h2>
     </div>
     <p>
-      {projects.length === 4 ? 'Four' : projects.length} highlighted projects,{' '}
-      {projectDefinition.introduction}
+      {t(
+        projects.length === 4
+          ? 'projects.fourHighlighted'
+          : 'projects.highlightedCount',
+        {
+          count: number(projects.length),
+          introduction: copy(projectDefinition.introduction),
+        },
+      )}
     </p>
   </div>
   <div class="project-grid">
@@ -39,20 +49,20 @@ import ProjectTechnologies from './ProjectTechnologies.astro';
             class="project-visual"
             data-inspect={project.id}
             data-project-name={project.name}
-            aria-label={`Inspect screenshot: ${project.name}`}
+            aria-label={t('projects.inspectScreenshotLabel', { name: project.name })}
           >
             <img
               src={media(project.image.file)}
               width={project.image.width}
               height={project.image.height}
-              alt={project.caption}
+              alt={copy(project.caption)}
               loading="lazy"
               decoding="async"
               fetchpriority="low"
             />
-            <span class="image-inspect">Inspect screenshot</span>
+            <span class="image-inspect">{t('projects.inspectScreenshot')}</span>
           </button>
-          <p class="image-caption">{project.caption}</p>
+          <p class="image-caption">{copy(project.caption)}</p>
           {project.evidence && (
             <button
               class="experiment-invitation"
@@ -62,28 +72,28 @@ import ProjectTechnologies from './ProjectTechnologies.astro';
             >
               <Spark />
               <div>
-                <strong>View benchmark results</strong>
-                <span>Recorded results from five computers.</span>
+                <strong>{t('projects.benchmarkResults')}</strong>
+                <span>{t('projects.fiveComputers')}</span>
               </div>
             </button>
           )}
         </div>
         <div class="project-copy">
           <div class="project-topline">
-            <span class="project-kind">{project.kind}</span>
-            <span class="project-role">{project.role}</span>
+            <span class="project-kind">{copy(project.kind)}</span>
+            <span class="project-role">{copy(project.role)}</span>
           </div>
           <h3 id={`title-${project.id}`}>{project.name}</h3>
-          <p class="project-description">{project.description}</p>
+          <p class="project-description">{copy(project.description)}</p>
           <ProjectTechnologies technologies={project.tech} />
           <dl class="project-facts">
             <div>
-              <dt>Engineering focus</dt>
-              <dd>{project.facts[0]}</dd>
+              <dt>{t('projects.engineeringFocus')}</dt>
+              <dd>{copy(project.facts[0])}</dd>
             </div>
             <div>
-              <dt>Validation &amp; scope</dt>
-              <dd>{project.facts[1]}</dd>
+              <dt>{t('projects.validationScope')}</dt>
+              <dd>{copy(project.facts[1])}</dd>
             </div>
           </dl>
           <div class="project-actions">
@@ -91,10 +101,10 @@ import ProjectTechnologies from './ProjectTechnologies.astro';
               class="studio-trigger"
               type="button"
               data-open-project={project.id}
-              aria-label={`View project: ${project.name}`}
+              aria-label={t('projects.viewProjectLabel', { name: project.name })}
             >
               <Spark />
-              View project
+              {t('projects.viewProject')}
             </button>
             <a
               class="text-link"
@@ -102,15 +112,15 @@ import ProjectTechnologies from './ProjectTechnologies.astro';
               target="_blank"
               rel="noopener noreferrer"
             >
-              View repository
+              {t('projects.repository')}
             </a>
-            <span class="project-stage">{project.stage}</span>
+            <span class="project-stage">{copy(project.stage)}</span>
           </div>
           <details class="project-details">
-            <summary>More project notes</summary>
+            <summary>{t('projects.projectNotes')}</summary>
             <ul>
               {project.details.map((note) => (
-                <li>{note}</li>
+                <li>{copy(note)}</li>
               ))}
             </ul>
           </details>

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { localizedPages, localizedUrls } from '#portfolio-site';
 
 export const productionUrl = 'https://yoruxyv.dev/';
 export const releaseDirectory = '.quality/production-release';
@@ -32,11 +33,14 @@ const config = (allowIndexing: boolean) => ({
       continue: true,
     },
     {
-      src: '^/(?:index\\.html|robots\\.txt|sitemap\\.xml|social-card\\.jpg)?$',
+      src: '^/(?:(?:(?:id|zh)/)?index\\.html|(?:id|zh)/|robots\\.txt|sitemap\\.xml|social-card(?:-id|-zh)?\\.jpg)?$',
       headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' },
       continue: true,
     },
-    { src: '^/$', dest: '/index.html' },
+    ...localizedPages.map(({ path, file }) => ({
+      src: `^/${path}$`,
+      dest: `/${file}`,
+    })),
     { handle: 'filesystem' },
   ],
 });
@@ -107,7 +111,11 @@ function manifest(
     files.reduce((size, file) => size + file.bytes, 0) <= maxUploadBytes,
     'The static release exceeds the Vercel Hobby upload limit.',
   );
-  for (const name of ['index.html', 'social-card.jpg', 'robots.txt', 'sitemap.xml']) {
+  for (const name of [
+    ...localizedPages.flatMap(({ file, image }) => [file, image]),
+    'robots.txt',
+    'sitemap.xml',
+  ]) {
     assert(
       files.some(({ path, bytes }) => path === 'static/' + name && bytes > 0),
       'A required static release file is missing.',
@@ -122,22 +130,50 @@ function manifest(
     ),
     'The release must contain the verified synchronized avatar.',
   );
-  const htmlSha256 = evidence['htmlSha256'];
-  assert(
-    typeof htmlSha256 === 'string' &&
-      files.find(({ path }) => path === 'static/index.html')?.sha256 === htmlSha256,
-    'The packaged HTML differs from the verified build.',
-  );
-  const html = readFileSync(join(directory, vercelOutput, 'static/index.html'), 'utf8');
-  assert(
-    html.includes(`<link rel="canonical" href="${productionUrl}">`),
-    'The packaged build must use the production canonical.',
-  );
+  const pageSha256 = object(evidence['pageSha256']);
+  const pages = localizedUrls(new URL(productionUrl));
   const repository = 'https://github.com/Yoruxyv/hans-portfolio-web';
-  assert(
-    html.includes(`href="${repository}/tree/${revision}"`) &&
-      html.includes(`href="${repository}/blob/${revision}/docs/licensing.md"`),
-    'The packaged build must link to source and licensing at the verified revision.',
+  assert.equal(
+    Object.keys(pageSha256).length,
+    pages.length,
+    'Unexpected localized verification evidence.',
+  );
+  for (const { file, locale, url, image } of pages) {
+    const digest = pageSha256[file];
+    assert(
+      typeof digest === 'string' &&
+        files.find(({ path }) => path === 'static/' + file)?.sha256 === digest,
+      `The packaged HTML differs from the verified build: ${file}.`,
+    );
+    const html = readFileSync(join(directory, vercelOutput, 'static', file), 'utf8');
+    assert(
+      html.includes(`<html lang="${locale}">`) &&
+        html.includes(`<link rel="canonical" href="${url}">`) &&
+        html.includes(`property="og:image" content="${productionUrl}${image}?`),
+      `The packaged build must use the production canonical, locale and social image: ${file}.`,
+    );
+    for (const alternate of [...pages, { locale: 'x-default', url: productionUrl }]) {
+      assert(
+        html.includes(
+          `<link rel="alternate" hreflang="${alternate.locale}" href="${alternate.url}">`,
+        ),
+        `Missing reciprocal hreflang in ${file}.`,
+      );
+    }
+    assert(
+      html.includes(`href="${repository}/tree/${revision}"`) &&
+        html.includes(`href="${repository}/blob/${revision}/docs/licensing.md"`),
+      'The packaged build must link to source and licensing at the verified revision.',
+    );
+  }
+  const sitemap = readFileSync(
+    join(directory, vercelOutput, 'static/sitemap.xml'),
+    'utf8',
+  );
+  assert.deepEqual(
+    sitemap.match(/<loc>[^<]+<\/loc>/g),
+    pages.map(({ url }) => `<loc>${url}</loc>`),
+    'The release sitemap must list every locale.',
   );
   const robots = readFileSync(
     join(directory, vercelOutput, 'static/robots.txt'),
@@ -148,7 +184,7 @@ function manifest(
     allowIndexing ? `Sitemap: ${productionUrl}sitemap.xml` : '',
     'The sitemap advertisement must agree with the indexing policy.',
   );
-  return { revision, observations, avatarSha256, htmlSha256, allowIndexing, files };
+  return { revision, observations, avatarSha256, pageSha256, allowIndexing, files };
 }
 
 export function packageRelease(
@@ -201,7 +237,7 @@ export function verifyRelease(directory: string, revision: string) {
         snapshotKeys.map((key, index) => [key, observations[index]]),
       ),
       avatarSha256: metadata['avatarSha256'],
-      htmlSha256: metadata['htmlSha256'],
+      pageSha256: metadata['pageSha256'],
     },
     allowIndexing,
   );

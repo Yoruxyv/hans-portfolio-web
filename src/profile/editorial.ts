@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import authored from '@/content/profile.json';
 import { publicLink, text } from '@/content/editorial-schema';
+import { resolveEditorial } from '@/i18n/index';
+import type { Locale } from '@/i18n/locales';
 
 export const profileContentSchema = z.strictObject({
   $schema: z.literal('./profile.schema.json').optional(),
@@ -37,7 +39,7 @@ export const profileContentSchema = z.strictObject({
   socials: z.strictObject({ linkedin: publicLink, instagram: publicLink }),
 });
 
-export function parseProfileContent(input: unknown) {
+export function parseProfileContent(input: unknown, locale: Locale = 'en') {
   const result = profileContentSchema.safeParse(input);
   if (!result.success)
     throw new Error(
@@ -48,7 +50,38 @@ export function parseProfileContent(input: unknown) {
         )
         .join('\n'),
     );
-  const content = result.data;
+  const record = result.data;
+  const copy = (value: string) => resolveEditorial(locale, value);
+  const content = {
+    ...record,
+    role: copy(record.role),
+    location: copy(record.location),
+    introduction: copy(record.introduction),
+    education: { ...record.education, program: copy(record.education.program) },
+    seo: {
+      topic: copy(record.seo.topic),
+      description: copy(record.seo.description),
+      personFocus: copy(record.seo.personFocus),
+    },
+    biography: [copy(record.biography[0]), copy(record.biography[1])] as const,
+    windowNote: {
+      kicker: copy(record.windowNote.kicker),
+      heading: copy(record.windowNote.heading),
+      paragraphs: record.windowNote.paragraphs.map(copy),
+      workLabel: copy(record.windowNote.workLabel),
+      contributionsLabel: copy(record.windowNote.contributionsLabel),
+    },
+    exploring: copy(record.exploring),
+    interests: record.interests.map(({ label, value, link }) => ({
+      label: copy(label),
+      value: copy(value),
+      link: link && { ...link, accessibleName: copy(link.accessibleName) },
+    })),
+    collaboration: {
+      title: copy(record.collaboration.title),
+      invitation: copy(record.collaboration.invitation),
+    },
+  };
   const { name, education, location, role } = content;
   const displayName = `${name.given} ${name.family}`;
   const credential = `${education.program} ${education.status}`;
@@ -67,3 +100,7 @@ export function parseProfileContent(input: unknown) {
 }
 
 export const profile = parseProfileContent(authored);
+
+export function localizedProfile(locale: Locale) {
+  return locale === 'en' ? profile : parseProfileContent(authored, locale);
+}

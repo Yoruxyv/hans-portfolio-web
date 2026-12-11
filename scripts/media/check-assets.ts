@@ -12,6 +12,7 @@ import {
 } from '@/projects/media';
 import { avatarPath } from '@/profile/snapshot';
 import { depthMask } from '@/shared/painting-depth';
+import { localizedPages } from '@/seo/site';
 
 const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
 const kib = 1024;
@@ -57,11 +58,33 @@ const avatar = profile
 if (profile && (!avatar || sha256(avatar) !== profile.avatar.sha256))
   throw new Error('Generated avatar integrity failure.');
 
+const knownFonts = [
+  'manrope-variable',
+  ...provenance.localized_typography.subsets.map(({ file }) =>
+    file.replace('.woff2', ''),
+  ),
+];
+const fontAssets = assets.filter((file) => file.endsWith('.woff2'));
+if (fontAssets.length !== knownFonts.length)
+  throw new Error('Unexpected set of built fonts.');
+
 const measured = {
-  htmlGzip: await total('dist', ['index.html'], /\.html$/, true),
+  htmlGzip: Math.max(
+    ...(await Promise.all(
+      localizedPages.map(({ file }) => total('dist', [file], /\.html$/, true)),
+    )),
+  ),
   javascriptGzip: await total('dist/_astro', assets, /\.js$/, true),
   stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
-  font: await total('dist/_astro', assets, /\.woff2$/),
+  font: Math.max(
+    ...(await Promise.all(
+      [
+        /manrope-variable\..+\.woff2$/,
+        /noto-sans-sc-portfolio\..+\.woff2$/,
+        /noto-sans-sc-details\..+\.woff2$/,
+      ].map((pattern) => total('dist/_astro', assets, pattern)),
+    )),
+  ),
   hero:
     (await readFile(join('dist/media', provenance.artwork.file))).length +
     (await readFile('dist/media/painting-shader.glsl')).length,
@@ -95,10 +118,24 @@ for (const rendition of provenance.artwork.delivery.renditions) {
   if (length !== rendition.bytes || length > budgets.hero)
     throw new Error(`Unexpected hero asset size: ${rendition.file} (${length} bytes).`);
 }
+for (const subset of provenance.localized_typography.subsets) {
+  const asset = fontAssets.find((file) =>
+    file.startsWith(subset.file.replace('.woff2', '.')),
+  );
+  if (!asset || sha256(await readFile(join('dist/_astro', asset))) !== subset.sha256)
+    throw new Error(`Font integrity failure: ${subset.file}`);
+}
+const localizedLicense = provenance.localized_typography.license;
+if (
+  sha256(await readFile(join('dist/media', localizedLicense.file))) !==
+  localizedLicense.sha256
+)
+  throw new Error('Noto Sans SC license integrity failure.');
+
 for (const font of provenance.typography) {
   if (sha256(await readFile(join('src/assets', font.file))) !== font.sha256)
     throw new Error('Source font integrity failure.');
-  const output = assets.find((file) => file.endsWith('.woff2'));
+  const output = assets.find((file) => /^manrope-variable\..+\.woff2$/.test(file));
   if (
     !output ||
     sha256(await readFile(join('dist/_astro', output))) !== font.webfont.sha256

@@ -1,3 +1,4 @@
 * text=auto eol=lf
 src/evidence/tachyron/* -text
 public/media/manrope-OFL.txt -text whitespace=-trailing-space
+public/media/noto-sans-sc-OFL.txt -text whitespace=-trailing-space

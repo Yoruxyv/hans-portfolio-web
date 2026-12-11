@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#portfolio-locales": "./src/i18n/locales.ts",
+    "#portfolio-site": "./src/seo/site.ts"
+  },
   "engines": {
     "node": "^24.0.0"
   },

@@ -1,7 +1,7 @@
 ---
 import { avatar, contactEmail, emailLink } from './content';
 import { githubAccount, githubProfileUrl } from './identity';
-import { profile } from './editorial';
+import { localizedProfile } from './editorial';
 import { media } from '@/shared/media';
 import { loadProfile } from './load';
 import { avatarPath } from './snapshot';
@@ -10,6 +10,16 @@ const live = await loadProfile(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const profileAvatar = live?.avatar ?? avatar;
 const rootUrl = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
 const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar.file);
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from '@/components/LocalizedText.astro';
+const { t, locale } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const profile = localizedProfile(locale);
+const education = {
+  program: profile.education.program,
+  institution: profile.education.institution,
+  location: profile.location,
+};
+const studying = profile.education.status === 'student';
 ---
 
 <section class="about-section shell" id="about" aria-labelledby="about-title">
@@ -21,16 +31,23 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
           src={avatarSrc}
           width={profileAvatar.width}
           height={profileAvatar.height}
-          alt={`${githubAccount.login}’s GitHub profile avatar`}
+          alt={t('experience.avatarAlt', { account: githubAccount.login })}
           loading="lazy"
         />
       </div>
       <h3 class="profile-name">{profile.displayName}</h3>
       <p class="profile-handle">@{githubAccount.login}</p>
-      <p class="profile-location">{profile.profileLocation}</p>
+      <p class="profile-location">
+        {locale === 'en'
+          ? profile.profileLocation
+          : t(
+              studying ? 'experience.studentLocation' : 'experience.graduateLocation',
+              education,
+            )}
+      </p>
       <nav
         class="socials profile-socials"
-        aria-label={'Connect with ' + profile.name.given}
+        aria-label={t('experience.connect', { name: profile.name.given })}
       >
         <a href={githubProfileUrl} target="_blank" rel="noopener noreferrer">
           <svg
@@ -56,7 +73,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
         </a>
         <a
           href={emailLink}
-          aria-label={'Email ' + profile.name.given + ' via your email application'}
+          aria-label={t('experience.emailAction', { name: profile.name.given })}
         >
           <svg
             viewBox="0 0 24 24"
@@ -70,7 +87,7 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
           >
             <path d="M3 19V5l9 7 9-7v14M3 5v5l9 7 9-7V5" />
           </svg>
-          <span>Email</span>
+          <span>{t('common.email')}</span>
         </a>
         <a href={profile.socials.instagram} target="_blank" rel="noopener noreferrer">
           <svg
@@ -92,29 +109,38 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
       </nav>
     </div>
     <div class="about-copy reveal">
-      <p class="eyebrow">The person behind the commits</p>
+      <p class="eyebrow">{t('experience.aboutEyebrow')}</p>
       <h2 id="about-title">
-        Hi, I’m {profile.name.given}.
-        <br />
-        <em>Always curious.</em>
+        <LocalizedText
+          message="experience.aboutTitle"
+          values={{ name: profile.name.given }}
+        />
       </h2>
       <p>
-        {profile.educationIntro} {profile.biography[0]}
+        {locale === 'en'
+          ? profile.educationIntro
+          : t(
+              studying ? 'experience.studentIntro' : 'experience.graduateIntro',
+              education,
+            )}{' '}
+        {profile.biography[0]}
       </p>
       <p>{profile.biography[1]}</p>
       <div class="about-details">
         <div>
-          <span>{profile.studyLabel}</span>
-          <strong>{profile.educationNote}</strong>
+          <span>{t(studying ? 'experience.studying' : 'experience.education')}</span>
+          <strong>
+            {education.program} · {education.institution}
+          </strong>
         </div>
         <div>
-          <span>Exploring</span>
+          <span>{t('experience.exploring')}</span>
           <strong>{profile.exploring}</strong>
         </div>
       </div>
     </div>
     <section class="about-interests reveal" aria-labelledby="interests-title">
-      <h3 id="interests-title">A few things I enjoy</h3>
+      <h3 id="interests-title">{t('experience.interests')}</h3>
       <dl class="interest-list">
         {profile.interests.map(({ label, value, link }) => (
           <div>
@@ -153,11 +179,16 @@ const avatarSrc = live ? rootUrl + avatarPath(live.avatar.sha256) : media(avatar
             <button
               class="copy-email"
               data-copy-email={contactEmail}
+              data-copied-label={t('experience.emailCopied')}
+              data-selection-label={t('experience.emailSelection')}
+              data-copy-fallback={t('experience.emailFallback', {
+                email: contactEmail,
+              })}
               data-copy-state="idle"
               type="button"
             >
-              <span class="copy-label">Copy email</span>
-              <span class="copy-done">Copied</span>
+              <span class="copy-label">{t('experience.copyEmail')}</span>
+              <span class="copy-done">{t('experience.copied')}</span>
             </button>
           </div>
           <span

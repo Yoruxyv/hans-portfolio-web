@@ -3,7 +3,6 @@ import {
   appendFileSync,
   globSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -13,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { productionUrl } from '../build/vercel-release.ts';
+import { localizedPages, socialImage } from '#portfolio-site';
 
 const dailyInventoryAge = 26 * 60 * 60 * 1_000;
 const observationClockSkew = 5 * 60 * 1_000;
@@ -22,28 +22,44 @@ const prelaunchFiles = new Map([
   ['https://yoruxyv.github.io/hans-portfolio-web/', 'index.html'],
   ['https://yoruxyv.github.io/hans-portfolio-web/social-card.jpg', 'social-card.jpg'],
 ]);
-const artifactNames = new Set(prelaunchFiles.values());
+const prReleaseFiles = new Map(
+  localizedPages
+    .filter(({ locale }) => locale !== 'en')
+    .flatMap(({ path, file, image }) => [
+      [new URL(path, productionUrl).href, file] as const,
+      [
+        new URL(`${image}?v=${socialImage.version}`, productionUrl).href,
+        image,
+      ] as const,
+    ]),
+);
+const artifactNames = new Set([...prelaunchFiles.values(), ...prReleaseFiles.values()]);
 type RenderedInventory = { urls: string[]; localFiles: string[] | null };
 
 export function checkedArtifactFiles(directory: string) {
-  return readdirSync(directory, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        artifactNames.has(entry.name) &&
-        statSync(join(directory, entry.name)).size > 0,
-    )
-    .map((entry) => entry.name);
+  const files = new Set(
+    globSync('**/*', { cwd: directory }).map((path) => path.replaceAll('\\', '/')),
+  );
+  return [...artifactNames].filter(
+    (name) =>
+      files.has(name) &&
+      statSync(join(directory, name)).isFile() &&
+      statSync(join(directory, name)).size > 0,
+  );
 }
 
 export function planPrelaunchScan(
   urls: string[],
   inventory: RenderedInventory | undefined,
   pagesDisabled: boolean,
+  pullRequest = false,
 ) {
-  if (!pagesDisabled) return { urls, local: [] };
+  const localTargets = new Map([
+    ...(pagesDisabled ? prelaunchFiles : []),
+    ...(pullRequest ? prReleaseFiles : []),
+  ]);
   const relevant = new Set([...urls, ...(inventory?.urls ?? [])]);
-  const local = [...prelaunchFiles]
+  const local = [...localTargets]
     .filter(([url]) => relevant.has(url))
     .map(([url, file]) => ({
       url,
@@ -55,7 +71,7 @@ export function planPrelaunchScan(
             ? 'verified'
             : 'missing',
     }));
-  return { urls: urls.filter((url) => !prelaunchFiles.has(url)), local };
+  return { urls: urls.filter((url) => !localTargets.has(url)), local };
 }
 
 function recentObservation(value: unknown, now: number) {
@@ -394,7 +410,10 @@ function collectCandidates(binary: string, directory: string, mode: Mode) {
     ...source,
     ...(inventory?.urls ?? []),
     productionUrl,
-    new URL('social-card.jpg', productionUrl).href,
+    ...localizedPages.flatMap(({ path, image }) => [
+      new URL(path, productionUrl).href,
+      new URL(image, productionUrl).href,
+    ]),
   ];
   if (reuse) return { urls: introducedUrls([], candidates), inventory };
   const pages = extractUrls(
@@ -430,6 +449,7 @@ async function run() {
       candidates.urls,
       candidates.inventory,
       process.env.LINK_PAGES_DISABLED === 'true',
+      mode === 'pr',
     );
     reportPrelaunch(plan);
     const { urls } = plan;

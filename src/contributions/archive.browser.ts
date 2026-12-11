@@ -1,5 +1,11 @@
+function fill(template: string | undefined, values: Record<string, string>) {
+  return (
+    template?.replace(/\{(\w+)\}/g, (token, key: string) => values[key] ?? token) ?? ''
+  );
+}
+
 export function mountArchive(signal: AbortSignal) {
-  const root = document.querySelector('#contributions');
+  const root = document.querySelector<HTMLElement>('#contributions');
   const status = document.querySelector('#results-status');
   const end = document.querySelector('#archive-end');
   const empty = document.querySelector('#empty-results');
@@ -19,6 +25,9 @@ export function mountArchive(signal: AbortSignal) {
   const rows = [...root.querySelectorAll<HTMLElement>('.pr-row')];
   const groups = [...root.querySelectorAll<HTMLElement>('.repo-group')];
 
+  const labels = root.dataset;
+  const formatter = new Intl.NumberFormat(document.documentElement.lang);
+  const count = (value: number) => formatter.format(value);
   const filter = (category: string) => {
     let matches = 0;
     for (const row of rows) {
@@ -34,14 +43,20 @@ export function mountArchive(signal: AbortSignal) {
     for (const button of buttons)
       button.setAttribute('aria-pressed', String(button.dataset.category === category));
     const filtered = category !== 'all';
-    status.textContent = filtered
-      ? `${matches} of ${rows.length} merged PRs in ${matchingGroups} ${matchingGroups === 1 ? 'repository' : 'repositories'}`
-      : `Showing all ${rows.length} merged PRs in ${groups.length} repositories`;
+    const filteredMessage =
+      matchingGroups === 1 ? labels.showFilteredOne : labels.showFilteredMany;
+    status.textContent = fill(filtered ? filteredMessage : labels.showAll, {
+      matches: count(matches),
+      total: count(rows.length),
+      repositories: count(filtered ? matchingGroups : groups.length),
+    });
     reset.hidden = !filtered;
     empty.hidden = matches !== 0;
-    end.textContent = filtered
-      ? `${matches} matching ${matches === 1 ? 'PR is' : 'PRs are'} shown above.`
-      : `All ${rows.length} qualifying PRs are shown above.`;
+    const ending = matches === 1 ? labels.endOne : labels.endMany;
+    end.textContent = fill(filtered ? ending : labels.endAll, {
+      count: count(matches),
+      total: count(rows.length),
+    });
   };
 
   for (const button of buttons)

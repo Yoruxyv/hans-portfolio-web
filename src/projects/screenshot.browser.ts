@@ -4,7 +4,7 @@ export function mountLightbox(signal: AbortSignal) {
   const dialog = document.querySelector('#project-lightbox');
   const close = document.querySelector('#lightbox-close');
   const output = document.querySelector('#lightbox-image');
-  const title = document.querySelector('#lightbox-title');
+  const title = document.querySelector<HTMLElement>('#lightbox-title');
   const caption = document.querySelector('#lightbox-caption');
   if (
     !(dialog instanceof HTMLDialogElement) ||
@@ -24,7 +24,8 @@ export function mountLightbox(signal: AbortSignal) {
         if (!source) return;
         output.src = source.currentSrc || source.src;
         output.alt = source.alt;
-        title.textContent = button.dataset.projectName ?? 'Project screenshot';
+        title.textContent =
+          button.dataset.projectName ?? title.dataset.screenshotTitle ?? '';
         caption.textContent = source.alt;
         const ratio =
           source.width && source.height

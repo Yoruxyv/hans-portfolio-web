@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import provenance from '@/content/provenance.json';
 import { profile } from '@/profile/editorial';
-import { socialImage } from '@/seo/site';
+import { localizedPages, socialImage } from '@/seo/site';
+import { translate } from '@/i18n/index';
 
 const root = new URL('../../', import.meta.url);
 const path = (file: string) => fileURLToPath(new URL(file, root));
@@ -19,13 +20,14 @@ async function centeredText(
   color: string,
   weight: string,
   top: number,
+  chinese = false,
 ) {
   const escaped = value.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   const { data, info } = await sharp({
     text: {
       text: `<span foreground="${color}">${escaped}</span>`,
-      font: `Manrope ${weight} ${size}`,
-      fontfile,
+      font: chinese ? `Noto Sans SC ${size}` : `Manrope ${weight} ${size}`,
+      fontfile: chinese ? path('src/assets/noto-sans-sc-portfolio.woff2') : fontfile,
       rgba: true,
     },
   })
@@ -71,17 +73,25 @@ const shade = Buffer.from(`
   </svg>
 `);
 const title = await centeredText(profile.displayName, 84, '#f1eee4', 'Bold', 242);
-const subtitle = await centeredText(profile.seo.topic, 29, '#ecdeb2', 'SemiBold', 348);
-
-await sharp({ create: { width, height, channels: 3, background: '#080e25' } })
-  .composite([
-    { input: artwork, left: artworkLeft, top: 0 },
-    { input: shade },
-    title,
-    subtitle,
-  ])
-  .jpeg({ quality: 84, mozjpeg: true })
-  .toFile(path('public/' + socialImage.file));
+for (const { locale, image } of localizedPages) {
+  const subtitle = await centeredText(
+    translate(locale, 'seo.topic'),
+    29,
+    '#ecdeb2',
+    'SemiBold',
+    348,
+    locale === 'zh-Hans',
+  );
+  await sharp({ create: { width, height, channels: 3, background: '#080e25' } })
+    .composite([
+      { input: artwork, left: artworkLeft, top: 0 },
+      { input: shade },
+      title,
+      subtitle,
+    ])
+    .jpeg({ quality: locale === 'en' ? 84 : 63, mozjpeg: true })
+    .toFile(path('public/' + image));
+}
 
 const favicon = path('public/favicon.svg');
 await sharp(favicon).resize(32, 32).png().toFile(path('public/favicon-32.png'));

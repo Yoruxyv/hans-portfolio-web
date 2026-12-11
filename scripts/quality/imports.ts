@@ -238,13 +238,17 @@ export function moduleResolution(
   return exactFile(explicit, project) ? explicit : undefined;
 }
 
+export function withoutSpecifierSuffix(specifier: string) {
+  const match = /[?#]/.exec(specifier.slice(1));
+  return match ? specifier.slice(0, match.index + 1) : specifier;
+}
+
 export function canonicalSpecifier(
   specifier: string,
   file: string,
   options: ts.CompilerOptions,
 ) {
-  const match = /[?#]/.exec(specifier);
-  const value = match ? specifier.slice(0, match.index) : specifier;
+  const value = withoutSpecifierSuffix(specifier);
   const suffix = specifier.slice(value.length);
   const target = moduleResolution(value, file, options);
   if (!target) throw new Error(`Unresolved or incorrectly cased import: ${specifier}`);

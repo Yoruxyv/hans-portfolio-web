@@ -8,17 +8,27 @@ const revision =
 const pinned = revision && /^[a-f0-9]{40}$/.test(revision) ? revision : undefined;
 const source = pinned ? `${repository}/tree/${pinned}` : repository;
 const license = `${repository}/blob/${pinned ?? 'main'}/docs/licensing.md`;
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from './LocalizedText.astro';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 ---
 
 <footer class="site-footer shell">
   <div class="footer-identity">
     <span class="footer-copyright">© 2026 {profile.displayName}</span>
     <div class="footer-legal">
-      <a href={source}>Source code</a>
-      <a href={license}>License &amp; attribution</a>
+      <a href={source}>{t('common.sourceCode')}</a>
+      <a href={license}>{t('common.licenseAttribution')}</a>
     </div>
   </div>
-  <button type="button" class="sky-send sky-footer-play" data-send-star="night">
+  <button
+    type="button"
+    class="sky-send sky-footer-play"
+    data-send-star="night"
+    data-star-ready={t('home.starReady')}
+    data-star-reduced={t('home.starReduced')}
+    data-star-paused={t('home.starPaused')}
+  >
     <svg
       viewBox="0 0 24 24"
       fill="none"
@@ -29,20 +39,14 @@ const license = `${repository}/blob/${pinned ?? 'main'}/docs/licensing.md`;
       <path d="m14 3 1.8 5.2L21 10l-5.2 1.8L14 17l-1.8-5.2L7 10l5.2-1.8L14 3Z" />
       <path d="M3 17h4M5 15v4M9 21l2-2" stroke-linecap="round" />
     </svg>
-    <span>Send a shooting star</span>
+    <span>{t('home.sendStar')}</span>
   </button>
   <div class="footer-links">
     <span class="artwork-source">
-      Artwork: Vincent van Gogh,{' '}
-      <a
-        href={provenance.artwork.reproduction}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        The Starry Night
-      </a>{' '}
-      (1889). Interactive adaptation of a public-domain reproduction via Wikimedia
-      Commons.
+      <LocalizedText
+        message="home.artworkAttribution"
+        link={provenance.artwork.reproduction}
+      />
     </span>
     <a class="footer-to-top" href="#top">
       <svg
@@ -54,7 +58,7 @@ const license = `${repository}/blob/${pinned ?? 'main'}/docs/licensing.md`;
       >
         <path d="M12 1.5c1 6.4 4.1 9.5 10.5 10.5-6.4 1-9.5 4.1-10.5 10.5C11 16.1 7.9 13 1.5 12 7.9 11 11 7.9 12 1.5Z" />
       </svg>
-      <span>Back to top ↑</span>
+      <span>{t('common.backToTop')}</span>
     </a>
   </div>
 </footer>
