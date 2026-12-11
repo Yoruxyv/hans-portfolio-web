@@ -54,6 +54,8 @@ jobs:
           google-chrome --version
           npx --no-install playwright install --dry-run --only-shell chromium firefox webkit
       - name: Install Playwright system dependencies and browsers
+        env:
+          PORTFOLIO_ISOLATE_MICROSOFT_APT: '1'
         run: node scripts/quality/browser-runtime.ts
       - run: npm run quality
       - name: Reconcile the rendered production artifact

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { isolateMicrosoftAptSource } from './browser-apt.ts';
 
 const engines = ['chromium', 'firefox', 'webkit'];
 export const dependencyArgs = ['install-deps', ...engines];
@@ -16,8 +17,7 @@ export function transientAptFailure(output: string) {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const cli = 'node_modules/@playwright/test/cli.js';
+async function installSystemDependencies(cli: string) {
   let installed = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = spawnSync(process.execPath, [cli, ...dependencyArgs], {
@@ -45,6 +45,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     spawnSync('apt-cache', ['policy'], { stdio: 'inherit' });
     throw new Error('Playwright system dependency installation failed.');
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const cli = 'node_modules/@playwright/test/cli.js';
+  const install = () => installSystemDependencies(cli);
+  if (process.env.PORTFOLIO_ISOLATE_MICROSOFT_APT === '1')
+    await isolateMicrosoftAptSource(install);
+  else await install();
+
   const result = spawnSync(process.execPath, [cli, ...browserArgs], {
     stdio: 'inherit',
     timeout: 180_000,
