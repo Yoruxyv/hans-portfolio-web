@@ -1,13 +1,37 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { lstatSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 
 const microsoftSource = '/etc/apt/sources.list.d/microsoft-prod.list';
 const nobleMicrosoftEntry =
   /^deb(?:-src)?\s+(?:\[[^\]\r\n]+\]\s+)?https:\/\/packages\.microsoft\.com\/ubuntu\/24\.04\/prod\/?\s+noble\s+main$/;
 
 function moveSource(from: string, to: string) {
-  execFileSync('sudo', ['-n', '--', 'mv', '-T', '--', from, to], { stdio: 'inherit' });
+  execFileSync('sudo', ['-n', '--', 'mv', '-nT', '--no-copy', '--', from, to], {
+    stdio: 'inherit',
+  });
+}
+
+function readSource(source: string) {
+  let file: number;
+  try {
+    file = openSync(
+      source,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return;
+    throw error;
+  }
+  try {
+    assert(
+      fstatSync(file).isFile(),
+      'Expected the Microsoft APT source to be a regular file.',
+    );
+    return readFileSync(file, 'utf8');
+  } finally {
+    closeSync(file);
+  }
 }
 
 export async function isolateMicrosoftAptSource(
@@ -15,11 +39,10 @@ export async function isolateMicrosoftAptSource(
   source = microsoftSource,
   move = moveSource,
 ) {
-  const file = lstatSync(source, { throwIfNoEntry: false });
-  if (!file) return install();
-  assert(file.isFile(), 'Expected the Microsoft APT source to be a regular file.');
+  const contents = readSource(source);
+  if (contents === undefined) return install();
 
-  const entries = readFileSync(source, 'utf8')
+  const entries = contents
     .split('\n')
     .map((line) => line.replace(/#.*/, '').trim())
     .filter(Boolean);
@@ -32,19 +55,11 @@ export async function isolateMicrosoftAptSource(
   }
 
   const isolated = source + '.portfolio.disabled';
-  assert(
-    !lstatSync(isolated, { throwIfNoEntry: false }),
-    'An APT source backup already exists.',
-  );
   move(source, isolated);
   try {
     console.log(`Isolated ${source} for Playwright system dependency installation.`);
     await install();
   } finally {
-    assert(
-      !lstatSync(source, { throwIfNoEntry: false }),
-      'The original APT source path was recreated during installation.',
-    );
     move(isolated, source);
     console.log(`Restored ${source}.`);
   }

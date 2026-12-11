@@ -1,9 +1,12 @@
 import {
+  constants,
+  copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
-  renameSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,6 +33,11 @@ function fixture(contents?: string) {
   return { source, ubuntuSource, isolated: source + '.portfolio.disabled' };
 }
 
+function moveWithoutOverwrite(from: string, to: string) {
+  copyFileSync(from, to, constants.COPYFILE_EXCL);
+  unlinkSync(from);
+}
+
 it('isolates only the verified Microsoft source and restores it on every run', async () => {
   const contents = `# Microsoft packages\r\n${microsoft} # Noble\r\n`;
   const { source, ubuntuSource, isolated } = fixture(contents);
@@ -40,7 +48,7 @@ it('isolates only the verified Microsoft source and restores it on every run', a
     return Promise.resolve();
   });
   for (let attempt = 0; attempt < 2; attempt++) {
-    await isolateMicrosoftAptSource(install, source, renameSync);
+    await isolateMicrosoftAptSource(install, source, moveWithoutOverwrite);
     expect(readFileSync(source, 'utf8')).toBe(contents);
     expect(existsSync(isolated)).toBe(false);
   }
@@ -51,7 +59,11 @@ it('restores the source and propagates an installation failure', async () => {
   const { source, isolated } = fixture(microsoft);
   const error = new Error('APT rejected the archive signature');
   await expect(
-    isolateMicrosoftAptSource(() => Promise.reject(error), source, renameSync),
+    isolateMicrosoftAptSource(
+      () => Promise.reject(error),
+      source,
+      moveWithoutOverwrite,
+    ),
   ).rejects.toBe(error);
   expect(readFileSync(source, 'utf8')).toBe(microsoft);
   expect(existsSync(isolated)).toBe(false);
@@ -78,10 +90,37 @@ it('protects an existing backup from overwrite', async () => {
   const { source, isolated } = fixture(microsoft);
   writeFileSync(isolated, 'existing backup');
   const install = vi.fn().mockResolvedValue(undefined);
-  await expect(isolateMicrosoftAptSource(install, source, renameSync)).rejects.toThrow(
-    'backup already exists',
-  );
+  await expect(
+    isolateMicrosoftAptSource(install, source, moveWithoutOverwrite),
+  ).rejects.toMatchObject({
+    code: 'EEXIST',
+  });
   expect(install).not.toHaveBeenCalled();
   expect(readFileSync(source, 'utf8')).toBe(microsoft);
   expect(readFileSync(isolated, 'utf8')).toBe('existing backup');
+});
+
+it('preserves the backup if its original path was recreated during installation', async () => {
+  const { source, isolated } = fixture(microsoft);
+  const install = () => {
+    writeFileSync(source, 'new configuration');
+    return Promise.resolve();
+  };
+  await expect(
+    isolateMicrosoftAptSource(install, source, moveWithoutOverwrite),
+  ).rejects.toMatchObject({
+    code: 'EEXIST',
+  });
+  expect(readFileSync(source, 'utf8')).toBe('new configuration');
+  expect(readFileSync(isolated, 'utf8')).toBe(microsoft);
+});
+
+it('rejects a non-regular source before running the installer', async () => {
+  const { source } = fixture();
+  mkdirSync(source);
+  const install = vi.fn().mockResolvedValue(undefined);
+  await expect(
+    isolateMicrosoftAptSource(install, source, moveWithoutOverwrite),
+  ).rejects.toThrow();
+  expect(install).not.toHaveBeenCalled();
 });
