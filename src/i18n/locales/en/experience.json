@@ -33,7 +33,7 @@
   "graduateIntro": "I graduated in {program} from {institution}, {location}.",
   "recentTitle": "What I've been <em>busy with.</em>",
   "aboutTitle": "Hi, I’m {name}.<br><em>Always curious.</em>",
-  "profile.education.program": "Informatics",
+  "profile.education.program": "Computer Science",
   "profile.biography.0": "I enjoy understanding why software behaves the way it does and turning that curiosity into practical tools.",
   "profile.biography.1": "My projects span developer tools, systems, and desktop and mobile applications. I also contribute code, documentation, and Indonesian localization to open-source projects, with an interest in making software more reliable and easier to use.",
   "profile.exploring": "Python, TypeScript, desktop & mobile",

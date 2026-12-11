@@ -8,7 +8,7 @@
   "location": "@i18n:home.profile.location",
   "education": {
     "status": "student",
-    "article": "an",
+    "article": "a",
     "program": "@i18n:experience.profile.education.program",
     "institution": "Universitas Mikroskil"
   },

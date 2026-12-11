@@ -33,7 +33,7 @@
   "graduateIntro": "Saya lulusan {program} dari {institution}, {location}.",
   "recentTitle": "Yang belakangan <em>saya kerjakan.</em>",
   "aboutTitle": "Halo, saya {name}.<br><em>Selalu ingin tahu.</em>",
-  "profile.education.program": "Informatika",
+  "profile.education.program": "Teknik Informatika",
   "profile.biography.0": "Saya senang mencari tahu mengapa perangkat lunak bekerja seperti itu, lalu mengubah rasa ingin tahu tersebut menjadi alat yang berguna.",
   "profile.biography.1": "Proyek saya mencakup perangkat pengembang, sistem, serta aplikasi desktop dan seluler. Saya juga menyumbang kode, dokumentasi, dan lokalisasi Bahasa Indonesia ke proyek sumber terbuka agar perangkat lunaknya lebih andal dan mudah digunakan.",
   "profile.exploring": "Python, TypeScript, desktop, dan seluler",

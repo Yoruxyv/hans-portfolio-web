@@ -184,11 +184,11 @@
     "subsets": [
       {
         "file": "noto-sans-sc-portfolio.woff2",
-        "sha256": "b70b195517d9827c6bce2e9967358b4619d79ad85599f7fcba85cb833e13a608"
+        "sha256": "e1e18d50fe41b030c3c2985d11787222a92603a5d0b316dff4352147d24e8ba8"
       },
       {
         "file": "noto-sans-sc-details.woff2",
-        "sha256": "670360030ed96e226876a9ab1e416ff07d2ce9c1a4943e327f4654b650ebfb74"
+        "sha256": "a5ab8bf0785c8710ea185d963988a6ac67ae1eb5afd922ed39f40808441b99d7"
       }
     ]
   }

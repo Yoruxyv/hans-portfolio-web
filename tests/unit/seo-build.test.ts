@@ -325,7 +325,7 @@ it.each([
           '@id': productionUrl + '#person',
           name: 'Hans Valerie',
           description:
-            'Hans Valerie is an Informatics student and open-source contributor who ' +
+            'Hans Valerie is a Computer Science student and open-source contributor who ' +
             profile.seo.personFocus,
           sameAs: [
             githubProfileUrl,
