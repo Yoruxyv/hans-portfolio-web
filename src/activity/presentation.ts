@@ -1,4 +1,7 @@
-const activityTypes = new Map([
+import type { Locale } from '@/i18n/locales';
+import type { MessageKey } from '@/i18n/types';
+
+const activityTypes = new Map<string, keyof typeof activityTypeMessage>([
   ['feat', 'Feature'],
   ['fix', 'Fix'],
   ['docs', 'Documentation'],
@@ -12,6 +15,21 @@ const activityTypes = new Map([
   ['revert', 'Revert'],
 ]);
 
+export const activityTypeMessage = {
+  Feature: 'experience.typeFeature',
+  Fix: 'experience.typeFix',
+  Documentation: 'experience.typeDocumentation',
+  Refactor: 'experience.typeRefactor',
+  Performance: 'experience.typePerformance',
+  Style: 'experience.typeStyle',
+  Tests: 'experience.typeTests',
+  Build: 'experience.typeBuild',
+  CI: 'experience.typeCi',
+  Maintenance: 'experience.typeMaintenance',
+  Revert: 'experience.typeRevert',
+  'Merged PR': 'experience.typeMerged',
+} satisfies Record<string, MessageKey>;
+
 const checkedAt = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -24,7 +42,8 @@ export function formatActivityTitle(rawTitle: string) {
       rawTitle,
     );
   const type = activityTypes.get(match?.groups?.prefix ?? '');
-  if (!type || !match?.groups?.title) return { type: 'Merged PR', title: rawTitle };
+  if (!type || !match?.groups?.title)
+    return { type: 'Merged PR' as const, title: rawTitle };
 
   const { title, scope, breaking } = match.groups;
   return {
@@ -35,6 +54,14 @@ export function formatActivityTitle(rawTitle: string) {
   };
 }
 
-export function formatSyncTime(instant: string) {
-  return `${checkedAt.format(new Date(instant))} UTC`;
+export function formatSyncTime(instant: string, locale: Locale = 'en') {
+  const format =
+    locale === 'en'
+      ? checkedAt
+      : new Intl.DateTimeFormat(locale, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: 'UTC',
+        });
+  return `${format.format(new Date(instant))} UTC`;
 }

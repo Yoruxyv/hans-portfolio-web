@@ -3,6 +3,8 @@ import { Buffer } from 'node:buffer';
 import TechnologyIcon from './TechnologyIcon.astro';
 import dartKnockout from './brands/dart-knockout.svg?raw';
 import flutterWhite from './brands/flutter-white.svg?raw';
+import { pageLanguage } from '@/i18n/index';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 
 interface Props {
   technologies: readonly string[];
@@ -18,7 +20,7 @@ const labels = technologies.map((technology) => ({
   brand: brands.get(technology.trim().toLowerCase()),
 }));
 const notices = labels.flatMap(({ brand }) =>
-  brand ? [`${brand.name} and the related logo are trademarks of Google LLC.`] : [],
+  brand ? [t('projects.trademark', { brand: brand.name })] : [],
 );
 ---
 
@@ -42,6 +44,6 @@ const notices = labels.flatMap(({ brand }) =>
 </div>
 {notices.length > 0 && (
   <p class="project-tech-attribution">
-    {notices.join(' ')} We are not endorsed by or affiliated with Google LLC.
+    {notices.join(' ')} {t('projects.flutterDisclaimer')}
   </p>
 )}

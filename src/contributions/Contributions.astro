@@ -3,9 +3,7 @@ import { stories, storySubtitle } from './stories';
 import {
   author,
   categories,
-  categoryNames,
   externalMergedPullQuery,
-  formatDate,
   minimumStars,
   repositoryUrl,
   summarize,
@@ -21,51 +19,61 @@ const { total, repositoryCount, counts } = summarize(repositories);
 const search = new URL('https://github.com/search');
 search.searchParams.set('q', externalMergedPullQuery);
 search.searchParams.set('type', 'pullrequests');
+import { categoryLabel, pageLanguage } from '@/i18n/index';
+import LocalizedText from '@/components/LocalizedText.astro';
+const { t, copy, date, number, locale } = pageLanguage(
+  Astro.url.pathname,
+  import.meta.env.BASE_URL,
+);
+const showingAll = 'contributions.resultsAll';
+const allQualifying = 'contributions.endAll';
 const filters = [
-  ['all', 'All work'] as const,
-  ...categories.map((key) => [key, categoryNames[key]] as const),
+  ['all', t('contributions.filterAll')] as const,
+  ...categories.map((key) => [key, categoryLabel(locale, key)] as const),
 ];
-const archiveDate = formatDate(snapshot.observedAt);
+const archiveDate = date(snapshot.observedAt);
 ---
 
 <section
   class="contribution-section shell"
   id="contributions"
   aria-labelledby="contributions-title"
+  data-show-all={t(showingAll)}
+  data-show-filtered-one={t('contributions.resultsFilteredOne')}
+  data-show-filtered-many={t('contributions.resultsFilteredMany')}
+  data-end-all={t(allQualifying)}
+  data-end-one={t('contributions.endOne')}
+  data-end-many={t('contributions.endMany')}
 >
   <div class="contribution-intro reveal">
     <div>
-      <p class="eyebrow">Working in the open</p>
+      <p class="eyebrow">{t('contributions.eyebrow')}</p>
       <h2 id="contributions-title">
-        Small changes.
-        <br />
-        <em>Shared progress.</em>
+        <LocalizedText message="contributions.title" />
       </h2>
-      <p class="contribution-description">
-        Code fixes, clearer documentation, and Indonesian localization. Here’s the work
-        accepted into other people’s repositories.
-      </p>
+      <p class="contribution-description">{t('contributions.introduction')}</p>
     </div>
     <div class="contribution-total">
-      <strong>{total}</strong>
+      <strong>{number(total)}</strong>
       <span>
-        merged pull requests
-        <br />
-        across <b>{repositoryCount} external repositories</b>
+        <LocalizedText
+          message="contributions.totals"
+          values={{ repositories: number(repositoryCount) }}
+        />
       </span>
     </div>
   </div>
   <div class="story-shelf" data-no-sky>
     <div class="story-shelf-heading">
-      <h3>A few changes, up close.</h3>
-      <p>{storySubtitle}</p>
+      <h3>{t('contributions.storiesHeading')}</h3>
+      <p>{copy(storySubtitle)}</p>
     </div>
     <div class="story-grid">
       {stories.map((story) => (
         <button class="story-card" type="button" data-open-story={story.id}>
-          <span class="story-kind">{story.kind}</span>
-          <strong>{story.title}</strong>
-          <span class="story-teaser">{story.teaser}</span>
+          <span class="story-kind">{copy(story.kind)}</span>
+          <strong>{copy(story.title)}</strong>
+          <span class="story-teaser">{copy(story.teaser)}</span>
           <span class="story-bottom">
             <span>
               {story.repository.split('/')[1]} · #{story.number}
@@ -78,31 +86,33 @@ const archiveDate = formatDate(snapshot.observedAt);
   </div>
   <div class="scope-line">
     <span>
-      <strong>Full qualifying archive</strong> · External repositories with{' '}
-      <strong>more than {minimumStars - 1} stars</strong>
+      <LocalizedText
+        message="contributions.scope"
+        values={{ count: number(minimumStars - 1) }}
+      />
     </span>
-    <span>Repository stars, highest first · {archiveDate} snapshot</span>
+    <span>{t('contributions.archiveDate', { date: archiveDate })}</span>
   </div>
   <div class="archive-controls">
     <div
       class="category-filters"
       role="group"
-      aria-label="Filter contributions by category"
+      aria-label={t('contributions.filtersLabel')}
     >
       {filters.map(([key, label]) => (
         <button type="button" data-category={key} aria-pressed={key === 'all'}>
           {label}
-          <span class="filter-count">{counts[key]}</span>
+          <span class="filter-count">{number(counts[key])}</span>
         </button>
       ))}
     </div>
   </div>
   <div class="archive-status">
     <p id="results-status" role="status">
-      Showing all {total} merged PRs in {repositoryCount} repositories
+      {t(showingAll, { total: number(total), repositories: number(repositoryCount) })}
     </p>
     <button class="reset-filter" id="reset-filter" type="button" hidden>
-      Clear filters
+      {t('contributions.clearFilters')}
     </button>
   </div>
   <div class="ledger" id="contribution-ledger">
@@ -122,7 +132,7 @@ const archiveDate = formatDate(snapshot.observedAt);
           </h3>
           <span
             class="repo-stars"
-            aria-label={`${repo.stars.toLocaleString('en-US')} repository stars`}
+            aria-label={t('contributions.starsLabel', { count: number(repo.stars) })}
           >
             <svg
               viewBox="0 0 24 24"
@@ -133,7 +143,7 @@ const archiveDate = formatDate(snapshot.observedAt);
             >
               <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />
             </svg>
-            {repo.stars.toLocaleString('en-US')}
+            {number(repo.stars)}
           </span>
         </div>
         <ul class="pr-list">
@@ -166,13 +176,15 @@ const archiveDate = formatDate(snapshot.observedAt);
                 <div class="pr-meta">
                   <span class="pr-id">#{pull.number}</span>
                   {pull.categories.map((key) => (
-                    <span class:list={['tag', `tag-${key}`]}>{categoryNames[key]}</span>
+                    <span class:list={['tag', `tag-${key}`]}>
+                      {categoryLabel(locale, key)}
+                    </span>
                   ))}
                 </div>
               </div>
               <div class="merge-info">
-                <span>Merged</span>
-                <time datetime={pull.mergedAt}>{formatDate(pull.mergedAt)}</time>
+                <span>{t('contributions.merged')}</span>
+                <time datetime={pull.mergedAt}>{date(pull.mergedAt)}</time>
               </div>
             </li>
           ))}
@@ -180,20 +192,17 @@ const archiveDate = formatDate(snapshot.observedAt);
       </section>
     ))}
     <div class="empty-results" id="empty-results" hidden>
-      <h3>No matching contributions</h3>
-      <p>Choose another category or clear the filters.</p>
+      <h3>{t('contributions.emptyTitle')}</h3>
+      <p>{t('contributions.emptyDescription')}</p>
     </div>
   </div>
   <p class="archive-note">
-    This view includes public merged PRs authored by {author} in external repositories
-    with &gt;{minimumStars - 1} stars. {author}-owned repositories and the PanganKita
-    team repository are excluded. Stars belong to each destination repository. Category
-    labels can overlap. The dated snapshot is embedded in this file.
+    {t('contributions.scopeNote', { author, stars: number(minimumStars - 1) })}
   </p>
   <div class="archive-bottom">
-    <span id="archive-end">All {total} qualifying PRs are shown above.</span>
+    <span id="archive-end">{t(allQualifying, { total: number(total) })}</span>
     <a href={search} target="_blank" rel="noopener noreferrer">
-      Browse on GitHub
+      {t('contributions.browseGitHub')}
     </a>
   </div>
 </section>

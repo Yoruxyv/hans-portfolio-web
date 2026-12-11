@@ -150,6 +150,22 @@ it('reports partial pre-launch coverage and checks non-empty artifact files with
   }
 });
 
+it('verifies only exact unpublished locale URLs from the PR artifact', () => {
+  const locale = 'https://yoruxyv.dev/zh/';
+  const card = 'https://yoruxyv.dev/social-card-zh.jpg?v=2';
+  const other = 'https://yoruxyv.dev/zh/elsewhere';
+  const urls = [locale, card, other];
+  const inventory = { urls, localFiles: ['zh/index.html'] };
+  expect(planPrelaunchScan(urls, inventory, false, true)).toEqual({
+    urls: [other],
+    local: [
+      { url: locale, file: 'zh/index.html', status: 'verified' },
+      { url: card, file: 'social-card-zh.jpg', status: 'missing' },
+    ],
+  });
+  expect(planPrelaunchScan(urls, inventory, false)).toEqual({ urls, local: [] });
+});
+
 it('distinguishes broken destinations, retryable responses, and inconclusive responses', () => {
   expect(classifyLink({ code: 404, text: 'Not found' })).toBe('broken');
   expect(classifyLink({ code: 410, text: 'Gone' })).toBe('broken');

@@ -3,22 +3,40 @@ import { profile } from '@/profile/editorial';
 import { githubAccount, githubProfileUrl } from '@/profile/identity';
 import provenance from '@/content/provenance.json';
 import { indexable, indexingAtEdge, releaseBuild } from './indexing';
-import { canonicalHome, socialImage } from './site';
+import { canonicalHome, localizedUrls, socialImageFor } from './site';
+import { pageLanguage } from '@/i18n/index';
+import { locales } from '@/i18n/locales';
 
-const home = canonicalHome();
+const root = canonicalHome();
+const { locale, t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const home = new URL(locales[locale].path, root);
+const translations = localizedUrls(root);
+const socialImage = socialImageFor(locale);
+const titleText = `${profile.displayName} | ${t('seo.topic')}`;
+const description = t('seo.description');
+const person =
+  locale === 'en'
+    ? profile.personDescription
+    : t('seo.personDescription', {
+        name: profile.displayName,
+        focus: t('seo.personFocus'),
+      });
 const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
-if (releaseBuild && home.pathname !== base) {
+if (releaseBuild && root.pathname !== base) {
   throw new Error(
-    `The release canonical URL path "${home.pathname}" must match the effective base "${base}".`,
+    `The release canonical URL path "${root.pathname}" must match the effective base "${base}".`,
   );
 }
-const imageUrl = new URL(socialImage.file, home);
+const imageUrl = new URL(socialImage.file, root);
 imageUrl.searchParams.set('v', socialImage.version);
 const image = imageUrl.href;
 const { title, artist } = provenance.artwork;
-const imageAlt = `${profile.displayName}: ${profile.seo.topic}, over ${title} by ${artist}.`;
-const websiteId = new URL('#website', home).href;
-const personId = new URL('#person', home).href;
+const imageAlt =
+  locale === 'en'
+    ? `${profile.displayName}: ${t('seo.topic')}, over ${title} by ${artist}.`
+    : t('seo.socialImageAlt', { name: profile.displayName, topic: t('seo.topic') });
+const websiteId = new URL('#website', root).href;
+const personId = new URL('#person', root).href;
 const pageId = new URL('#profile', home).href;
 const graph = {
   '@context': 'https://schema.org',
@@ -26,17 +44,18 @@ const graph = {
     {
       '@type': 'WebSite',
       '@id': websiteId,
-      url: home.href,
+      url: root.href,
       name: profile.displayName,
-      inLanguage: 'en',
+      inLanguage: translations.map((item) => item.locale),
       publisher: { '@id': personId },
     },
     {
       '@type': 'ProfilePage',
       '@id': pageId,
       url: home.href,
-      name: profile.seo.title,
-      description: profile.seo.description,
+      name: titleText,
+      description,
+      inLanguage: locale,
       isPartOf: { '@id': websiteId },
       mainEntity: { '@id': personId },
     },
@@ -46,7 +65,7 @@ const graph = {
       url: home.href,
       name: profile.displayName,
       alternateName: githubAccount.login,
-      description: profile.personDescription,
+      description: person,
       sameAs: [githubProfileUrl, profile.socials.linkedin, profile.socials.instagram],
     },
   ],
@@ -54,14 +73,24 @@ const graph = {
 const jsonLd = JSON.stringify(graph).replaceAll('<', '\\u003c');
 ---
 
-<title>{profile.seo.title}</title>
-<meta name="description" content={profile.seo.description} />
+<title>{titleText}</title>
+<meta name="description" content={description} />
 {!indexable && !indexingAtEdge && <meta name="robots" content="noindex" />}
 <link rel="canonical" href={home.href} />
+{translations.map((item) => (
+  <link rel="alternate" hreflang={item.locale} href={item.url} />
+))}
+<link rel="alternate" hreflang="x-default" href={root.href} />
 <meta property="og:type" content="website" />
+<meta property="og:locale" content={locales[locale].og} />
+{translations
+  .filter((item) => item.locale !== locale)
+  .map((item) => (
+    <meta property="og:locale:alternate" content={locales[item.locale].og} />
+  ))}
 <meta property="og:site_name" content={profile.displayName} />
-<meta property="og:title" content={profile.seo.title} />
-<meta property="og:description" content={profile.seo.description} />
+<meta property="og:title" content={titleText} />
+<meta property="og:description" content={description} />
 <meta property="og:url" content={home.href} />
 <meta property="og:image" content={image} />
 <meta property="og:image:type" content="image/jpeg" />
@@ -69,8 +98,8 @@ const jsonLd = JSON.stringify(graph).replaceAll('<', '\\u003c');
 <meta property="og:image:height" content={String(socialImage.height)} />
 <meta property="og:image:alt" content={imageAlt} />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content={profile.seo.title} />
-<meta name="twitter:description" content={profile.seo.description} />
+<meta name="twitter:title" content={titleText} />
+<meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={image} />
 <meta name="twitter:image:alt" content={imageAlt} />
 <link rel="icon" type="image/png" sizes="32x32" href={base + 'favicon-32.png'} />

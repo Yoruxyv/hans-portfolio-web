@@ -1,3 +1,9 @@
+---
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from './LocalizedText.astro';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+---
+
 <section class="closing-note shell" aria-labelledby="closing-title">
   <figure class="closing-inner reveal">
     <div class="closing-emblem" aria-hidden="true">
@@ -21,17 +27,17 @@
       <span></span>
     </div>
     <h2 id="closing-title" class="eyebrow">
-      Words I carry with me
+      {t('home.closingHeading')}
     </h2>
     <blockquote class="closing-quote" data-no-sky>
       <p>
-        “He who has a <em>why</em> to live can bear almost any <em>how.</em>”
+        <LocalizedText message="home.closingQuote" />
       </p>
     </blockquote>
     <figcaption class="closing-attribution">
       <span class="quote-author">Friedrich Nietzsche</span>
-      <cite>Twilight of the Idols</cite>
-      <span class="quote-context">Maxims and Arrows, §12 · English rendering</span>
+      <cite>{t('home.closingSource')}</cite>
+      <span class="quote-context">{t('home.closingContext')}</span>
     </figcaption>
   </figure>
 </section>

@@ -1,0 +1,14 @@
+{
+  "navigationLabel": "Main navigation",
+  "workNav": "Work",
+  "contributionsNav": "Contributions",
+  "aboutNav": "About",
+  "chooseLanguage": "Choose language",
+  "homeLink": "{name}, home",
+  "skipToContent": "Skip to content",
+  "sourceCode": "Source code",
+  "licenseAttribution": "License & attribution",
+  "backToTop": "Back to top ↑",
+  "close": "Close",
+  "email": "Email"
+}

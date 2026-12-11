@@ -8,6 +8,7 @@ import {
   moduleResolution,
   readCompilerOptions,
   walk,
+  withoutSpecifierSuffix,
 } from './imports';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -176,7 +177,7 @@ async function readEdges(
   const edges: Edge[] = [];
   for (const reference of moduleReferencesIn(text, file)) {
     const line = text.slice(0, reference.start).split('\n').length;
-    const value = reference.value?.split(/[?#]/, 1)[0];
+    const value = withoutSpecifierSuffix(reference.value ?? '');
     if (!value) {
       errors.add(`Non-literal module reference: ${owner}:${line}`);
       continue;

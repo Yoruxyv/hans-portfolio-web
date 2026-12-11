@@ -172,5 +172,24 @@
         "bytes": 53640
       }
     }
-  ]
+  ],
+  "localized_typography": {
+    "family": "Noto Sans SC",
+    "source": "https://github.com/google/fonts/blob/2894aab31764f10f29c421bdfd2340d3b382d384/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf",
+    "upstreamSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+    "license": {
+      "file": "noto-sans-sc-OFL.txt",
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    "subsets": [
+      {
+        "file": "noto-sans-sc-portfolio.woff2",
+        "sha256": "b70b195517d9827c6bce2e9967358b4619d79ad85599f7fcba85cb833e13a608"
+      },
+      {
+        "file": "noto-sans-sc-details.woff2",
+        "sha256": "670360030ed96e226876a9ab1e416ff07d2ce9c1a4943e327f4654b650ebfb74"
+      }
+    ]
+  }
 }

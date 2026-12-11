@@ -1,8 +1,11 @@
 ---
-import { formatDate } from '@/contributions/model';
 import { recentProjects } from '@/projects/catalog';
 import { loadActivity } from './load';
-import { formatActivityTitle, formatSyncTime } from './presentation';
+import {
+  formatActivityTitle,
+  formatSyncTime,
+  activityTypeMessage,
+} from './presentation';
 
 const snapshot = await loadActivity(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const items = snapshot?.items.map((merge) => {
@@ -11,10 +14,14 @@ const items = snapshot?.items.map((merge) => {
   return {
     ...merge,
     ...formatActivityTitle(merge.title),
+    title: merge.title,
     project: project.name,
     href: `${project.repo}/pull/${merge.number}`,
   };
 });
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from '@/components/LocalizedText.astro';
+const { t, date, locale } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 ---
 
 {snapshot && (
@@ -26,9 +33,9 @@ const items = snapshot?.items.map((merge) => {
   >
     <div class="section-heading reveal">
       <h2 id="recent-work-title">
-        What I've been <em>busy with.</em>
+        <LocalizedText message="experience.recentTitle" />
       </h2>
-      <p class="recent-intro">Recently merged changes from the projects I build.</p>
+      <p class="recent-intro">{t('experience.intro')}</p>
     </div>
     {items?.length ? (
       <ol class="recent-timeline" role="list">
@@ -48,15 +55,15 @@ const items = snapshot?.items.map((merge) => {
                 <span class="recent-meta">
                   <strong>{item.project}</strong>
                   <span>
-                    {item.type}
+                    {t(activityTypeMessage[item.type])}
                     {item.scope && ` · ${item.scope}`}
-                    {item.breaking && ' · Breaking change'}
+                    {item.breaking && ` · ${t('experience.breakingChange')}`}
                   </span>
                 </span>
                 <span class="recent-title">{item.title}</span>
               </span>
               <span class="recent-details">
-                <time datetime={item.mergedAt}>{formatDate(item.mergedAt)}</time>
+                <time datetime={item.mergedAt}>{date(item.mergedAt)}</time>
                 <span class="recent-pr">
                   GitHub #{item.number} <span aria-hidden="true">↗</span>
                 </span>
@@ -66,13 +73,14 @@ const items = snapshot?.items.map((merge) => {
         ))}
       </ol>
     ) : (
-      <p class="recent-checked">
-        No recent project merges appeared in the checked public activity.
-      </p>
+      <p class="recent-checked">{t('experience.noRecentWork')}</p>
     )}
     <p class="recent-checked">
-      Synced{' '}
-      <time datetime={snapshot.observedAt}>{formatSyncTime(snapshot.observedAt)}</time>
+      <LocalizedText
+        message="experience.syncedAt"
+        values={{ date: formatSyncTime(snapshot.observedAt, locale) }}
+        datetime={snapshot.observedAt}
+      />
     </p>
   </section>
 )}

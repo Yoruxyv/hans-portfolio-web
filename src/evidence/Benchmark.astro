@@ -1,7 +1,24 @@
 ---
 import record from './tachyron/record.json';
 import { summarizeMeasurements } from './measurements';
-import { formatDate } from '@/contributions/model';
+import { pageLanguage } from '@/i18n/index';
+import LocalizedText from '@/components/LocalizedText.astro';
+const { t, date, number, locale } = pageLanguage(
+  Astro.url.pathname,
+  import.meta.env.BASE_URL,
+);
+const fixed = (value: number, digits: number) =>
+  number(value, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  });
+const label = (entry: { label: string; workers: number }) =>
+  locale === 'en'
+    ? entry.label
+    : entry.workers === 0
+      ? t('projects.sequential')
+      : t('projects.workerCount', { count: number(entry.workers) });
 import Spark from '@/components/Spark.astro';
 
 const startDevice = 'Device D';
@@ -20,22 +37,18 @@ function configuration(device: (typeof devices)[number], workers: number) {
 }
 function hardware(device: (typeof devices)[number]) {
   if (device.cpuModel) return device.cpuModel;
-  if (device.cpuIdentifier.includes('GenuineIntel'))
-    return 'Intel · model name not recorded';
-  if (device.cpuIdentifier.includes('AuthenticAMD'))
-    return 'AMD · model name not recorded';
-  return 'CPU model not recorded';
+  if (device.cpuIdentifier.includes('GenuineIntel')) return t('projects.unknownIntel');
+  if (device.cpuIdentifier.includes('AuthenticAMD')) return t('projects.unknownAmd');
+  return t('projects.unknownCpu');
 }
 ---
 
 <div class="lab-heading">
   <div>
     <h3>
-      More workers.
-      <br />
-      <em>Always faster?</em>
+      <LocalizedText message="projects.benchmarkTitle" />
     </h3>
-    <p>Choose a machine and a configuration. Inspect what actually happened.</p>
+    <p>{t('projects.benchmarkIntro')}</p>
   </div>
   <span class="recorded-label">
     <svg
@@ -48,10 +61,10 @@ function hardware(device: (typeof devices)[number]) {
       <rect x="3" y="3" width="14" height="14" rx="2" />
       <path d="M7 7h6M7 10h6M7 13h4" />
     </svg>
-    Recorded experiment
+    {t('projects.benchmarkRecorded')}
   </span>
 </div>
-<div class="lab-device-tabs" role="group" aria-label="Recorded benchmark device">
+<div class="lab-device-tabs" role="group" aria-label={t('projects.deviceLabel')}>
   {devices.map((device) => (
     <button
       type="button"
@@ -73,31 +86,38 @@ function hardware(device: (typeof devices)[number]) {
   return (
     <div data-device-panel={device.id} hidden={device.id !== startDevice}>
       <p class="lab-machine">
-        <strong>{hardware(device)}</strong> · {device.physicalCores} cores /{' '}
-        {device.logicalCpus} logical CPUs · {(device.ramMiB / 1024).toFixed(1)} GiB RAM
-        · {device.os}
+        <strong>{hardware(device)}</strong> ·{' '}
+        {t('projects.hardwareSummary', {
+          physical: number(device.physicalCores),
+          logical: number(device.logicalCpus),
+          memory: fixed(device.ramMiB / 1024, 1),
+          os: device.os,
+        })}
       </p>
       <div class="lab-chart-heading">
-        <strong>Mean batch time · seconds</strong>
-        <span>Shorter is faster</span>
+        <strong>{t('projects.batchTime')}</strong>
+        <span>{t('projects.shorter')}</span>
       </div>
-      <div class="lab-chart" role="group" aria-label="Select a worker configuration">
+      <div class="lab-chart" role="group" aria-label={t('projects.configurationLabel')}>
         {device.configurations.map((entry) => (
           <button
             class="lab-bar"
             type="button"
             data-workers={entry.workers}
             aria-pressed={entry.workers === startWorkers}
-            aria-label={`${entry.label}: ${entry.mean.toFixed(3)} seconds mean batch time, select for details`}
+            aria-label={t('projects.workerDetails', {
+              label: label(entry),
+              seconds: fixed(entry.mean, 3),
+            })}
           >
-            <span class="lab-bar-label">{entry.label}</span>
+            <span class="lab-bar-label">{label(entry)}</span>
             <span class="lab-bar-track" aria-hidden="true">
               <span
                 class="lab-bar-fill"
                 style={`--bar-width: ${((100 * entry.mean) / max).toFixed(3)}%`}
               ></span>
             </span>
-            <strong class="lab-bar-value">{entry.mean.toFixed(3)} s</strong>
+            <strong class="lab-bar-value">{fixed(entry.mean, 3)} s</strong>
           </button>
         ))}
       </div>
@@ -109,23 +129,23 @@ function hardware(device: (typeof devices)[number]) {
             class="lab-stats"
           >
             <div class="lab-stat">
-              <span>{entry.label} · mean time</span>
+              <span>{t('projects.workerMean', { label: label(entry) })}</span>
               <strong>
-                {entry.mean.toFixed(3)}
+                {fixed(entry.mean, 3)}
                 <small>s</small>
               </strong>
             </div>
             <div class="lab-stat">
-              <span>Speedup over sequential</span>
+              <span>{t('projects.speedup')}</span>
               <strong>
-                {(baseline.mean / entry.mean).toFixed(2)}
+                {fixed(baseline.mean / entry.mean, 2)}
                 <small>×</small>
               </strong>
             </div>
             <div class="lab-stat">
-              <span>Sampled peak memory</span>
+              <span>{t('projects.peakMemory')}</span>
               <strong>
-                {entry.sampledPeakRssMiB.toFixed(1)}
+                {fixed(entry.sampledPeakRssMiB, 1)}
                 <small>MiB</small>
               </strong>
             </div>
@@ -135,36 +155,42 @@ function hardware(device: (typeof devices)[number]) {
       <div class="lab-insight">
         <Spark />
         <p>
-          On {device.id}, eight workers took{' '}
-          <strong>
-            {Math.abs(change).toFixed(1)}% {change > 0 ? 'longer' : 'less time'}
-          </strong>{' '}
-          than four, using{' '}
-          <strong>
-            {Math.abs(memory).toFixed(1)} MiB {memory >= 0 ? 'more' : 'less'}
-          </strong>{' '}
-          sampled peak memory.{' '}
-          {change > 0
-            ? 'More parallelism did not improve this recorded workload.'
-            : 'The extra parallelism helped this recorded workload.'}
+          <LocalizedText
+            message={
+              change > 0
+                ? memory >= 0
+                  ? 'projects.slowerMoreMemory'
+                  : 'projects.slowerLessMemory'
+                : memory >= 0
+                  ? 'projects.fasterMoreMemory'
+                  : 'projects.fasterLessMemory'
+            }
+            values={{
+              device: device.id,
+              time: fixed(Math.abs(change), 1),
+              memory: fixed(Math.abs(memory), 1),
+            }}
+          />{' '}
+          {t(change > 0 ? 'projects.noSpeedup' : 'projects.speedupInsight')}
         </p>
       </div>
       <details class="lab-observations">
-        <summary>Inspect the five measurements</summary>
+        <summary>{t('projects.measurements')}</summary>
         {device.configurations.map((entry) => (
           <div data-worker-stat={entry.workers} hidden={entry.workers !== startWorkers}>
             <div class="observations-list">
               {entry.observations.map((value, index) => (
                 <div class="observation">
-                  <span>Batch {index + 1}</span>
-                  <strong>{value.toFixed(3)} s</strong>
+                  <span>{t('projects.batchLabel', { number: number(index + 1) })}</span>
+                  <strong>{fixed(value, 3)} s</strong>
                 </div>
               ))}
             </div>
             <p>
-              Mean {entry.mean.toFixed(3)} s · sample standard deviation{' '}
-              {entry.deviation.toFixed(3)} s. Warm-up excluded. Memory is the reported
-              sampled peak for this configuration, not an allocation guarantee.
+              {t('projects.measurementNotes', {
+                mean: fixed(entry.mean, 3),
+                deviation: fixed(entry.deviation, 3),
+              })}
             </p>
           </div>
         ))}
@@ -175,16 +201,17 @@ function hardware(device: (typeof devices)[number]) {
 <div class="lab-protocol">
   <p>
     <strong>
-      {record.parity.verifiedOutputsPerBatch} images · one warm-up + five measured
-      batches · one session per device.
+      {t('projects.batchesPerDevice', {
+        count: number(record.parity.verifiedOutputsPerBatch),
+      })}
     </strong>{' '}
-    Synthetic JPEG and PNG inputs resized to 128 × 128 grayscale PNGs. Timing includes
-    pool startup and shutdown; the OS cache was uncontrolled.
+    {t('projects.syntheticProtocol')}
   </p>
   <p>
-    All {record.method.totalBatchesIncludingWarmups} recorded batches, including
-    warm-ups, report {record.parity.verifiedOutputsPerBatch} outputs with the same
-    decoded-pixel hash. Results describe this workload and these runs.
+    {t('projects.recordedBatches', {
+      batches: number(record.method.totalBatchesIncludingWarmups),
+      images: number(record.parity.verifiedOutputsPerBatch),
+    })}
   </p>
 </div>
 <div class="lab-footer">
@@ -194,7 +221,7 @@ function hardware(device: (typeof devices)[number]) {
     target="_blank"
     rel="noopener noreferrer"
   >
-    Read the experiment
+    {t('projects.experimentLink')}
   </a>
   <a
     class="text-link"
@@ -202,7 +229,7 @@ function hardware(device: (typeof devices)[number]) {
     target="_blank"
     rel="noopener noreferrer"
   >
-    Inspect raw measurements
+    {t('projects.observationsLink')}
   </a>
-  <span>Recorded {formatDate(record.reportDate)}</span>
+  <span>{t('projects.recordedOn', { date: date(record.reportDate) })}</span>
 </div>

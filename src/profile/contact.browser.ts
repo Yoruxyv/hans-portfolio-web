@@ -1,10 +1,10 @@
-function copyWithSelection(value: string): boolean {
+function copyWithSelection(value: string, label: string): boolean {
   const previous = document.activeElement;
   const text = document.createElement('textarea');
   text.value = value;
   text.readOnly = true;
   text.tabIndex = -1;
-  text.setAttribute('aria-label', 'Email address for copying');
+  text.setAttribute('aria-label', label);
   text.className = 'copy-selection';
   document.body.append(text);
   try {
@@ -20,12 +20,12 @@ function copyWithSelection(value: string): boolean {
   }
 }
 
-async function copyEmail(value: string): Promise<boolean> {
+async function copyEmail(value: string, label: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value);
     return true;
   } catch {
-    return copyWithSelection(value);
+    return copyWithSelection(value, label);
   }
 }
 
@@ -48,7 +48,8 @@ export function mountContact(signal: AbortSignal) {
     if (signal.aborted) return;
     button.dataset.copyState = copied ? 'copied' : 'idle';
     status.dataset.copyFeedback = copied ? 'success' : 'error';
-    status.textContent = copied ? 'Email copied.' : `Email: ${email}`;
+    status.textContent =
+      (copied ? button.dataset.copiedLabel : button.dataset.copyFallback) ?? email;
     if (copied)
       timer = window.setTimeout(() => {
         button.dataset.copyState = 'idle';
@@ -63,7 +64,7 @@ export function mountContact(signal: AbortSignal) {
       if (button.getAttribute('aria-busy') === 'true') return;
       clearTimeout(timer);
       button.setAttribute('aria-busy', 'true');
-      copyEmail(email)
+      copyEmail(email, button.dataset.selectionLabel ?? email)
         .then(update)
         .catch(() => {
           update(false);

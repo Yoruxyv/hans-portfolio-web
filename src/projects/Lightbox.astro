@@ -1,8 +1,15 @@
+---
+import { pageLanguage } from '@/i18n/index';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+---
+
 <dialog class="lightbox" id="project-lightbox" aria-labelledby="lightbox-title">
   <div class="lightbox-top">
-    <h2 id="lightbox-title">Project screenshot</h2>
+    <h2 id="lightbox-title" data-screenshot-title={t('projects.screenshot')}>
+      {t('projects.screenshot')}
+    </h2>
     <button class="lightbox-close" id="lightbox-close" type="button">
-      Close
+      {t('common.close')}
     </button>
   </div>
   <img id="lightbox-image" alt="" />

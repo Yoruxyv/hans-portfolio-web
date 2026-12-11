@@ -1,10 +1,21 @@
 import type { APIRoute } from 'astro';
-import { canonicalHome } from '@/seo/site';
+import { canonicalHome, localizedUrls } from '@/seo/site';
 
 export const GET: APIRoute = () => {
-  const location = canonicalHome().href.replaceAll('&', '&amp;');
+  const escape = (url: string) =>
+    url.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  const home = canonicalHome();
+  const pages = localizedUrls(home);
+  const alternate =
+    pages
+      .map(
+        ({ locale, url }) =>
+          `<xhtml:link rel="alternate" hreflang="${locale}" href="${escape(url)}"/>`,
+      )
+      .join('') +
+    `<xhtml:link rel="alternate" hreflang="x-default" href="${escape(home.href)}"/>`;
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${location}</loc></url></urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${pages.map(({ url }) => `<url><loc>${escape(url)}</loc>${alternate}</url>`).join('')}</urlset>\n`,
     { headers: { 'Content-Type': 'application/xml; charset=utf-8' } },
   );
 };

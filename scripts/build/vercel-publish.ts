@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { localizedPages } from '#portfolio-site';
 import { spawnSync } from 'node:child_process';
 import { renameSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -96,7 +97,7 @@ async function verifyAssetResponse(
   const bytes = new Uint8Array(await response.arrayBuffer());
   assert.equal(bytes.length, file.bytes, `Deployed size differs for /${path}.`);
   assert.equal(sha256(bytes), file.sha256, `Deployed bytes differ for /${path}.`);
-  if (path === 'social-card.jpg')
+  if (localizedPages.some(({ image }) => image === path))
     assert(
       response.headers.get('content-type')?.startsWith('image/jpeg'),
       'The social card must be image/jpeg.',
@@ -106,7 +107,10 @@ async function verifyAssetResponse(
       response.headers.get('cache-control')?.includes('immutable'),
       'Fingerprinted assets must be immutable.',
     );
-  if (['index.html', 'robots.txt', 'sitemap.xml', 'social-card.jpg'].includes(path))
+  if (
+    localizedPages.some(({ file, image }) => file === path || image === path) ||
+    ['robots.txt', 'sitemap.xml'].includes(path)
+  )
     assert(
       response.headers.get('cache-control')?.includes('must-revalidate'),
       'Unversioned release files must revalidate.',
@@ -149,7 +153,8 @@ export async function smokeDeployment(
     headers.set('x-vercel-protection-bypass', bypass);
   for (const file of release.files.filter(({ path }) => path.startsWith('static/'))) {
     const path = file.path.slice('static/'.length);
-    const target = new URL(path === 'index.html' ? '/' : path, origin);
+    const page = localizedPages.find(({ file }) => file === path);
+    const target = new URL(page?.path ?? path, origin);
     let response: Response | undefined;
     try {
       deadline?.throwIfAborted();
@@ -253,7 +258,7 @@ async function api(base: string, path: string, token: string, deadline?: AbortSi
 }
 
 async function verifyDomains() {
-  for (const path of ['', 'social-card.jpg']) {
+  for (const path of localizedPages.flatMap(({ path, image }) => [path, image])) {
     const response = await fetch(`https://${wwwHost}/${path}`, {
       redirect: 'manual',
       signal: AbortSignal.timeout(15_000),

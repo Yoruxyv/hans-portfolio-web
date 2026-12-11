@@ -14,8 +14,8 @@ When conveying the marked material, including in a covered derivative,
 preserve the copyright and origin attribution at the top of this notice
 with that material or in the Appropriate Legal Notices displayed by the
 work containing it. Preserve the upstream attribution when adding your
-own. The marked files are src/pages/index.astro, src/components/Hero.astro,
-and src/styles/hero.css.
+own. The marked files are src/pages/index.astro, src/components/Portfolio.astro,
+src/components/Hero.astro, and src/styles/hero.css.
 
 Section 7(c) term
 Do not misrepresent the origin of the marked material. When conveying a

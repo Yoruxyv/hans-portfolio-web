@@ -88,7 +88,13 @@ export function parseContributionStories(input: unknown) {
       );
     ids.add(record.id);
     const url = `https://github.com/${record.repository}/pull/${record.number}`;
-    return { ...record, date: formatDate(record.date), url, diffUrl: url + '/files' };
+    return {
+      ...record,
+      date: formatDate(record.date),
+      dateIso: record.date,
+      url,
+      diffUrl: url + '/files',
+    };
   });
   return { subtitle: result.data.subtitle, stories };
 }

@@ -1,4 +1,34 @@
 export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
+  const language = document.querySelector<HTMLDetailsElement>('#language-selector');
+  const summary = language?.querySelector('summary');
+  if (language && summary) {
+    document.addEventListener(
+      'click',
+      (event) => {
+        if (event.target instanceof Node && !language.contains(event.target))
+          language.open = false;
+      },
+      { signal },
+    );
+    document.addEventListener(
+      'focusin',
+      (event) => {
+        if (event.target instanceof Node && !language.contains(event.target))
+          language.open = false;
+      },
+      { signal },
+    );
+    language.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || !language.open) return;
+        event.preventDefault();
+        language.open = false;
+        summary.focus();
+      },
+      { signal },
+    );
+  }
   const header = document.getElementById('site-header');
   const progress = document.getElementById('reading-line');
   const sections = [...document.querySelectorAll<HTMLAnchorElement>('.nav a')].flatMap(
