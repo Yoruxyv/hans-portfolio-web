@@ -4,7 +4,10 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { browserArgs, dependencyArgs } from '../../scripts/quality/browser-runtime';
 
-const step = z.object({ run: z.string().optional() });
+const step = z.object({
+  run: z.string().optional(),
+  env: z.record(z.string(), z.string()).optional(),
+});
 const workflow = async (name: string): Promise<unknown> =>
   parse(
     await readFile(
@@ -88,6 +91,11 @@ it('provisions all three headless browser engines and runs full static quality',
   ]);
   expect(install).toBeGreaterThanOrEqual(0);
   expect(provision).toBeGreaterThan(install);
+  expect(
+    site.steps
+      .filter(({ env }) => env?.['PORTFOLIO_ISOLATE_MICROSOFT_APT'] === '1')
+      .map(({ run }) => run),
+  ).toEqual(['node scripts/quality/browser-runtime.ts']);
   expect(commands.indexOf('npm run quality')).toBeGreaterThan(provision);
 });
 
