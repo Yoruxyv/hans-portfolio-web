@@ -33,7 +33,7 @@
   "graduateIntro": "我毕业于{location}的 {institution}，专业是{program}。",
   "recentTitle": "最近在<em>忙些什么。</em>",
   "aboutTitle": "你好，我是 {name}。<br><em>一直保持好奇。</em>",
-  "profile.education.program": "信息学",
+  "profile.education.program": "计算机科学",
   "profile.biography.0": "我喜欢弄明白软件为什么会这样运作，再把这些好奇变成能派上用场的工具。",
   "profile.biography.1": "我做过开发工具、系统项目，以及桌面和移动应用。我也为开源项目贡献代码、文档和印尼语本地化，希望让软件更可靠、更易用。",
   "profile.exploring": "Python、TypeScript、桌面与移动应用",

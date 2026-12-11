@@ -2,7 +2,11 @@ import { expect, it } from 'vitest';
 import profileSource from '@/content/profile.json';
 import storySource from '@/content/stories.json';
 import { parseContributionStories } from '@/contributions/stories';
-import { parseProfileContent, profile as originalProfile } from '@/profile/editorial';
+import {
+  localizedProfile,
+  parseProfileContent,
+  profile as originalProfile,
+} from '@/profile/editorial';
 
 it('derives public profile facts from one editable record', () => {
   const authored = structuredClone(profileSource);
@@ -23,6 +27,19 @@ it('derives public profile facts from one editable record', () => {
   expect(profile.personDescription).toContain(
     'a Computing graduate and open-source contributor',
   );
+});
+
+it.each([
+  ['en', 'Computer Science'],
+  ['id', 'Teknik Informatika'],
+  ['zh-Hans', '计算机科学'],
+] as const)('describes the current study program in %s', (locale, program) => {
+  const { education } = localizedProfile(locale);
+  expect(education).toMatchObject({
+    program,
+    status: 'student',
+    institution: 'Universitas Mikroskil',
+  });
 });
 
 it('rejects an invalid social link and reports its source field', () => {
