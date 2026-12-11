@@ -16,6 +16,7 @@ import Hero from './Hero.astro';
 import Lightbox from '@/projects/Lightbox.astro';
 import NightLayer from '@/sky/NightLayer.astro';
 import Projects from '@/projects/Projects.astro';
+import Workshop from '@/sky/Workshop.astro';
 import { projects } from '@/projects/catalog';
 import { loadSnapshot } from '@/contributions/load';
 import { minimumStars, summarize } from '@/contributions/model';
@@ -105,6 +106,7 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
     <Lightbox />
     <Evidence />
     <Desk />
+    <Workshop />
     <script>
       import '@/browser/start';
     </script>

@@ -1,4 +1,4 @@
-import { bindDialog } from '@/browser/dialogs';
+import { bindVillageWindows, bindWindowDialog } from './village';
 
 export function mountDiscovery(
   stir: (x: number, y: number) => void,
@@ -7,7 +7,7 @@ export function mountDiscovery(
   const hero = document.getElementById('top');
   const surface = document.querySelector('.painting-surface');
   const moon = document.getElementById('moon-discovery');
-  const windowButton = document.getElementById('window-discovery');
+  const windowButton = document.querySelector<HTMLButtonElement>('#window-discovery');
   const desk = document.getElementById('desk-dialog');
   const close = document.getElementById('desk-close');
   if (
@@ -20,17 +20,22 @@ export function mountDiscovery(
   )
     return;
 
-  function position(button: HTMLElement, x: number, y: number) {
-    const outer = hero?.getBoundingClientRect();
-    const paint = surface?.getBoundingClientRect();
-    if (!outer || !paint) return;
-    button.style.left = `${paint.left - outer.left + paint.width * x}px`;
-    button.style.top = `${paint.top - outer.top + paint.height * y}px`;
-    button.dataset.positioned = 'true';
-  }
+  const villageWindows = hero.querySelectorAll<HTMLButtonElement>(
+    '[data-village-window]',
+  );
+  bindVillageWindows(villageWindows, signal);
   const align = () => {
+    const outer = hero.getBoundingClientRect();
+    const paint = surface.getBoundingClientRect();
+    const position = (button: HTMLElement, x: number, y: number) => {
+      button.style.left = `${paint.left - outer.left + paint.width * x}px`;
+      button.style.top = `${paint.top - outer.top + paint.height * y}px`;
+      button.dataset.positioned = 'true';
+    };
     position(moon, 0.895, 0.19);
     position(windowButton, 0.68, 0.84);
+    for (const button of villageWindows)
+      position(button, Number(button.dataset.x), Number(button.dataset.y));
   };
   let observer: ResizeObserver | undefined;
   try {
@@ -62,16 +67,12 @@ export function mountDiscovery(
     { signal },
   );
 
-  const open = bindDialog(desk, close, signal);
+  const open = bindWindowDialog(desk, close, windowButton, signal);
   windowButton.addEventListener(
     'click',
     (event) => {
       windowButton.dataset.found = 'true';
-      desk.toggleAttribute('data-window-flight', event.detail > 0);
-      const { x, y, width, height } = windowButton.getBoundingClientRect();
-      desk.style.setProperty('--desk-star-x', `${x + width / 2}px`);
-      desk.style.setProperty('--desk-star-y', `${y + height / 2}px`);
-      open(windowButton);
+      open(event);
     },
     { signal },
   );

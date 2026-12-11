@@ -371,6 +371,10 @@ body {
   justify-content: flex-end;
   gap: 27px;
   text-shadow: 0 2px 14px #020919;
+  pointer-events: none;
+}
+.artwork-meta > :is(button, a) {
+  pointer-events: auto;
 }
 @media (min-width: 1600px) {
   .artwork-meta {

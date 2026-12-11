@@ -2,6 +2,7 @@
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
 import { painting, paintingSrcset } from '@/sky/artwork';
+import VillageWindow from '@/sky/VillageWindow.astro';
 import { media } from '@/shared/media';
 interface Props {
   total: number;
@@ -64,6 +65,12 @@ const profile = localizedProfile(locale);
     <span class="sky-window-light" aria-hidden="true"></span>
     <span class="discovery-label">{t('home.windowHint')}</span>
   </button>
+  <VillageWindow
+    dialog="workshop-dialog"
+    x={917 / 1879}
+    y={1262 / 1500}
+    label={t('home.workshopWindow')}
+  />
   <div class="hero-layout shell">
     <div class="hero-copy">
       <p class="eyebrow hero-eyebrow">

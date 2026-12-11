@@ -1,0 +1,25 @@
+---
+interface Props {
+  dialog: string;
+  x: number;
+  y: number;
+  label: string;
+}
+
+const { dialog, x, y, label } = Astro.props;
+---
+
+<button
+  class="sky-discovery sky-discovery-village"
+  type="button"
+  aria-label={label}
+  aria-controls={dialog}
+  aria-haspopup="dialog"
+  data-village-window
+  data-x={x}
+  data-y={y}
+>
+  <span class="discovery-label" aria-hidden="true">
+    {label}
+  </span>
+</button>
