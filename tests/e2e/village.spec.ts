@@ -467,10 +467,14 @@ test('settled dust keeps a low cadence and respects visibility, motion and teard
   }
   await visibility(false);
   await page.clock.runFor(250);
-  expect(await paintCount()).toBeGreaterThan(settled);
+  const resumed = await paintCount();
+  expect(resumed).toBeGreaterThan(settled);
+  // Native media-query events run outside Playwright's paused frame clock.
+  // Wait for the preference and the single still frame before measuring idle time.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.runFor(100);
+  await expect(page.locator('body')).toHaveClass(/\bmotion-off\b/);
   const still = await paintCount();
+  expect(still).toBe(resumed + 1);
   await page.clock.runFor(500);
   expect(await paintCount()).toBe(still);
   await expect(page.locator('.nursery-shape .core')).toHaveCSS(
@@ -478,6 +482,7 @@ test('settled dust keeps a low cadence and respects visibility, motion and teard
     'none',
   );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('body')).not.toHaveClass(/\bmotion-off\b/);
   await page.clock.runFor(300);
   expect(await paintCount()).toBeGreaterThan(still);
   await page.keyboard.press('Escape');
