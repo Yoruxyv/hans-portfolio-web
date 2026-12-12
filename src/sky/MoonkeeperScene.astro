@@ -5,6 +5,7 @@ import {
   shoreline,
   starlight,
   streamers,
+  wavelets,
 } from '@/components/moonkeeper-paths';
 
 const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
@@ -24,6 +25,8 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
       data-rays={streamers}
     ></canvas>
     <svg viewBox="-768 0 1536 900" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#14132c23" d="M-768 641h1536v259H-768z" />
+      <path stroke="#fffce43d" stroke-width="1.5" d={wavelets} />
       <path fill="#070c19" d={shoreline} />
     </svg>
   </div>

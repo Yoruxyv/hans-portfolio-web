@@ -232,7 +232,11 @@ export function keeper() {
     }
   }
 
-  function pose() {
+  function poseAt(distance: number) {
+    if (distance > 0.15) {
+      clear();
+      return;
+    }
     if (gate) cross();
     const f = (sky.fish ??= hatch(-1, false));
     const dir = (aim?.x ?? side) < 0 ? -1 : 1;
@@ -246,10 +250,6 @@ export function keeper() {
     f.beat = 2;
     f.depth = 0;
     water = 0;
-  }
-  function poseAt(distance: number) {
-    if (distance > 0.15) clear();
-    else pose();
   }
   function encounter(distance: number, dt: number, still: boolean) {
     if (distance < 0.055 && born === undefined) wake();

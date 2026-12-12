@@ -51,19 +51,19 @@ export function painter(
     c.globalCompositeOperation = 'lighter';
     c.rotate(0.06 * sin(t * 0.16));
     c.globalAlpha = 0.75 * (1 - total);
-    c.drawImage(art, 0, 480, 288, 288, -400, -400, 800, 800);
+    c.drawImage(art, 0, 960, 576, 576, -400, -400, 800, 800);
     c.globalAlpha = total;
-    c.drawImage(art, 288, 480, 288, 288, -400, -400, 800, 800);
+    c.drawImage(art, 576, 960, 576, 576, -400, -400, 800, 800);
     c.rotate(0.1 * sin(t * 0.29));
-    c.strokeStyle = '#bcddff54';
+    c.strokeStyle = '#bcddff32';
     c.stroke(rays);
     c.globalAlpha = 0.86;
     c.globalCompositeOperation = 'source-over';
-    c.strokeStyle = total > 0.45 ? '#ff5876' : '#ffac35';
+    c.strokeStyle = total > 0.45 ? '#ff5876' : '#ff9635';
     c.stroke(loops);
     c.restore();
-    c.drawImage(art, 2, 780, 94, 96, -105, -107, 210, 214);
-    c.drawImage(art, 99, 780, 96, 96, x - 106, y - 107, 212, 214);
+    c.drawImage(art, 4, 1560, 188, 192, -105, -107, 210, 214);
+    c.drawImage(art, 198, 1560, 192, 192, x - 106, y - 107, 212, 214);
     c.globalAlpha = dark;
     circle(x, y, 103, '#040610');
     c.globalAlpha = 1;
@@ -97,10 +97,10 @@ export function painter(
         c.rotate(angle);
         c.drawImage(
           art,
-          (fish.blue ? 569 : 377) - (i + 1) * 5.52,
-          770,
-          8,
-          116,
+          (fish.blue ? 1138 : 754) - (i + 1) * 11.04,
+          1540,
+          16,
+          232,
           -8,
           -84,
           11.2,
@@ -127,27 +127,25 @@ export function painter(
       (field.height * 641) / 900,
       0,
       0,
-      576,
-      192,
+      960,
+      288,
     );
-    for (let i = 0; i < 64; i++) {
-      const u = i / 64;
+    for (let i = 0; i < 96; i++) {
+      const u = i / 96;
       const shift =
         (2 + 14 * u) * (sin(3.13 * i + 0.84 * t) + 0.59 * sin(i * 2.26 - 1.46 * t));
       c.drawImage(
         mirror.canvas,
         0,
-        189 - 155 * u,
-        576,
+        285 - 233 * u,
+        960,
         3,
         -width / 2 - 26 + shift,
         641 + 259 * u,
         width + 52,
-        5.5,
+        3.75,
       );
     }
-    c.fillStyle = '#14132c40';
-    c.fillRect(-width / 2, 641, width, 259);
     c.fillStyle = pearl;
     for (let i = 0; i < 170; i++) {
       const u = i / 170;
@@ -174,9 +172,9 @@ export function painter(
     c.setTransform(field.width / width, 0, 0, field.height / 900, field.width / 2, 0);
     c.save();
     c.scale(Math.max(0.67, width / 1536), 1);
-    if (dark < 1) c.drawImage(art, 0, 0, 576, 239, -768, 0, 1536, 642);
+    if (dark < 1) c.drawImage(art, 0, 0, 1152, 478, -768, 0, 1536, 642);
     c.globalAlpha = dark;
-    c.drawImage(art, 0, 241, 576, 238, -768, 0, 1536, 642);
+    c.drawImage(art, 0, 482, 1152, 476, -768, 0, 1536, 642);
     c.fillStyle = pearl;
     c.globalAlpha = dark * dark;
     c.fill(stars);

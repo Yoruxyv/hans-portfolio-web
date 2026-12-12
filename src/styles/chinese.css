@@ -41,7 +41,6 @@
     dialog[open],
     .sky-discovery-village:is(:hover, :focus-visible) .discovery-label,
     .project-details[open],
-    .motion-toggle:focus-visible .motion-label,
     .archive-status:has(#reset-filter:not([hidden]))
   ) {
   --serif:

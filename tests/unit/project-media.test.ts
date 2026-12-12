@@ -9,6 +9,8 @@ describe('project screenshot integrity', () => {
     const output = await validateProjectMedia();
     expect(output.get('pangankita.webp')?.length).toBeLessThan(400_000);
     expect(output.has('pangankita.png')).toBe(false);
+    expect(output.get('repoditor.webp')?.length).toBeLessThan(32_000);
+    expect(output.has('repoditor.png')).toBe(false);
   });
 
   it.each([

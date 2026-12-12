@@ -106,8 +106,8 @@ if (!sheet) throw new Error('Missing Moonkeeper texture.');
 const texture = await readFile(join('dist/_astro', sheet));
 const { width, height, hasAlpha } = await sharp(texture).metadata();
 if (
-  width !== 576 ||
-  height !== 888 ||
+  width !== 1152 ||
+  height !== 1776 ||
   !hasAlpha ||
   !texture.equals(await readFile('src/shared/moonkeeper.webp'))
 )

@@ -31,18 +31,24 @@ export const streamers = scatter(126, 700, (random, i) => {
   return `M${point(98)}Q${point(length * 0.76, bend * 0.45)} ${point(length, bend)}`;
 });
 
-export const filaments = scatter(30, 713, (random, i) => {
-  const angle = (2 * PI * i) / 30;
-  const h = 104 + (i % 5 ? 9 : 24) * random();
+export const filaments = scatter(26, 713, (random, i) => {
+  const angle = 2 * PI * random();
+  const h = i % 5 ? 93 + 13 * random() : 108 + 11 * random();
   const w = 3 + 7 * random();
   const point = (x: number, y: number) =>
     `${round(x * cos(angle) - y * sin(angle))} ${round(x * sin(angle) + y * cos(angle))}`;
   return [0, 1, 2]
     .map(
       (k) =>
-        `M${point(96, -w)}C${point(h + 8 + k, 0)} ${point(h - k, w + 5)} ${point(97, w)}`,
+        `M${point(96, -w)}C${point(h - 4, -w + k)} ${point(h + 9 + k, -2 * k)} ${point(h, 0.5 * w + k)}Q${point(h - 6, w + k)} ${point(97, w)}`,
     )
     .join('');
+});
+
+// Fine breaks in the water remain sharp above the moving reflection.
+export const wavelets = scatter(136, 827, (random) => {
+  const u = random();
+  return `M${round(1450 * random() - 725)} ${round(642 + 246 * u)}h${round(2 + random() * (10 + 16 * u))}`;
 });
 
 function bank(side: number) {

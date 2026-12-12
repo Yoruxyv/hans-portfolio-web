@@ -271,7 +271,7 @@
   .hero-layout {
     display: block;
     min-height: 0;
-    padding-top: calc(100vw * 0.798 - 125px);
+    padding-top: calc(var(--village-height) + 58px);
     padding-bottom: 49px;
   }
   .hero-copy {
@@ -304,7 +304,6 @@
 }
 @media (max-width: 580px) {
   .hero-layout {
-    padding-top: calc(100vw * 0.798 - 24px);
     padding-bottom: 39px;
   }
   .hero-eyebrow {
@@ -361,26 +360,7 @@
 
 @media (max-width: 800px) {
   .painted-hero {
+    --village-height: max(79.83vw + 16px, 299px);
     background: transparent;
-  }
-}
-@media (max-width: 800px) {
-  .hero-layout {
-    padding-top: calc(100vw * 0.798 + 45px);
-  }
-}
-@media (max-width: 580px) {
-  .hero-layout {
-    padding-top: calc(100vw * 0.798 + 59px);
-  }
-}
-@media (max-width: 800px) {
-  .hero-layout {
-    padding-top: calc(100vw * 0.798 + 24px);
-  }
-}
-@media (max-width: 580px) {
-  .hero-layout {
-    padding-top: calc(100vw * 0.798 + 24px);
   }
 }

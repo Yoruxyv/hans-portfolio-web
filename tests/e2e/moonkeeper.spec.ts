@@ -166,6 +166,37 @@ test('closing during texture delivery leaves the next visit alone', async ({
   await expect(page.locator(stage)).toBeVisible();
 });
 
+test('sustained slow frames reduce only the animated buffer', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await page.evaluate(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      frame((time) => {
+        callback(time * 6);
+      });
+  });
+  await page.locator(opener).press('Enter');
+  const field = page.locator(stage);
+  await expect(field).toBeVisible();
+  const pixels = () =>
+    field.evaluate((el) => {
+      if (!(el instanceof HTMLCanvasElement)) throw new Error('Missing canvas');
+      return el.width * el.height;
+    });
+  await expect.poll(pixels).toBeLessThan(341_000);
+  expect(await pixels()).toBeGreaterThan(339_000);
+  const bounds = await field.boundingBox();
+  const pause = page.locator('.moonkeeper-motion');
+  await pause.click();
+  expect(await pixels()).toBeGreaterThan(640_000);
+  expect(await field.boundingBox()).toEqual(bounds);
+  await pause.click();
+  await expect.poll(pixels).toBeLessThan(341_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(pixels).toBeGreaterThan(640_000);
+});
+
 test('a drag uses the observed stage and cancels capture on suspension', async ({
   page,
 }) => {

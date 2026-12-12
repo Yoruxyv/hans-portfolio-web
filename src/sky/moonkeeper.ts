@@ -1,7 +1,7 @@
 import { listeners, onAbort } from '@/shared/listen';
 import atlas from '@/shared/moonkeeper.webp?url&no-inline';
 import type { Visit } from './experience';
-import { context2D, sizeCanvas } from './starlight';
+import { context2D, pixelRatio, sizeCanvas } from './starlight';
 import { verified } from './verified';
 import { keeper } from './moonkeeper-motion';
 import { painter } from './moonkeeper-art';
@@ -16,7 +16,7 @@ export async function prepare(signal: AbortSignal) {
   if (!blob) {
     const response = await verified(
       atlas,
-      'sha256-95Sq0rGKRnMX6Kw3/O5cFCw8EssKHALk3QnvbCh6EdY=',
+      'sha256-ulcbeeEuD6dOmyBYhejgWonHGrdDh2XrW1f/GlIe+3g=',
       signal,
     );
     blob = await response.blob();
@@ -44,14 +44,20 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
   const { sky } = model;
   const draw = painter(c, mirror, art, sky);
   const on = listeners(signal);
-  let frame = 0,
+  let w = 0,
+    h = 0,
+    slow = 0,
+    frame = 0,
     last = 0,
     paused = false,
     suspended = true;
   let press:
     { id: number; x: number; start: number; drag: boolean; orbit: boolean } | undefined;
   const fixed = () => paused || still();
+  // Reduce drawing cost only after a run of slow frames. Keep stills sharp.
   const paint = () => {
+    const pixels = slow >= 10 && !fixed() ? 340_000 : 720_000;
+    sizeCanvas(field, w, h, pixelRatio(w, h, pixels, 2));
     draw();
     scene.toggleAttribute('data-night', model.playing);
     const label = status.dataset[sky.message] ?? '';
@@ -59,8 +65,10 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
   };
   const tick = (now: number) => {
     if (!dialog.open || signal.aborted || document.hidden) return;
-    if (!last || now - last >= 15) {
-      model.step(last ? Math.min(0.055, (now - last) / 1000) : 0);
+    const elapsed = last ? now - last : 0;
+    if (!last || elapsed >= 15) {
+      if (slow < 10) slow = elapsed > 40 ? slow + 1 : 0;
+      model.step(Math.min(0.055, elapsed / 1000));
       last = now;
       paint();
     }
@@ -89,12 +97,10 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     }
   };
   const resize = () => {
-    const w = field.clientWidth,
-      h = field.clientHeight;
-    if (!w || !h) return;
+    w = field.clientWidth || 1;
+    h = field.clientHeight || 1;
     cancel();
     model.resize((900 * w) / h);
-    sizeCanvas(field, w, h, Math.min(devicePixelRatio, 2, Math.sqrt(318000 / w / h)));
     if (!suspended) paint();
   };
   const coords = (e: PointerEvent) => {
@@ -181,8 +187,9 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
   onAbort(signal, () => {
     cancelAnimationFrame(frame);
     cancel();
-    field.width = field.height = mirror.canvas.width = mirror.canvas.height = 1;
+    sizeCanvas(field, 1, 1, 1);
+    sizeCanvas(mirror.canvas, 1, 1, 1);
   });
-  sizeCanvas(mirror.canvas, 576, 192, 1);
+  sizeCanvas(mirror.canvas, 960, 288, 1);
   return { cancel, sync, resize, surface: field };
 }

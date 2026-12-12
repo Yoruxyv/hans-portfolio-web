@@ -97,19 +97,24 @@
     },
     {
       "name": "repoditor",
-      "file": "repoditor.png",
+      "file": "repoditor.webp",
       "source_url": "https://github.com/Yoruxyv/RepoDitor/blob/main/docs/screenshots/repoditor-overview.png",
       "source_repository": "Yoruxyv/RepoDitor",
       "source_path": "docs/screenshots/repoditor-overview.png",
       "source_git_blob_sha": "8d7105db01cde8e81f6b49573d2cadd74753f9ba",
-      "sha256": "69358878358ebfeb676c94b4c3f32edaea3a6c9dd6aa3a9f5f445439858ced5a",
-      "format": "PNG",
-      "mode": "RGBA",
+      "sha256": "de1ca48e6eacc1e246572faab670d068da36d19abe03df45ce370c8214fa778f",
+      "format": "WEBP",
+      "mode": "RGB",
       "width": 1918,
       "height": 1015,
-      "bytes": 83076,
-      "unchanged_source_bytes": true,
-      "rights": "Rights remain with the upstream source."
+      "bytes": 30830,
+      "unchanged_source_bytes": false,
+      "rights": "Rights remain with the upstream source.",
+      "original": {
+        "file": "repoditor.png",
+        "bytes": 83076,
+        "sha256": "69358878358ebfeb676c94b4c3f32edaea3a6c9dd6aa3a9f5f445439858ced5a"
+      }
     },
     {
       "name": "pangankita",

@@ -25,8 +25,7 @@ for (const viewport of [
           },
         ),
       }));
-    const openers = ['[data-inspect]', '[data-open-project]'];
-    if (viewport.width > 800) openers.unshift('#window-discovery');
+    const openers = ['#window-discovery', '[data-inspect]', '[data-open-project]'];
     for (const selector of openers) {
       const opener = page.locator(selector).first();
       await opener.evaluate((button) => {

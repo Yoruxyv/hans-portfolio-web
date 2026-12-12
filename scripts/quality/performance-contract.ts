@@ -73,9 +73,9 @@ const modules = new Map<string, string>([
 // Review serialized content for each locale before updating these locks.
 const templates = {
   authored: {
-    'index.html': '190bccadbceb99273e15b3a3425c65460bb16dcb640ccff2e2af8ba6daf6a6c9',
-    'id/index.html': 'ef3be2a3ca24d17baa3c127fa2ee8dd442f83e015521c988c3310a6f897bc3e4',
-    'zh/index.html': '3fd4f5891f4e91be98fad7dab1a1f105b965164566db2b2bfc9f98255748e685',
+    'index.html': 'e388c974368e92a8c573ac6659cf44d5c99aa172d7b842b96c1921879661b32a',
+    'id/index.html': '28d9dc5294e2ac5d6fd885e9a9b43587c342891e25bdfdd80e958dccdd5f9d8e',
+    'zh/index.html': '1366375ad4b1d12c442d9288e8af5ab1439318214ffd5a07a30341a072be45d8',
   },
   fixture: {
     'index.html': '3fffc4a5358ea7b434114a8f8e642e987d8496d8cb36dc7296e6a18727cc7f97',
@@ -100,7 +100,6 @@ const publicFiles = [
     'painting-depth.png',
     'painting-shader.glsl',
     'pangankita.webp',
-    'repoditor.png',
     'semantix.png',
     'starry-night.jpg',
     'tachyron.png',
@@ -209,6 +208,7 @@ function ownership(
     });
   };
   for (const path of publicFiles) assign(path);
+  assign(fixture ? 'media/repoditor.png' : 'media/repoditor.webp');
   for (const pattern of pageAssets) assign(one(paths, pattern));
   const avatar = /^profile\/[a-f0-9]{64}\.webp$/;
   if (paths.some((path) => avatar.test(path))) assign(one(paths, avatar));

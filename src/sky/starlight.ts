@@ -9,6 +9,16 @@ export function context2D(canvas: HTMLCanvasElement) {
   }
 }
 
+// Budget the surface independently of screen density on high-DPI devices.
+export function pixelRatio(
+  width: number,
+  height: number,
+  pixels: number,
+  limit: number,
+) {
+  return Math.min(devicePixelRatio, limit, Math.sqrt(pixels / width / height));
+}
+
 // Assigning even an unchanged dimension clears the backing store.
 export function sizeCanvas(
   canvas: HTMLCanvasElement,

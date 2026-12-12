@@ -25,7 +25,6 @@ function mountPage() {
   const reduced = matchMedia(reducedMotionQuery);
 
   const toggle = document.querySelector<HTMLButtonElement>('#motion-toggle');
-  const label = toggle?.querySelector('.motion-label');
   const starButtons = document.querySelectorAll<HTMLButtonElement>('[data-send-star]');
   let requested = true;
   let suspended = false;
@@ -33,14 +32,13 @@ function mountPage() {
 
   const updateControls = (playing: boolean) => {
     const still = reduced.matches;
-    if (toggle && label) {
+    if (toggle) {
       const messages = toggle.dataset;
       const key = playing ? 'pause' : 'resume';
       const title = messages[key] ?? '';
       toggle.disabled = still;
       toggle.dataset.skyPlaying = String(playing);
       toggle.setAttribute('aria-label', (still && messages.offLabel) || title);
-      label.textContent = (still && messages.off) || title;
       toggle.title = messages[`${still ? 'off' : key}Title`] ?? title;
     }
     const starLabel = playing ? 'starReady' : still ? 'starReduced' : 'starPaused';
@@ -68,7 +66,7 @@ function mountPage() {
   }
   let previous: boolean | undefined;
   const syncPreference = (playing: boolean) => {
-    if (playing === previous) return;
+    if (playing === previous && reduced.matches === toggle?.disabled) return;
     if (previous !== undefined || !playing) scrollBehavior();
     previous = playing;
     document.body.classList.toggle('motion-off', !playing);
