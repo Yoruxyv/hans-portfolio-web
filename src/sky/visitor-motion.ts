@@ -125,20 +125,16 @@ export function visitorMotion() {
     lastMove = clock;
     aim.x = q.x;
     aim.y = q.y;
-    if (click || (held && faceDist < 103)) {
-      if (faceDist < 111) {
-        petTime = clock;
-        bat = -40;
-        press = -40;
-      } else if (click) {
-        press = clock;
-        petTime = -40;
-        if (clock - bat > 0.66) bat = -40;
-      }
-    } else if (still) {
-      petTime = -40;
-      press = -40;
+    // A tap gets a slightly wider target than a passing stroke.
+    if ((click && faceDist < 111) || (held && faceDist < 103)) {
+      petTime = clock;
+      bat = press = -40;
+      return;
     }
+    if (!click && !still) return;
+    petTime = -40;
+    press = click ? clock : -40;
+    if (click && clock - bat > 0.66) bat = -40;
   }
   function step(dt: number, fixed: boolean, pressedNow: boolean) {
     still = fixed;

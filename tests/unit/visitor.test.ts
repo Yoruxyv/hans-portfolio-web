@@ -44,6 +44,21 @@ it('tracks, reaches up, leans into a pet, sleeps, then wakes', () => {
   expect(cat.doze).toBeLessThan(0.05);
   expect(cat.lean).toBeGreaterThan(0);
 });
+it('distinguishes a passing moth from stroking the face or tapping its edge', () => {
+  const { point, advance, head } = visit(482);
+  const cheek = { x: 107, y: head.y };
+  point(head, false, false);
+  expect(advance(0.08)).toBe('bat');
+  point(cheek, false, true);
+  expect(advance(0.08, true)).toBe('bat');
+  point(head, false, true);
+  expect(advance(0.08, true)).toBe('pet');
+  point({ x: 200, y: 507 }, true, true);
+  expect(advance(0.08)).toBe('track');
+  point(cheek, true, true);
+  expect(advance(0.08)).toBe('pet');
+});
+
 it('resting poses stay interactive without animation or particles', () => {
   const model = visitorMotion();
   model.resize(410);
