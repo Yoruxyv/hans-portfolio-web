@@ -16,6 +16,8 @@ type Asset = {
   sha256: string;
   owner: string;
   route?: string;
+  // Owners whose cold activation must also pay for this shared dependency.
+  consumers?: readonly string[];
 };
 export type Ownership = {
   // Match reviewed ownership rules to the original build digests.
@@ -162,6 +164,10 @@ function checkMembership(chunks: Chunk[], review: Ownership, issues: string[]) {
   for (const id of missing) issues.push('Missing module: ' + id);
 }
 
+export function serves(asset: Asset, owner: string) {
+  return asset.owner === owner || Boolean(asset.consumers?.includes(owner));
+}
+
 function requestIssue(
   asset: Asset | undefined,
   route: string,
@@ -170,7 +176,10 @@ function requestIssue(
   generation: number,
 ) {
   if (!asset || (asset.route && asset.route !== route)) return 'Unassigned request: ';
-  if (asset.owner !== 'page' && (asset.owner !== owner || requested !== generation))
+  if (
+    asset.owner !== 'page' &&
+    (!owner || !serves(asset, owner) || requested !== generation)
+  )
     return 'Unselected resource: ';
   return undefined;
 }
@@ -260,9 +269,10 @@ export function performanceAccounting(
 function distributionByOwner(report: Report, review: Ownership) {
   const owners = new Set([...review.files.values()].map((asset) => asset.owner));
   return [...owners].map((owner) => {
-    const assets = report.files.filter(
-      (f) => review.files.get(f.path)?.owner === owner,
-    );
+    const assets = report.files.filter((f) => {
+      const asset = review.files.get(f.path);
+      return asset && serves(asset, owner);
+    });
     const costs = (route?: string) => {
       const included = assets.filter((f) => {
         const locale = review.files.get(f.path)?.route;

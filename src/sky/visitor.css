@@ -1,0 +1,113 @@
+.desk-dialog.visitor-dialog {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  padding: 0;
+  background: #070e1b;
+  color: #fdeac8;
+}
+[data-visitor],
+.visitor-room,
+.visitor-field svg,
+.visitor-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.visitor-room {
+  pointer-events: none;
+}
+.visitor-field {
+  touch-action: none;
+  user-select: none;
+  outline-offset: -6px;
+  cursor: default;
+}
+.visitor-dialog .visitor-close,
+.visitor-motion {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffecd250;
+  background: #080f1f96;
+  color: #fff5ce;
+  border-radius: 50%;
+}
+.visitor-motion {
+  right: calc(66px + env(safe-area-inset-right));
+}
+.visitor-close {
+  font-size: 24px;
+}
+.visitor-motion[hidden],
+.visitor-motion[data-still] path:first-child,
+.visitor-motion:not([data-still]) path:last-child {
+  display: none;
+}
+.visitor-dialog button:hover {
+  background: #080a18;
+}
+.visitor-dialog :focus-visible {
+  outline: 2px solid #ffedac;
+}
+@media (forced-colors: active) {
+  .visitor-room {
+    forced-color-adjust: none;
+  }
+}
+
+.visitor-lantern {
+  transform: scale(1.12);
+}
+.visitor-room[data-compact] .visitor-lantern {
+  transform: translateY(20px) scale(1.72, 0.79);
+}
+.visitor-room[data-compact] .visitor-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(2.55, 1.1);
+}
+.visitor-room[data-compact] .visitor-book {
+  translate: 48px 0;
+  scale: 1.42 1;
+}
+.visitor-room[data-compact] .visitor-vase {
+  translate: -70px 20px;
+}
+.visitor-room[data-compact] .visitor-lights {
+  translate: 0 18px;
+}
+.visitor-room[data-compact] :is(#mv-ivy0, #mv-ivy1) > use {
+  scale: 0.65 1;
+}
+#mv-moth {
+  mix-blend-mode: plus-lighter;
+}
+@keyframes visitor-flutter {
+  to {
+    transform: scaleX(0.38);
+  }
+}
+@keyframes visitor-float {
+  to {
+    transform: translate(8px, 16px);
+    opacity: 0.28;
+  }
+}
+.visitor-dialog[open]:not([data-paused]):not(:has([data-still])) #mv-moth use {
+  animation: visitor-flutter 98ms ease-in-out alternate infinite;
+}
+.visitor-dialog[open]:not([data-paused]):not(:has([data-still])) #mv-specks {
+  animation: visitor-float 3s ease-in-out alternate infinite;
+}
+.motion-off [data-visitor] * {
+  animation: none !important;
+}

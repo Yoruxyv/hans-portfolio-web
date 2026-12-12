@@ -1,0 +1,52 @@
+---
+import { pageLanguage } from '@/i18n/index';
+import { sceneContent, sceneNames } from '@/components/scene-content';
+import Meteor from './Meteor.astro';
+import visitor from './visitor.css?url&no-inline';
+import nursery from './nursery.css?url&no-inline';
+
+const { locale, t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const styles = { nursery, visitor };
+const scenes = await Promise.all(
+  sceneNames.map(async (name) => ({
+    name,
+    stylesheet: styles[name],
+    ...(await sceneContent(name, locale)),
+  })),
+);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+{scenes.map(({ name, stylesheet, fingerprint, integrity }) => (
+  <dialog
+    class="desk-dialog"
+    id={name + '-dialog'}
+    aria-label={t(`home.${name}Title`)}
+    aria-describedby={name + '-progress'}
+    data-no-sky
+    data-scene={base + '/_astro/' + name + '.' + fingerprint + '.txt'}
+    data-integrity={integrity}
+    data-stylesheet={stylesheet}
+  >
+    <button
+      class={`desk-close ${name}-close`}
+      data-dismiss
+      type="button"
+      aria-label={t(`home.${name}Close`)}
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+    <span
+      id={name + '-progress'}
+      role="status"
+      aria-atomic="true"
+      data-loading={t(`home.${name}Loading`)}
+      data-error={t(`home.${name}Error`)}
+    ></span>
+    <button type="button" hidden data-retry>
+      {t(`home.${name}Retry`)}
+    </button>
+  </dialog>
+))}
+<Meteor />
+<span class="sr-only" style="top: 0" role="status" data-nursery-sky></span>

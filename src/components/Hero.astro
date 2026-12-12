@@ -1,7 +1,7 @@
 ---
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
-import { nurseryWindow, painting, paintingSrcset } from '@/sky/artwork';
+import { nurseryWindow, painting, paintingSrcset, visitorWindow } from '@/sky/artwork';
 import VillageWindow from '@/sky/VillageWindow.astro';
 import { media } from '@/shared/media';
 interface Props {
@@ -69,9 +69,13 @@ const profile = localizedProfile(locale);
     </button>
     <VillageWindow
       dialog="nursery-dialog"
-      x={nurseryWindow.x / 1879}
-      y={nurseryWindow.y / 1500}
+      position={nurseryWindow}
       label={t('home.nurseryWindow')}
+    />
+    <VillageWindow
+      dialog="visitor-dialog"
+      position={visitorWindow}
+      label={t('home.visitorWindow')}
     />
   </div>
   <div class="hero-layout shell">

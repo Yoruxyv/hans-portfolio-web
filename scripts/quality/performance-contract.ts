@@ -32,13 +32,15 @@ const pageModules = [
   'src/profile/contact.browser.ts',
   'src/projects/screenshot.browser.ts',
   'src/shared/by-id.ts',
+  'src/shared/listen.ts',
+  'src/shared/sequence.ts',
   'src/shared/observe-size.ts',
   'src/shared/painting-depth.ts',
   'src/shared/media.ts',
   'src/sky/celestial-shape.ts',
   'src/sky/discovery.ts',
   'src/sky/night.ts',
-  'src/sky/nursery-loader.ts',
+  'src/sky/experience-loader.ts',
   'src/sky/painting.ts',
   'src/sky/preference.ts',
   'src/sky/starlight.ts',
@@ -47,7 +49,12 @@ const pageModules = [
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
   (name) => 'src/sky/' + name + '.ts',
 );
-const modules = new Map([
+const experiences = ['nursery', 'visitor'] as const;
+const modules = new Map<string, string>([
+  ['src/sky/experience.ts', 'experience'],
+  ...['visitor', 'visitor-art', 'visitor-motion'].map(
+    (name) => ['src/sky/' + name + '.ts', 'visitor'] as const,
+  ),
   ...pageModules.map((id) => [id, 'page'] as const),
   ...nurseryModules.map((id) => [id, 'nursery'] as const),
 ]);
@@ -137,19 +144,9 @@ function one(paths: string[], rule: RegExp) {
   return matches[0];
 }
 
-function validateRoute(
-  route: Route,
-  base: string,
-  stylesheet: string,
-  scene: string,
-  hash: Buffer,
-) {
-  if (
-    route.shell?.['data-stylesheet'] !== base + stylesheet ||
-    route.shell['data-integrity'] !== 'sha256-' + hash.toString('base64') ||
-    scene !== '_astro/nursery.' + hash.toString('base64url').slice(0, 8) + '.txt'
-  )
-    throw new Error('Scene fingerprint mismatch for ' + route.file);
+function validateRoute(route: Route) {
+  if (route.shells.length !== experiences.length)
+    throw new Error('Unexpected scene count for ' + route.file);
   const font =
     route.file === 'zh/index.html' ? 'noto-sans-sc-portfolio' : 'manrope-variable';
   if (
@@ -166,6 +163,19 @@ function validateRoute(
     throw new Error('Unexpected entry or preload for ' + route.file);
 }
 
+function checkImports(report: Report, scripts: Set<string>) {
+  const isEntry = (path: string) => report.routes.every((r) => r.entry.includes(path));
+  for (const module of report.modules) {
+    for (const to of module.dynamic) {
+      if (!isEntry(module.path) || !scripts.delete(to))
+        throw new Error('Unexpected dynamic import ' + to);
+    }
+    if (module.eager.some((path) => !isEntry(path)))
+      throw new Error('Unexpected static dependency ' + module.path);
+  }
+  if (scripts.size) throw new Error('Missing activation module');
+}
+
 function ownership(
   report: Report,
   digests: Map<string, string>,
@@ -173,44 +183,58 @@ function ownership(
   fixture: boolean,
 ): Ownership {
   const paths = [...digests.keys()];
-  const files = new Map<string, { owner: string; sha256: string; route?: string }>();
+  const files = new Map<
+    string,
+    { owner: string; sha256: string; route?: string; consumers?: readonly string[] }
+  >();
   const assign = (path: string, owner = 'page', route?: string) => {
     const sha256 = digests.get(path);
     if (!sha256 || files.has(path))
       throw new Error('Missing or repeated asset assignment ' + path);
-    files.set(path, { owner, sha256, ...(route ? { route } : {}) });
+    files.set(path, {
+      owner,
+      sha256,
+      ...(owner === 'experience' ? { consumers: experiences } : {}),
+      ...(route ? { route } : {}),
+    });
   };
   for (const path of publicFiles) assign(path);
   for (const pattern of pageAssets) assign(one(paths, pattern));
   const avatar = /^profile\/[a-f0-9]{64}\.webp$/;
   if (paths.some((path) => avatar.test(path))) assign(one(paths, avatar));
 
-  const stylesheet = one(paths, /^_astro\/nursery\.[\w-]{8}\.css$/);
-  const script = one(paths, /^_astro\/nursery\.[\w-]{8}\.js$/);
-  assign(stylesheet, 'nursery');
-  assign(script, 'nursery');
-  const edges = report.modules.flatMap((m) =>
-    m.dynamic.map((to) => [m.path, to] as const),
-  );
-  if (
-    edges.length !== 1 ||
-    edges[0]?.[1] !== script ||
-    !report.routes.every((r) => r.entry.includes(edges[0]?.[0] ?? ''))
-  )
-    throw new Error('Unexpected dynamic import graph');
   for (const route of report.routes) {
     assign(route.file, 'page', route.file);
-    const scene = paths.find((p) => base + p === route.shell?.['data-scene']);
-    if (!scene) throw new Error('Missing localized scene for ' + route.file);
-    assign(scene, 'nursery', route.file);
-    validateRoute(
-      route,
-      base,
-      stylesheet,
-      scene,
-      Buffer.from(digests.get(scene) ?? '', 'hex'),
-    );
+    validateRoute(route);
   }
+  const common = one(paths, /^_astro\/experience\.[\w-]{8}\.js$/);
+  assign(common, 'experience');
+  const scripts = new Set([common]);
+  for (const name of experiences) {
+    const stylesheet = one(
+      paths,
+      new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.css$'),
+    );
+    const script = one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.js$'));
+    assign(stylesheet, name);
+    assign(script, name);
+    scripts.add(script);
+    for (const route of report.routes) {
+      const shell = route.shells.find((entry) => entry.id === name + '-dialog');
+      const scene = paths.find((path) => base + path === shell?.['data-scene']);
+      if (!scene || !shell) throw new Error('Missing ' + name + ' for ' + route.file);
+      const hash = Buffer.from(digests.get(scene) ?? '', 'hex');
+      if (
+        shell['data-stylesheet'] !== base + stylesheet ||
+        shell['data-integrity'] !== 'sha256-' + hash.toString('base64') ||
+        scene !==
+          '_astro/' + name + '.' + hash.toString('base64url').slice(0, 8) + '.txt'
+      )
+        throw new Error('Invalid ' + name + ' fingerprint for ' + route.file);
+      assign(scene, name, route.file);
+    }
+  }
+  checkImports(report, scripts);
   return {
     files,
     modules,
@@ -237,6 +261,19 @@ function checkCss(
   }
 }
 
+function checkFragment(body: string, path: string, owner: string) {
+  if (
+    (owner === 'nursery' || owner === 'visitor') &&
+    path.endsWith('.txt') &&
+    (!body.includes('data-' + owner) ||
+      !body.includes(owner === 'nursery' ? 'data-passages' : 'id="mv-kitten"') ||
+      /\son\w+=|<(?:script|iframe|object|img|image|style|link|embed|foreignObject)\b|\s(?:src|srcset)=|\s(?:xlink:)?href\s*=\s*(?!["']#)|url\(\s*(?!#)/i.test(
+        body,
+      ))
+  )
+    throw new Error('Invalid localized fragment ' + path);
+}
+
 function checkSources(
   directory: string,
   report: Report,
@@ -248,23 +285,19 @@ function checkSources(
     if (!asset || !/\.(?:css|js|html|txt)$/.test(path)) continue;
     const body = readFileSync(join(directory, path), 'utf8');
     if (
-      asset.owner === 'page' &&
+      asset.owner !== 'visitor' &&
+      /data-visitor|visitor-(?:field|room|motion)|mv-(?:kitten|moth)/.test(body)
+    )
+      throw new Error('Visitor content leaked into ' + path);
+    if (
+      asset.owner !== 'nursery' &&
       /data-nursery(?:[=>\s]|$)|nursery-(?:scene|guide|field|depth|shape|release)|id="(?:ascent|thread|creation)-(?!meteor)|painted-creation|@keyframes drift/.test(
         body,
       )
     )
-      throw new Error('Experience content leaked into ' + path);
+      throw new Error('Nursery content leaked into ' + path);
     if (path.endsWith('.css')) checkCss(body, base, path, review, asset.owner);
-    if (
-      asset.owner === 'nursery' &&
-      path.endsWith('.txt') &&
-      (!body.includes('data-nursery') ||
-        !body.includes('data-passages') ||
-        /\son\w+=|<(?:script|iframe|object|img|style|link|embed)\b|\s(?:src|srcset)=|\shref="(?!#)/i.test(
-          body,
-        ))
-    )
-      throw new Error('Invalid localized fragment ' + path);
+    checkFragment(body, path, asset.owner);
   }
 }
 
@@ -278,10 +311,13 @@ export function checkPerformance(
   const report = performanceReport(directory, base);
   const review = ownership(report, new Map(built.files), base, fixture);
   const { issues, distribution } = performanceAccounting(report, built.graph, review);
-  const nursery = distribution.find((item) => item.owner === 'nursery');
-  if (!nursery) throw new Error('Missing experience distribution');
-  issues.push(...budgetIssues(report.routes, nursery));
+  const activations = experiences.map((name) => {
+    const owner = distribution.find((item) => item.owner === name);
+    if (!owner) throw new Error('Missing ' + name + ' distribution');
+    issues.push(...budgetIssues(report.routes, owner));
+    return owner;
+  });
   if (issues.length) throw new Error(issues.join('\n'));
   checkSources(directory, report, review, base);
-  return { report, nursery, review };
+  return { report, activations, review };
 }

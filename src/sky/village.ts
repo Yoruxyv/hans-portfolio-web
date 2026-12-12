@@ -1,6 +1,7 @@
+import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { bindDialog } from '@/browser/dialogs';
-import { bindNursery } from './nursery-loader';
+import { bindExperience } from './experience-loader';
 import type { LaunchStar } from './painting';
 
 export function bindVillageWindows(
@@ -8,6 +9,7 @@ export function bindVillageWindows(
   launch: LaunchStar,
   signal: AbortSignal,
 ) {
+  const on = listeners(signal);
   for (const button of windows) {
     const dialog = byId(button.getAttribute('aria-controls') ?? '');
     if (!(dialog instanceof HTMLDialogElement)) continue;
@@ -16,21 +18,17 @@ export function bindVillageWindows(
 
     const open = bindDialog(dialog, close, signal);
     const visit = button.hasAttribute('data-village-window')
-      ? bindNursery(dialog, button, close, launch, signal)
+      ? bindExperience(dialog, button, close, launch, signal)
       : undefined;
-    button.addEventListener(
-      'click',
-      (event) => {
-        if (dialog.open) return;
-        const { x, y, width, height } = button.getBoundingClientRect();
-        button.dataset.found = 'true';
-        dialog.toggleAttribute('data-window-flight', event.detail > 0);
-        dialog.style.setProperty('--desk-star-x', `${x + width / 2}px`);
-        dialog.style.setProperty('--desk-star-y', `${y + height / 2}px`);
-        open(button);
-        visit?.();
-      },
-      { signal },
-    );
+    on(button, 'click', (event) => {
+      if (dialog.open) return;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      button.dataset.found = 'true';
+      dialog.toggleAttribute('data-window-flight', event.detail > 0);
+      dialog.style.setProperty('--desk-star-x', `${x + width / 2}px`);
+      dialog.style.setProperty('--desk-star-y', `${y + height / 2}px`);
+      open(button);
+      visit?.();
+    });
   }
 }

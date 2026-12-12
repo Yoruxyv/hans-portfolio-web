@@ -1,0 +1,402 @@
+---
+import { sequence } from '@/shared/sequence';
+const random = sequence(73361);
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const between = (a: number, b: number) => Math.round(a + (b - a) * random());
+const sides = [-1, 1];
+const arch = (u: number) => {
+  const r = 475 + u,
+    h = 323 + u;
+  return `M${-r} 6V-319C${-r} ${-319 - h * 0.66} ${-r * 0.55} ${-642 - u} 0 ${-642 - u}S${r} ${-319 - h * 0.66} ${r} -319V6Z`;
+};
+const cloth = (t: number) =>
+  `M${228 * t} -683C${244 * t} -464 ${80 * t} -310 ${59 * t} -187Q${98 * t} -91 ${160 * t} 11`;
+const wires = [-607, -558];
+const leaf = 'M0 0Q20 -21 48 0Q26 24 0 0';
+// A single compound path stamps five petals without a nested use tree.
+const blossom =
+  'c-5-9 5-13 2-2c7-10 15-2 1 2c11 5 5 14-3 2c-4 10-13 6-2-2c-12-2-7-11 2 0';
+const grapes = ['#152f41', '#173c45', '#102535', '#29505a'];
+const sage = ['#3c615c', '#4c7063', '#667e5b', '#23505a'];
+// Bake each vine into a handful of paths. Nested SVG uses would instantiate
+// a shadow tree for every leaf and vein on each open and close.
+function vine(colors: string[]) {
+  const leaves = colors.map(() => [] as string[]);
+  const veins: string[] = [];
+  const blooms: string[] = [],
+    centers: string[] = [];
+  for (const i of range(14)) {
+    const x = i * 20,
+      y = Math.round(-10 * Math.sin(i * 0.23)),
+      length = 1.23 - i * 0.045;
+    for (const side of sides) {
+      const angle = (between(22, 75) * side * Math.PI) / 180;
+      const a = length * Math.cos(angle),
+        b = length * Math.sin(angle);
+      const point = (u: number, v: number) =>
+        `${Math.round(x + u * a - v * b)} ${Math.round(y + u * b + v * a)}`;
+      leaves[between(0, 3)]?.push(
+        `M${x} ${y}Q${point(20, -21)} ${point(48, 0)}Q${point(26, 24)} ${x} ${y}`,
+      );
+      veins.push(`M${x} ${y}L${point(44, 0)}`);
+    }
+    if (random() < 0.29) {
+      blooms.push(`M${x} ${y}${blossom}`);
+      centers.push(`M${x} ${y}h.1`);
+    }
+  }
+  return { leaves, veins, blooms, centers, colors };
+}
+---
+
+<svg
+  class="visitor-room"
+  aria-hidden="true"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <defs>
+    <radialGradient id="mv-wall" cx="50%" cy="44%" r="75%">
+      <stop stop-color="#303d56" />
+      <stop offset=".6" stop-color="#121d32" />
+      <stop offset="1" stop-color="#070f20" />
+    </radialGradient>
+    <radialGradient id="mv-window" cx="39%" cy="58%" r="72%">
+      <stop stop-color="#ffe49b" />
+      <stop offset=".36" stop-color="#f7a04e" />
+      <stop offset=".72" stop-color="#ad4a2b" />
+      <stop offset="1" stop-color="#472031" />
+    </radialGradient>
+    <linearGradient id="mv-velvet">
+      <stop stop-color="#441c29" />
+      <stop offset=".33" stop-color="#8c3229" />
+      <stop offset=".67" stop-color="#bc502f" />
+      <stop offset="1" stop-color="#da703b" />
+    </linearGradient>
+    <linearGradient id="mv-glass" x2="0" y2="1">
+      <stop stop-color="#41112520" />
+      <stop offset=".5" stop-color="#41112500" />
+      <stop offset="1" stop-color="#50152b59" />
+    </linearGradient>
+    <linearGradient id="mv-wood">
+      <stop stop-color="#713836" />
+      <stop offset=".25" stop-color="#ec9856" />
+      <stop offset=".5" stop-color="#ffcd7f" />
+      <stop offset=".75" stop-color="#e9a15c" />
+      <stop offset="1" stop-color="#4f3336" />
+    </linearGradient>
+    <radialGradient id="mv-bulb">
+      <stop offset=".15" stop-color="#fffde2" />
+      <stop offset=".17" stop-color="#ffe272d0" />
+      <stop offset="1" stop-color="#ffda5200" />
+    </radialGradient>
+    <radialGradient id="mv-halo">
+      <stop stop-color="#ffde67" />
+      <stop offset="1" stop-color="#ffac2100" />
+    </radialGradient>
+    <radialGradient id="mv-lantern" cx=".38" cy=".41" r=".72">
+      <stop stop-color="#fffdda" />
+      <stop offset=".5" stop-color="#ffdb70" />
+      <stop offset="1" stop-color="#ff7c28" />
+    </radialGradient>
+    <pattern id="mv-grain" width="420" height="78" patternUnits="userSpaceOnUse">
+      <path d="M0 3H420" stroke="#090f1dab" stroke-width="6" />
+      <path d="M0 8H420" stroke="#839d9b26" stroke-width="2" />
+      {range(8).map(() => (
+        <path
+          d={`M${between(-100, 320)} ${between(9, 76)}q${between(30, 180)} -6 225 1`}
+          stroke="#9aaece13"
+          fill="none"
+          stroke-width="2"
+        />
+      ))}
+    </pattern>
+    <pattern id="mv-dust" width="124" height="103" patternUnits="userSpaceOnUse">
+      {['#6023321c', '#fff7b536'].map((stroke, i) => (
+        <path
+          stroke={stroke}
+          stroke-width={i + 1.4}
+          d={range(27)
+            .map(() => `M${between(0, 124)} ${between(0, 103)}h.1`)
+            .join('')}
+        />
+      ))}
+    </pattern>
+    {[vine(grapes), vine(sage)].map(({ colors, leaves, veins, blooms, centers }, n) => (
+      <g id={`mv-vine${n}`}>
+        <path
+          d="M0 0Q116 -22 282 4"
+          stroke={n ? '#717352' : '#284044'}
+          stroke-width="3"
+          fill="none"
+        />
+        {leaves.map((paths, i) => (
+          <path d={paths.join('')} fill={colors[i]} />
+        ))}
+        <path d={veins.join('')} stroke="#ffdf9c35" stroke-width=".6" fill="none" />
+        <path d={blooms.join('')} fill={n ? '#f29a64' : '#90a9ae'} />
+        <path d={centers.join('')} stroke="#e89740" stroke-width="5" />
+      </g>
+    ))}
+    <g id="mv-curtain">
+      <path
+        d={cloth(1) + 'H-30V-683Z'}
+        fill="url(#mv-velvet)"
+        stroke="#fbac57"
+        stroke-width="2"
+      />
+      {range(6).map((i) => (
+        <g fill="none">
+          <path
+            d={cloth((i + 0.34) / 6)}
+            stroke="#330e214f"
+            stroke-width={2 + i * 1.4}
+          />
+          <path d={cloth((i + 0.54) / 6)} stroke="#ffab533d" stroke-width="3" />
+        </g>
+      ))}
+      <path d={cloth(0.97)} fill="none" stroke="#ffd785" stroke-width="2" />
+      <path
+        d="M-22-201q59 22 90 5v16q-43 12-90-5Z"
+        fill="#cc7338"
+        stroke="#eda94b"
+        stroke-width="2"
+      />
+      <g transform="translate(62 -183) rotate(-8)" stroke="#ffcd7d" stroke-width="2">
+        <circle r="9" fill="#bd5c2d" />
+        <path d="M0 6V42" />
+        <path d="M0 37Q12 45 11 74L-10 74Q-9 45 0 37" fill="#ec9746" />
+      </g>
+    </g>
+    <g id="mv-cord">
+      <path d="M0-450V-12" stroke="#583028" stroke-width="1.6" />
+      {[-48, -27, -20].map((y) => (
+        <circle cy={y} r="3" fill="#edb359" stroke="#7f4228" />
+      ))}
+    </g>
+    <g id="mv-star">
+      <use href="#mv-cord" />
+      <circle r="45" fill="url(#mv-halo)" opacity=".42" />
+      <path
+        d="M0-18 5-6 17-6 8 3 11 15 0 8-11 15-8 3-17-6-5-6Z"
+        fill="#f4a54d"
+        stroke="#ffde88"
+        stroke-width="1.5"
+      />
+      <circle r="3" fill="#fff5ce" />
+    </g>
+    <clipPath id="mv-arch">
+      <path d={arch(0)} />
+    </clipPath>
+  </defs>
+  <rect x="-50%" width="100%" height="100%" fill="url(#mv-wall)" />
+  <rect x="-3000" width="6000" height="900" fill="url(#mv-grain)" />
+  <g id="mv-frame">
+    <path d={arch(47)} fill="#101224" stroke="#090f20" stroke-width="17" />
+    <path d={arch(41)} fill="#28324b" stroke="#5b6570" stroke-width="3" />
+    <path d={arch(31)} fill="none" stroke="#161e30" stroke-width="7" />
+    <path d={arch(23)} fill="none" stroke="#9a694b" stroke-width="2" />
+    <path d={arch(14)} fill="#4e2a2a" stroke="#221522" stroke-width="8" />
+    <g clip-path="url(#mv-arch)">
+      <rect x="-475" y="-714" width="950" height="714" fill="url(#mv-window)" />
+      {range(15).map((i) => (
+        <path d={`M${(i - 7) * 68} 0V-714`} stroke="#9b461c1c" stroke-width="2" />
+      ))}
+      {sides.map((d) => (
+        <g transform={`translate(${475 * d} -128) scale(${-d} 1)`}>
+          {range(7).map((j) => (
+            <g
+              class="visitor-book"
+              transform={`translate(${52 + j * 23} 0) rotate(${between(-3, 2)}) scale(1 ${between(58, 106) / 100})`}
+            >
+              <rect
+                width="23"
+                height="117"
+                y="-117"
+                fill={['#8f422bd9', '#743936cf', '#683336b5', '#7c5231cf'][j % 4]}
+              />
+              <path
+                d="M2-110h19M2-104h19M2-12h19M2-7h19"
+                stroke="#efb1509c"
+                stroke-width="2.4"
+              />
+              <path d="M21-117V0" stroke="#ffc56f44" stroke-width="3" />
+            </g>
+          ))}
+          <path d="M0 0H356V17H0" fill="#733126" />
+          <path d="M0 17H309V128H0" fill="#8b422f" />
+          <path d="M0 1H356" stroke="#ffcd7d" stroke-width="3" />
+        </g>
+      ))}
+      <g class="visitor-vase" transform="translate(271 -128)">
+        {range(7).map((j) => {
+          const x = (j - 3) * 33,
+            h = between(156, 262);
+          return (
+            <g>
+              <path
+                d={`M0-46Q${x * 0.1}-125 ${x} -${h}`}
+                stroke="#653827"
+                stroke-width="2.3"
+                fill="none"
+              />
+              {range(5).map((i) => (
+                <path
+                  d={leaf}
+                  fill={i % 2 ? '#8a5128' : '#90552d'}
+                  transform={`translate(${Math.round(x * (i + 1) * 0.19)} ${-Math.round(76 + (i * (h - 75)) / 5)}) rotate(${i % 2 ? -135 : -33}) scale(.7)`}
+                />
+              ))}
+              {j % 2 === 0 && (
+                <path
+                  d={'M0 0' + blossom}
+                  transform={`translate(${x} -${h}) scale(1.7)`}
+                  fill="#b95827"
+                />
+              )}
+            </g>
+          );
+        })}
+        <path
+          d="M-18-79H18C10-41 55-40 32 0H-31C-52-35-12-48-18-79"
+          stroke="#fac069"
+          fill="#703331"
+        />
+      </g>
+      <g class="visitor-lights">
+        {wires.map((y, i) => (
+          <g>
+            <path
+              d={`M-475 ${y - 55}Q0 ${y + 185} 475 ${y - 42}`}
+              stroke="#613121c9"
+              stroke-width="2"
+              fill="none"
+            />
+            {range(15).map((j) => {
+              const t = (j + 0.5) / 15;
+              return (
+                (i + j) % 3 !== 0 && (
+                  <g
+                    transform={`translate(${Math.round(950 * t - 475)} ${Math.round((1 - t) ** 2 * (y - 55) + 2 * t * (1 - t) * (y + 185) + t * t * (y - 42) + 6)})`}
+                  >
+                    <circle class="visitor-bulb" r="25" fill="url(#mv-bulb)" />
+                  </g>
+                )
+              );
+            })}
+          </g>
+        ))}
+      </g>
+      {sides.map((d) => (
+        <use href="#mv-curtain" transform={`translate(${475 * d}) scale(${-d} 1)`} />
+      ))}
+      <g transform="translate(-278 -430)">
+        <g class="visitor-lantern">
+          <use href="#mv-cord" />
+          <circle cy="35" r="153" fill="url(#mv-halo)" opacity=".82" />
+          <path
+            d="M-13-18H13L17-6H-17Z"
+            fill="#653325"
+            stroke="#e08034"
+            stroke-width="2"
+          />
+          <ellipse
+            cy="39"
+            rx="37"
+            ry="52"
+            fill="url(#mv-lantern)"
+            stroke="#ffc05b"
+            stroke-width="2"
+          />
+          {range(5).map((j) => (
+            <path
+              d={`M${(j - 2) * 6}-9Q${(j - 2) * 28} 37 ${(j - 2) * 6} 88`}
+              stroke="#bf5c2877"
+              stroke-width="1.4"
+              fill="none"
+            />
+          ))}
+          {range(7).map((j) => {
+            const y = (j - 3) * 12 + 39,
+              w = Math.round(37 * Math.sqrt(1 - ((y - 39) / 52) ** 2));
+            return (
+              <path
+                d={`M${-w} ${y}q${w} 9 ${2 * w} 0`}
+                stroke="#c45d2355"
+                fill="none"
+              />
+            );
+          })}
+          <path d="M-15 87H15L12 96H-12Z" fill="#5d2925" stroke="#f0aa52" />
+          <circle cy="101" r="4" fill="#c46b33" />
+          <path d="M0 106V136" stroke="#a04320" stroke-width="3" />
+        </g>
+      </g>
+      <use href="#mv-star" transform="translate(233 -478) scale(.92)" />
+      <use href="#mv-star" transform="translate(271 -435) scale(.58)" />
+      <rect x="-475" y="-642" width="950" height="642" fill="url(#mv-dust)" />
+      <rect x="-475" y="-642" width="950" height="642" fill="url(#mv-glass)" />
+    </g>
+    <path d={arch(2)} fill="none" stroke="#ffbd68" stroke-width="4" />
+    <path d={arch(8)} fill="none" stroke="#a45334" stroke-width="5" />
+    <rect x="-3000" y="34" width="6000" height="250" fill="#0d1427" />
+    <rect x="-3000" y="34" width="6000" height="250" fill="url(#mv-grain)" />
+    <path
+      d="M-577 26H577l-9 41H-568Z"
+      fill="#241c2b"
+      stroke="#101627"
+      stroke-width="3"
+    />
+    <path
+      d="M-508 0H508L577 34H-577Z"
+      fill="url(#mv-wood)"
+      stroke="#e9a85c"
+      stroke-width="2"
+    />
+    <path d="M-577 41H577" stroke="#ae6550" stroke-width="3" />
+    <path
+      d={range(34)
+        .map(() => `M${between(-475, 440)} ${between(1, 30)}h${between(5, 77)}`)
+        .join('')}
+      stroke="#612e2451"
+      stroke-width="1.5"
+    />
+    {sides.map((d) => (
+      <g transform={`scale(${d} 1)`}>
+        <path d="M478-331h60v28h-60" fill="#26263b" />
+        <path d="M478-331h60" stroke="#756057" stroke-width="4" />
+        {range(9).map((i) => (
+          <path
+            d={leaf}
+            fill={i % 3 ? '#c65b41' : '#ef9963'}
+            transform={`translate(${between(225, 432)} ${between(5, 31)}) rotate(${between(-110, 110)}) scale(.35)`}
+          />
+        ))}
+      </g>
+    ))}
+  </g>
+  {sides.map((_, i) => (
+    <g id={`mv-ivy${i}`}>
+      {range(3).map((j) => (
+        <use
+          href="#mv-vine0"
+          transform={`translate(${between(58, 127)} -15) rotate(${between(65, 112)}) scale(${j === 0 ? 1.3 : 1})`}
+        />
+      ))}
+      <use href="#mv-vine0" transform="translate(76 18) rotate(127) scale(1.18)" />
+      {range(4).map(() => (
+        <use
+          href="#mv-vine0"
+          transform={`translate(${between(55, 218)} 900) rotate(${between(-92, -55)}) scale(${between(92, 158) / 100})`}
+        />
+      ))}
+      {range(3).map((j) => (
+        <use
+          href={j ? '#mv-vine0' : '#mv-vine1'}
+          transform={`translate(28 ${between(770, 879)}) rotate(${between(155, 195)}) scale(${between(75, 124) / 100})`}
+        />
+      ))}
+      <use href="#mv-vine1" transform="translate(28 755) rotate(-107) scale(.84)" />
+    </g>
+  ))}
+</svg>

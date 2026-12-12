@@ -2,14 +2,18 @@ import { createHash } from 'node:crypto';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { localePath, type Locale } from '@/i18n/locales';
 import NurseryScene from '@/sky/NurseryScene.astro';
+import VisitorScene from '@/sky/VisitorScene.astro';
+
+const scenes = { nursery: NurseryScene, visitor: VisitorScene };
+export const sceneNames = ['nursery', 'visitor'] as const;
 
 // Generate the endpoint and its integrity attribute from the same localized markup.
-export async function nurseryContent(locale: Locale) {
+export async function sceneContent(name: keyof typeof scenes, locale: Locale) {
   const container = await AstroContainer.create();
   const request = new Request(
     new URL(localePath(import.meta.env.BASE_URL, locale), 'https://localhost'),
   );
-  const html = await container.renderToString(NurseryScene, { request });
+  const html = await container.renderToString(scenes[name], { request });
   const hash = createHash('sha256').update(html).digest();
   return {
     html,

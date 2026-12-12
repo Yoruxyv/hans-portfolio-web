@@ -1,3 +1,5 @@
+import { listeners } from '@/shared/listen';
+import type { Setup, Package } from './experience';
 import type { LaunchStar } from './painting';
 
 function loadStyle(link: HTMLLinkElement, signal: AbortSignal) {
@@ -24,19 +26,21 @@ function loadStyle(link: HTMLLinkElement, signal: AbortSignal) {
 async function loadScene(dialog: HTMLDialogElement, signal: AbortSignal) {
   const { scene, integrity } = dialog.dataset;
   if (!scene || !integrity) throw new Error('Missing scene');
-  const response = await fetch(scene, {
+  return fetch(scene, {
     mode: 'same-origin',
     redirect: 'error',
     integrity,
     signal,
   });
-  if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain'))
-    throw new Error('Scene unavailable');
-  return response.text();
 }
 
-// One owner per localized document. Only successful resources survive a visit.
-export function bindNursery(
+const scenes = new Map<string, () => Promise<{ mount: Setup }>>([
+  ['nursery-dialog', () => import('./nursery')],
+  ['visitor-dialog', () => import('./visitor')],
+]);
+
+// Successful responses belong to this localized dialog. A visit owns its own signal.
+export function bindExperience(
   dialog: HTMLDialogElement,
   button: HTMLButtonElement,
   close: HTMLElement,
@@ -45,7 +49,9 @@ export function bindNursery(
 ) {
   const progress = dialog.querySelector<HTMLElement>('[data-loading]');
   const retry = dialog.querySelector<HTMLButtonElement>('[data-retry]');
-  if (!progress || !retry) return;
+  const load = scenes.get(dialog.id);
+  if (!progress || !retry || !load) return;
+  let cached: Package | undefined;
   let style: HTMLLinkElement | undefined;
   const stylesheet = (signal: AbortSignal) => {
     if (style?.sheet) return;
@@ -56,37 +62,28 @@ export function bindNursery(
     style = link;
     return loadStyle(link, signal);
   };
-  let html: string | undefined;
-  let visit: AbortController | undefined;
-  let pending = false;
-  let timer = 0;
-  let fade = 0;
 
-  const clear = () => {
-    clearTimeout(fade);
-    dialog.querySelector('[data-nursery]')?.remove();
-    dialog.classList.remove('nursery-dialog');
-    dialog.removeAttribute('data-paused');
-  };
+  let visit: AbortController | undefined;
+
+  let timer = 0;
   const stop = () => {
     clearTimeout(timer);
+    timer = 0;
     visit?.abort();
     visit = undefined;
-    pending = false;
   };
   const open = () => {
     if (!dialog.open || lifetime.aborted) return;
     stop();
-    clear();
+    cached?.clear?.();
     const current = new AbortController();
     visit = current;
-    pending = true;
+
     const { signal } = current;
     const active = () => dialog.open && !signal.aborted;
     const fail = () => {
       if (!active()) return;
       stop();
-      clear();
       progress.textContent = progress.dataset.error ?? '';
       retry.hidden = false;
       retry.focus({ preventScroll: true });
@@ -96,67 +93,48 @@ export function bindNursery(
     progress.textContent = progress.dataset.loading ?? '';
     timer = window.setTimeout(fail, 8000);
     Promise.all([
-      import('./nursery'),
-      html ?? loadScene(dialog, signal),
+      import('./experience'),
+      load(),
+      cached ?? loadScene(dialog, signal),
       stylesheet(signal),
     ])
-      .then(([module, markup]) => {
+      .then(async ([{ present }, module, resource]) => {
         if (!active()) return;
+        const ready = await present(
+          module.mount,
+          dialog,
+          button,
+          launch,
+          signal,
+          resource,
+        );
+        if (!active()) return;
+        cached = ready;
         clearTimeout(timer);
+        timer = 0;
         progress.textContent = '';
-        module.visitNursery(dialog, button, launch, signal, markup);
-        pending = false;
-        html = markup;
       })
       .catch(fail);
   };
-  const options = { signal: lifetime };
-  retry.addEventListener('click', open, options);
-  dialog.addEventListener(
-    'close',
-    () => {
-      if (dialog.open) return;
-      stop();
-      // The overlay transition can start late on a busy main thread.
-      // Bound retention even if the browser cancels it or never starts it.
-      fade = window.setTimeout(clear, 400);
-    },
-    options,
-  );
-  dialog.addEventListener(
-    'transitionend',
-    (event) => {
-      if (
-        !dialog.open &&
-        event.target === dialog &&
-        !event.pseudoElement &&
-        event.propertyName === 'display'
-      )
-        clear();
-    },
-    options,
-  );
-  window.addEventListener(
-    'pagehide',
-    (event) => {
-      if (event.persisted && pending) stop();
-    },
-    options,
-  );
-  window.addEventListener(
-    'pageshow',
-    (event) => {
-      if (event.persisted && dialog.open && !visit && retry.hidden) open();
-    },
-    options,
-  );
+  const on = listeners(lifetime);
+  on(retry, 'click', open);
+  on(dialog, 'close', () => {
+    if (dialog.open) return;
+    stop();
+  });
+  on(window, 'pagehide', (event) => {
+    if (event.persisted && timer) stop();
+  });
+  on(window, 'pageshow', (event) => {
+    if (event.persisted && dialog.open && !visit && retry.hidden) open();
+  });
   lifetime.addEventListener(
     'abort',
     () => {
       stop();
-      clear();
+      cached?.clear?.();
       style?.remove();
-      html = undefined;
+      cached = undefined;
     },
     { once: true },
   );

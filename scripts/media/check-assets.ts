@@ -145,7 +145,7 @@ for (const font of provenance.typography) {
     throw new Error('Font license integrity failure.');
 }
 
-const { report, nursery } = checkPerformance();
+const { report, activations } = checkPerformance();
 console.log('Aggregate gzip bytes', {
   javascript: report.javascript.gzip,
   stylesheets: report.stylesheets.gzip,
@@ -162,4 +162,5 @@ console.table(
     decodedCss: r.stylesheets.raw,
   })),
 );
-console.log('Nursery activation per locale and distribution', nursery);
+for (const item of activations)
+  console.log('Cold activation per locale and distribution', item);

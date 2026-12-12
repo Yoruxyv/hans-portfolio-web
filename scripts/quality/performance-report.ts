@@ -113,13 +113,11 @@ function documentRoots(file: string, html: string, prefix: string) {
   if (active.some((element) => element.tagName === 'base'))
     throw new Error('Unexpected base in ' + file);
   const shells = active.filter((el) => el.attrs.some((a) => a.name === 'data-scene'));
-  const shell =
-    shells.length === 1
-      ? Object.fromEntries(shells[0]?.attrs.map((a) => [a.name, a.value]) ?? [])
-      : undefined;
   return {
     ...documentDependencies(file, active),
-    shell,
+    shells: shells.map((el) =>
+      Object.fromEntries(el.attrs.map((a) => [a.name, a.value])),
+    ),
     elements: elements.length,
     templateElements: elements.length - active.length,
     templateSha256: createHash('sha256')

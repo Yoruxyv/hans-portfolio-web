@@ -316,3 +316,43 @@ it('retains delayed imports in the graph even beyond a browser observation windo
     'Chunk edges differ: start.js',
   );
 });
+
+it('charges shared code on every cold path and rejects sibling or stale traffic', () => {
+  const files = new Map(ownership.files);
+  const script = files.get('scene.js');
+  const localized = files.get('id.txt');
+  if (!script || !localized) throw new Error('Missing fixture');
+  files.set('scene.js', {
+    ...script,
+    owner: 'experience',
+    consumers: ['visitor', 'scene'],
+  });
+  files.set('id.txt', { sha256: localized.sha256, owner: 'visitor' });
+  const modules = new Map(ownership.modules);
+  modules.set('scene.ts', 'experience');
+  const review = { ...ownership, files, modules };
+  const { issues, distribution } = performanceAccounting(approved, chunks, review);
+  expect(issues).toEqual([]);
+  for (const owner of ['visitor', 'scene']) {
+    const cost = distribution.find((row) => row.owner === owner)?.routes[0];
+    expect(cost?.decodedJs).toBe(assets['scene.js'].length);
+  }
+  expect(
+    requestIssues(review, 'index.html', [
+      { kind: 'request', path: 'scene.js' },
+      { kind: 'select', owner: 'visitor', generation: 1 },
+      { kind: 'request', path: 'scene.js', generation: 1 },
+      { kind: 'request', path: 'en.txt', generation: 1 },
+      { kind: 'select', owner: 'scene', generation: 2 },
+      { kind: 'close', generation: 1 },
+      { kind: 'request', path: 'scene.js', generation: 1 },
+      { kind: 'request', path: 'id.txt', generation: 2 },
+      { kind: 'request', path: 'en.txt', generation: 2 },
+    ]),
+  ).toEqual([
+    'Unselected resource: scene.js',
+    'Unselected resource: en.txt',
+    'Unselected resource: scene.js',
+    'Unselected resource: id.txt',
+  ]);
+});
