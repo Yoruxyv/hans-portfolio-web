@@ -32,10 +32,12 @@ const { t, date, locale } = pageLanguage(Astro.url.pathname, import.meta.env.BAS
     data-no-sky
   >
     <div class="section-heading reveal">
-      <h2 id="recent-work-title">
+      <h2 id="recent-work-title" data-sky-text>
         <LocalizedText message="experience.recentTitle" />
       </h2>
-      <p class="recent-intro">{t('experience.intro')}</p>
+      <p class="recent-intro" data-sky-text>
+        {t('experience.intro')}
+      </p>
     </div>
     {items?.length ? (
       <ol class="recent-timeline" role="list">

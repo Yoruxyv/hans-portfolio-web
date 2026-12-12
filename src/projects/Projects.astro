@@ -10,14 +10,14 @@ const { t, copy, number } = pageLanguage(Astro.url.pathname, import.meta.env.BAS
 ---
 
 <section class="section shell" id="projects" aria-labelledby="projects-title">
-  <div class="section-heading reveal">
+  <div class="section-heading reveal" data-no-sky>
     <div>
       <p class="eyebrow">{t('projects.ideasEyebrow')}</p>
-      <h2 id="projects-title">
+      <h2 id="projects-title" data-sky-text>
         <LocalizedText message="projects.title" />
       </h2>
     </div>
-    <p>
+    <p data-sky-text>
       {t(
         projects.length === 4
           ? 'projects.fourHighlighted'
@@ -41,6 +41,7 @@ const { t, copy, number } = pageLanguage(Astro.url.pathname, import.meta.env.BAS
           },
         ]}
         id={`project-${project.id}`}
+        data-no-sky
         aria-labelledby={`title-${project.id}`}
       >
         <div class="project-media">
@@ -66,6 +67,7 @@ const { t, copy, number } = pageLanguage(Astro.url.pathname, import.meta.env.BAS
           {project.evidence && (
             <button
               class="experiment-invitation"
+              data-sky-text
               type="button"
               data-open-project={project.id}
               data-open-tab="lab"
@@ -78,7 +80,7 @@ const { t, copy, number } = pageLanguage(Astro.url.pathname, import.meta.env.BAS
             </button>
           )}
         </div>
-        <div class="project-copy">
+        <div class="project-copy" data-sky-text>
           <div class="project-topline">
             <span class="project-kind">{copy(project.kind)}</span>
             <span class="project-role">{copy(project.role)}</span>

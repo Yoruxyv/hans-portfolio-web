@@ -1,0 +1,81 @@
+---
+import { nurseryWindow } from './artwork';
+
+// Paths use the painting's native units, with the lit window as the origin.
+// Each path steers the body and draws its own thread of light.
+const passages = [
+  ['gold', '#ffdf98', 5.4, 'M0 0C-120-340 511-253 406-588Q373-712 230-697'],
+  ['blue', '#adeaff', 4.8, 'M0 0C310-305-224-445 34-820'],
+  ['comet', '#d3f8ff', 4.4, 'M0 0C0-360 330-621 610-744'],
+  [
+    'twin',
+    '#fff2c6',
+    6.4,
+    'M0 0C-246-410 582-263 361-598C247-769-60-599 87-520Q193-462 268-641',
+  ],
+  ['ring', '#ffe1a0', 6, 'M0 0C400-202-285-361 237-600Q408-681 450-788'],
+  [
+    'nebula',
+    '#f8c9ff',
+    6.8,
+    'M0 0C-116-364 624-468 315-764C147-927-152-689 26-571Q162-486 193-668',
+  ],
+] as const;
+---
+
+<svg width="0" height="0" aria-hidden="true">
+  <defs>
+    {passages.map(([kind, , , d]) => (
+      <path id={`ascent-${kind}`} d={d} pathLength="1" />
+    ))}
+  </defs>
+</svg>
+<template id="release-meteor">
+  <svg
+    class="sky-flight painted-meteor"
+    aria-hidden="true"
+    width="216"
+    height="216"
+    viewBox="-108 -108 216 216"
+  >
+    <use href="#creation-meteor" />
+    <use href="#creation-meteor-core" />
+  </svg>
+</template>
+{passages.map(([kind, color, duration]) => {
+  const route = '#ascent-' + kind;
+  return (
+    <template id={'release-' + kind}>
+      <svg
+        aria-hidden="true"
+        class="sky-flight passage"
+        width="100%"
+        height="100%"
+        viewBox={`-${nurseryWindow.x} -${nurseryWindow.y} 1879 1500`}
+        fill="none"
+        style={`transform-origin:${(100 * nurseryWindow.x) / 1879}% ${(100 * nurseryWindow.y) / 1500}%;--route:url(${route});--journey:${duration}s`}
+      >
+        <g stroke={color} stroke-linecap="round" class="filigree">
+          <use href={route} stroke-width="4.25" stroke-dasharray="1" />
+          <use
+            href={route}
+            stroke-width="8"
+            stroke-dasharray=".001 .73 .002 .065 .003 .055 .004 .04 .005 .031 .006 .023 .008 .015 .012 1"
+            transform="scale(1.04 .982)"
+          />
+        </g>
+        <g class="painted-creation" data-creation={kind}>
+          <rect x="-108" y="-108" width="216" height="216" />
+          <g>
+            <g class="disc">
+              <use href={'#creation-' + kind} />
+            </g>
+            <g class="ember">
+              <use class="core" href={'#creation-' + kind + '-core'} />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </template>
+  );
+})}

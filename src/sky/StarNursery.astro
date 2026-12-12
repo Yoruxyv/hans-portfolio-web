@@ -1,0 +1,96 @@
+---
+import { pageLanguage } from '@/i18n/index';
+import SkyPassages from './SkyPassages.astro';
+import NurseryDepth from './NurseryDepth.astro';
+import CelestialShapes from './CelestialShapes.astro';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const names = {
+  gold: t('home.nurseryGold'),
+  blue: t('home.nurseryBlue'),
+  comet: t('home.nurseryComet'),
+  twin: t('home.nurseryTwin'),
+  ring: t('home.nurseryRing'),
+  nebula: t('home.nurseryNebula'),
+};
+function announcements(key: 'home.nurserySky' | 'home.nurseryReady') {
+  return Object.fromEntries(
+    Object.entries(names).map(([kind, creation]) => [
+      `data-${kind}`,
+      t(key, { creation }),
+    ]),
+  );
+}
+---
+
+<dialog
+  class="desk-dialog nursery-dialog"
+  id="nursery-dialog"
+  aria-labelledby="nursery-title"
+  data-no-sky
+>
+  <div class="nursery-scene" data-nursery>
+    <NurseryDepth />
+    <h2 id="nursery-title">{t('home.nurseryTitle')}</h2>
+    <button
+      class="desk-close nursery-close"
+      type="button"
+      aria-label={t('home.nurseryClose')}
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+    <button
+      type="button"
+      class="nursery-field"
+      aria-label={t('home.nurseryField')}
+      aria-describedby="nursery-guide"
+    >
+      <canvas aria-hidden="true" width="1" height="1"></canvas>
+      <svg
+        class="nursery-shape"
+        aria-hidden="true"
+        viewBox="-108 -108 216 216"
+        width="216"
+        height="216"
+      >
+        <g>
+          <g class="disc">
+            <use></use>
+          </g>
+          <use class="core"></use>
+        </g>
+      </svg>
+    </button>
+    <p id="nursery-guide" class="sr-only">
+      {t('home.nurseryGuide')}
+    </p>
+    <p class="nursery-hint">
+      <span>{t('home.nurseryHint')}</span>
+      <span class="nursery-keys" aria-hidden="true">
+        {t('home.nurseryKeys')}
+      </span>
+    </p>
+    <button type="button" class="nursery-release" hidden>
+      {t('home.nurseryRelease')} <span aria-hidden="true">↗</span>
+    </button>
+    <span
+      class="sr-only"
+      role="status"
+      data-seed={t('home.nurserySeed')}
+      {...announcements('home.nurseryReady')}
+    ></span>
+  </div>
+</dialog>
+<CelestialShapes />
+<SkyPassages />
+<span
+  class="sr-only"
+  role="status"
+  data-nursery-sky
+  data-gold-icon="✦"
+  data-blue-icon="✧"
+  data-comet-icon="☄"
+  data-twin-icon="✦✧"
+  data-ring-icon="⟡"
+  data-nebula-icon="∴"
+  {...announcements('home.nurserySky')}
+></span>

@@ -26,33 +26,6 @@ function mountOptional<T>(name: string, mount: () => T): T | undefined {
   }
 }
 
-function updateMotionToggle(
-  toggle: HTMLButtonElement | null,
-  label: Element | null | undefined,
-  playing: boolean,
-  reduced: boolean,
-) {
-  if (!toggle || !label) return;
-  const messages = toggle.dataset;
-  const title = (playing ? messages.pause : messages.resume) ?? '';
-  toggle.disabled = reduced;
-  toggle.dataset.skyPlaying = String(playing);
-  toggle.setAttribute('aria-label', reduced ? (messages.offLabel ?? title) : title);
-  label.textContent = reduced ? (messages.off ?? title) : title;
-  const tooltip = playing ? messages.pauseTitle : messages.resumeTitle;
-  toggle.title = (reduced ? messages.offTitle : tooltip) ?? title;
-}
-
-function updateStarButton(
-  button: HTMLButtonElement,
-  playing: boolean,
-  reduced: boolean,
-) {
-  button.disabled = !playing;
-  const unavailable = reduced ? button.dataset.starReduced : button.dataset.starPaused;
-  button.title = (playing ? button.dataset.starReady : unavailable) ?? '';
-}
-
 function mountPage() {
   const lifetime = new AbortController();
   const { signal } = lifetime;
@@ -65,6 +38,25 @@ function mountPage() {
   let suspended = false;
   const motion = () => requested && !reduced.matches;
 
+  const updateControls = (playing: boolean) => {
+    const still = reduced.matches;
+    if (toggle && label) {
+      const messages = toggle.dataset;
+      const key = playing ? 'pause' : 'resume';
+      const title = messages[key] ?? '';
+      toggle.disabled = still;
+      toggle.dataset.skyPlaying = String(playing);
+      toggle.setAttribute('aria-label', (still && messages.offLabel) || title);
+      label.textContent = (still && messages.off) || title;
+      toggle.title = messages[`${still ? 'off' : key}Title`] ?? title;
+    }
+    const starLabel = playing ? 'starReady' : still ? 'starReduced' : 'starPaused';
+    for (const button of starButtons) {
+      button.disabled = !playing;
+      button.title = button.dataset[starLabel] ?? '';
+    }
+  };
+
   const update = () => {
     const playing = motion();
     const modal = Boolean(document.querySelector('dialog[open]'));
@@ -75,9 +67,7 @@ function mountPage() {
     }
     lockPage(modal);
     document.documentElement.style.scrollBehavior = playing ? 'smooth' : 'auto';
-    updateMotionToggle(toggle, label, playing, reduced.matches);
-    for (const button of starButtons)
-      updateStarButton(button, playing, reduced.matches);
+    updateControls(playing);
     const animate = playing && !modal && !suspended;
     painting?.setMotion(animate);
     night?.setMotion(animate);
@@ -110,12 +100,16 @@ function mountPage() {
   mountEvidence(signal);
   mountLightbox(signal);
   mountNavigation(motion, signal);
-  const night = mountOptional('night renderer', () => mountNight(reduced));
+  const night = mountOptional('night renderer', () => mountNight(motion()));
   const painting = mountOptional('painting renderer', () =>
-    mountPainting(reduced, () => night?.launchStar() ?? false),
+    mountPainting(reduced, night?.launchStar),
   );
   mountOptional('discovery controls', () => {
-    mountDiscovery((x, y) => painting?.stir(x, y), signal);
+    mountDiscovery(
+      (x, y) => painting?.stir(x, y),
+      (...args) => motion() && (painting?.launchStar(...args) ?? false),
+      signal,
+    );
   });
   update();
 

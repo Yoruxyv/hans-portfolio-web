@@ -1,0 +1,129 @@
+---
+// A distant band of small lights behind the interactive dust. Use a single
+// path, with a low-discrepancy step so the density is stable on narrow screens.
+const faintStars = Array.from({ length: 224 }, (_, i) => {
+  const x = (i * 0.61803399) % 1;
+  const band = 264 + 96 * Math.sin(x * 6.3 + 0.5);
+  const y =
+    i % 3
+      ? band + Math.sin(i * 9.1) * Math.cos(i * 3.2) * 85
+      : 40 + 430 * ((i * 0.41421) % 1);
+  return `M${Math.round(x * 820)} ${Math.round(y)}h.2`;
+}).join('');
+---
+
+<svg class="nursery-depth" aria-hidden="true">
+  <defs>
+    <radialGradient id="nursery-cloud">
+      <stop stop-color="#5a78a7" stop-opacity=".32" />
+      <stop offset=".55" stop-color="#365c92" stop-opacity=".16" />
+      <stop offset="1" stop-color="#365c92" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="nursery-planet" cx=".28" cy=".28" r=".8">
+      <stop stop-color="#7193b7" />
+      <stop offset=".48" stop-color="#354c7b" />
+      <stop offset="1" stop-color="#141c3d" />
+    </radialGradient>
+    <linearGradient id="nursery-rings">
+      <stop stop-color="#b6a991" stop-opacity=".15" />
+      <stop offset=".42" stop-color="#bca789" stop-opacity=".58" />
+      <stop offset="1" stop-color="#7f95be" stop-opacity=".2" />
+    </linearGradient>
+  </defs>
+  <ellipse cx="44%" cy="45%" rx="61%" ry="44%" fill="url(#nursery-cloud)" />
+  <ellipse
+    cx="2%"
+    cy="62%"
+    rx="49%"
+    ry="35%"
+    fill="url(#nursery-cloud)"
+    opacity=".64"
+  />
+  <svg width="100%" height="100%" viewBox="0 0 820 510" preserveAspectRatio="none">
+    <g fill="url(#nursery-cloud)">
+      <path d="M-50 264Q184 466 408 221T878 213Q671 60 408 261T-50 320" opacity=".54" />
+      <path
+        d="M-70 284C146 459 300 326 429 203S718 72 886 196C648 48 527 140 427 233S122 448-70 284"
+        opacity=".38"
+      />
+    </g>
+    <path
+      d={faintStars}
+      stroke="#cae0ff"
+      stroke-linecap="round"
+      stroke-opacity=".53"
+      stroke-width="1.24"
+    />
+  </svg>
+  <svg x="63%" y="40%" width="66%" height="75%" viewBox="0 0 480 320">
+    <g transform="rotate(-24 264 156)">
+      <ellipse
+        cx="264"
+        cy="156"
+        rx="216"
+        ry="52"
+        fill="none"
+        stroke="url(#nursery-rings)"
+        stroke-width="16"
+      />
+      <ellipse
+        cx="264"
+        cy="156"
+        rx="239"
+        ry="59"
+        fill="none"
+        stroke="#8690b1"
+        stroke-opacity=".46"
+      />
+      <circle
+        cx="264"
+        cy="156"
+        r="123"
+        fill="url(#nursery-planet)"
+        stroke="#8db1d1"
+        stroke-opacity=".35"
+      />
+      <clipPath id="planet-limb">
+        <circle cx="264" cy="156" r="123" />
+      </clipPath>
+      <g clip-path="url(#planet-limb)">
+        <path
+          d="M135 66Q228 135 396 60V79Q239 153 135 66M121 108Q260 185 403 101V130Q245 206 121 108"
+          fill="#b2bfd4"
+          opacity=".13"
+        />
+        <path
+          d="M135 92Q230 168 396 86M133 98Q243 187 396 99"
+          stroke="#b3d9ef"
+          opacity=".2"
+          fill="none"
+        />
+        <path d="M201 24Q378 147 170 283L413 295V30Z" fill="#10183a" opacity=".32" />
+      </g>
+      <path
+        d="M56 156a208 48 0 0 0 416 0m-435 0a227 57 0 0 0 454 0"
+        fill="none"
+        stroke="url(#nursery-rings)"
+        stroke-width="6"
+      />
+      <path
+        d="M142 132a125 125 0 0 1 195-77"
+        fill="none"
+        stroke="#acc5d8"
+        stroke-opacity=".27"
+      />
+    </g>
+  </svg>
+  <svg x="15%" y="9%" width="15%" height="23%" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="35" fill="url(#nursery-cloud)" />
+    <circle
+      cx="50"
+      cy="50"
+      r="21"
+      fill="url(#nursery-planet)"
+      stroke="#afc6db"
+      stroke-opacity=".47"
+    />
+    <path d="M62 33a21 21 0 1 0-22 36 23 23 0 0 1 22-36" fill="#9cb2cf" opacity=".55" />
+  </svg>
+</svg>
