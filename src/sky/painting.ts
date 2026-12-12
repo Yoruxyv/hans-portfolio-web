@@ -636,8 +636,14 @@ function createPainting(
 
     return { stamp, body: stamp, parent: hero, dispose: undefined };
   }
+  function canLaunch(prepare?: PrepareFlight) {
+    // A keyboard release can precede the first intersection or dialog observer.
+    // The caller checks the motion preference and passage checks the live bounds.
+    if (prepare) return !signal.aborted && !document.hidden;
+    return active();
+  }
   function launchStar(x: number, y: number, prepare?: PrepareFlight) {
-    if (!active()) return false;
+    if (!canLaunch(prepare)) return false;
     if (!prepare && innerHeight < 250) return launchFromNight?.() ?? false;
     const flight = prepare ? prepare(hero) : meteor(x, y);
     if (!flight) return false;

@@ -23,7 +23,7 @@ export function passage(
   const box = parent.getBoundingClientRect();
 
   // Match the preview in screen space, then let the painting carry it.
-  if (!box.width) return undefined;
+  if (!box.width || box.bottom <= 86 || box.top >= innerHeight) return undefined;
   const view = stamp.viewBox.baseVal;
   const ratio = box.width / view.width;
   const top = box.top - view.y * ratio;

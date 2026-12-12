@@ -121,7 +121,7 @@ function mountPage() {
   mountOptional('discovery controls', () => {
     mountDiscovery(
       (x, y) => painting?.stir(x, y),
-      (...args) => motion() && (painting?.launchStar(...args) ?? false),
+      (...args) => !suspended && motion() && (painting?.launchStar(...args) ?? false),
       signal,
     );
   });

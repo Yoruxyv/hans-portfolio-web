@@ -192,6 +192,37 @@ test('failed setup releases the partial scene before retry', async ({ page }) =>
   await expect(page.locator(style)).toHaveCount(1);
 });
 
+test('a keyboard release can precede the first painting intersection', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.IntersectionObserver = class extends IntersectionObserver {
+      override observe(element: Element) {
+        const start = () => {
+          super.observe(element);
+        };
+        if (element.matches('.painted-scene'))
+          window.addEventListener('observe-painting', start, { once: true });
+        else start();
+      }
+    };
+  });
+  await page.goto('./');
+  await open(page);
+  await create(page);
+  await page.keyboard.press('Enter');
+  const flight = page.locator('.painted-creation[data-creation="comet"]');
+  await expect(flight).toHaveCount(1);
+  await expect(page.locator('#living-painting')).toHaveAttribute(
+    'data-motion',
+    'paused',
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event('observe-painting')));
+  await expect(page.locator('#top')).toHaveAttribute('data-art-motion', 'playing');
+  await expect(flight).toHaveCount(1);
+  await expect(page.locator(trigger)).toBeFocused();
+});
+
 test('release definitions expire even when the animation cannot finish', async ({
   page,
 }) => {
