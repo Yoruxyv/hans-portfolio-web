@@ -20,9 +20,13 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     frame = 0,
     last = 0;
   const fixed = () => still() || paused;
-  function request() {
-    if (!frame && !suspended && dialog.open && !signal.aborted)
-      frame = requestAnimationFrame(tick);
+  function request(action = false) {
+    if (suspended || !dialog.open || signal.aborted) return;
+    // A still pose and its live description must not wait for a throttled frame.
+    if (action && fixed()) {
+      cancelAnimationFrame(frame);
+      tick(performance.now());
+    } else if (!frame) frame = requestAnimationFrame(tick);
   }
   const tick = (now: number) => {
     frame = 0;
@@ -103,7 +107,7 @@ export function mount({ scene, signal, dialog, still }: Visit) {
       down,
       pressed !== undefined,
     );
-    request();
+    request(down);
   };
   const release = (e: PointerEvent) => {
     if (e.pointerId === pressed) cancel();
@@ -133,7 +137,7 @@ export function mount({ scene, signal, dialog, still }: Visit) {
       visitor.point(key === 'Enter' ? head : aim, true, false);
     else return;
     event.preventDefault();
-    request();
+    request(true);
   });
   on(toggle, 'click', () => {
     paused = !paused;

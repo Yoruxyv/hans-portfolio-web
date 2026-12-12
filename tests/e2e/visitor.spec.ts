@@ -125,6 +125,27 @@ test('the window tracks its own bounds and dismisses on the backdrop', async ({
   await expect(stage).toHaveCount(0);
 });
 
+test('still poses and descriptions respond without an animation frame', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(60_000));
+  await page.goto('./');
+  await page.locator(opener).press('Enter');
+  const stage = page.locator(field);
+  await expect(stage).toBeVisible();
+  const box = await stage.boundingBox();
+  if (!box) throw new Error('Missing scene');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 4);
+  const status = page.locator('#visitor-dialog [role=status][data-pet]');
+  await expect(status).toContainText('A white paw');
+  await stage.press('Enter');
+  await expect(status).toContainText('The kitten leans');
+  await expect(stage.locator('#mv-blink')).toHaveAttribute('opacity', '1');
+  await expect(page.locator('.visitor-tale .pet')).toBeVisible();
+});
+
 test('the story follows play, a slow blink and sleep without moving the sill', async ({
   page,
 }) => {
