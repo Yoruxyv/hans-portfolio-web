@@ -570,6 +570,9 @@ function createPainting(
     const box = surface.getBoundingClientRect();
     return { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height };
   }
+  function isSky(point: { x: number; y: number }) {
+    return point.x > 0.02 && point.x < 0.98 && point.y > 0.025 && point.y < 0.7;
+  }
   function skyPoint(event: MouseEvent) {
     if (
       event.target instanceof Element &&
@@ -577,9 +580,7 @@ function createPainting(
     )
       return;
     const point = uvAt(event.clientX, event.clientY);
-    if (point.x > 0.02 && point.x < 0.98 && point.y > 0.025 && point.y < 0.7)
-      return point;
-    return undefined;
+    return isSky(point) ? point : undefined;
   }
   function recordInteraction(kind: string) {
     interactions++;

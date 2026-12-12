@@ -44,7 +44,7 @@ The new artwork and motion code were authored for the portfolio. The dust lanes,
 
 ## Performance limits
 
-The approved local release measured 15,296 of 15,360 gzip bytes for JavaScript and 20,375 of 20,480 for CSS. That leaves 64 and 105 bytes respectively. Five Lighthouse runs per profile averaged 100 on desktop and 95 on mobile, exactly the mobile performance threshold. These measurements describe the prototype before branch reconciliation. Hosted checks govern the submitted revision.
+The local release after review fixes measured 15,318 of 15,360 gzip bytes for JavaScript and 20,375 of 20,480 for CSS. That leaves 42 and 105 bytes respectively. Five Lighthouse runs per profile averaged 100 on desktop and 95 on mobile, exactly the mobile performance threshold. Lighthouse measurements describe the approved prototype before branch reconciliation. Hosted checks govern the submitted revision.
 
 With Pixel 7 touch emulation and 4× CPU slowdown, each flight measured 16.7 ms between animation callbacks at the median and 33.4 ms at the 95th percentile. Each included one gap over 50 ms. Callback intervals do not measure actual frame presentation on physical devices. The next investigation should examine build costs and frame pacing separately. All existing budgets remain in force.
 

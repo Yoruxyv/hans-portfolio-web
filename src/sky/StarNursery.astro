@@ -80,8 +80,11 @@ function announcements(key: 'home.nurserySky' | 'home.nurseryReady') {
     ></span>
   </div>
 </dialog>
-<CelestialShapes />
-<SkyPassages />
+<!-- Definitions must not create a line box below the footer. -->
+<div style="position: absolute; width: 0; height: 0; line-height: 0" aria-hidden="true">
+  <CelestialShapes />
+  <SkyPassages />
+</div>
 <span
   class="sr-only"
   role="status"

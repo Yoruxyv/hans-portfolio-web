@@ -100,7 +100,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     [32, 74, 2, 71, 65],
     [37, 16, 1, 64],
     [48, 66, 69, 60, 54],
-  ];
+  ].map((path) => path.flatMap((index) => masterStars[index] ?? []));
   function data(name: string, value: string | boolean | number) {
     const string = String(value);
     for (const dataset of datasets)
@@ -268,9 +268,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     let visibility = 1;
     let previous: Point | undefined;
     context.beginPath();
-    for (const index of path) {
-      const star = masterStars[index];
-      if (!star) return;
+    for (const star of path) {
       const point = starPosition(star);
       if (previous) {
         const spanLength = Math.hypot(point.x - previous.x, point.y - previous.y);
