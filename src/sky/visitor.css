@@ -59,6 +59,8 @@
 .visitor-stage {
   position: relative;
   isolation: isolate;
+  /* Composite the moving scene separately from the blurred backdrop until dismissal. */
+  will-change: transform;
   margin-inline: var(--gutter);
   border-radius: 12px;
   overflow: hidden;
@@ -236,10 +238,9 @@
     width: min(100vw - 32px, 160dvh + 112px);
   }
   [data-visitor] {
-    grid-template: minmax(var(--bar), 1fr) auto auto minmax(0, 0.8fr) / minmax(
-        0,
-        1fr
-      ) clamp(180px, 28vw, 232px);
+    grid-template:
+      minmax(var(--bar), 1fr) auto auto minmax(0, 0.8fr) / minmax(0, 1fr)
+      clamp(180px, 28vw, 232px);
     padding-right: 9px;
   }
   .visitor-stage {
