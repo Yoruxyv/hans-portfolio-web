@@ -184,6 +184,18 @@ it('reports hoisted resources, hidden payloads, duplicate membership and undecla
   );
 });
 
+it('reports each missing file and source without consuming the reviewed inventory', () => {
+  const incomplete = structuredClone(approved);
+  incomplete.files = incomplete.files.filter((file) => file.path !== 'id.txt');
+  const partial = structuredClone(chunks);
+  partial[1]?.modules.splice(0);
+  expect(performanceAccounting(incomplete, partial, ownership).issues).toEqual([
+    'Missing file: id.txt',
+    'Missing module: scene.ts',
+  ]);
+  expect(performanceAccounting(approved, chunks, ownership).issues).toEqual([]);
+});
+
 it('rejects unsolicited, wrong-locale and stale requests even after a long idle or a previous selection', () => {
   const request = { kind: 'request', path: 'scene.js', generation: 1 } as const;
   const select = { kind: 'select', owner: 'scene', generation: 1 } as const;

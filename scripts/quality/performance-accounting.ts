@@ -146,21 +146,20 @@ function checkChunks(
 
 function checkMembership(chunks: Chunk[], review: Ownership, issues: string[]) {
   const source = new Set<string>();
+  const missing = new Set(review.modules.keys());
   for (const chunk of chunks) {
+    const owner = review.files.get(chunk.file)?.owner;
     for (const { id, bytes } of chunk.modules) {
       if (bytes === 0) continue;
       const key = id.replaceAll('\\', '/').replace(/[?#].*$/, '');
       if (source.has(key)) issues.push('Duplicate module: ' + key);
       source.add(key);
-      if (
-        !review.modules.has(key) ||
-        review.modules.get(key) !== review.files.get(chunk.file)?.owner
-      )
+      missing.delete(key);
+      if (!review.modules.has(key) || review.modules.get(key) !== owner)
         issues.push('Module owner mismatch: ' + key);
     }
   }
-  for (const id of review.modules.keys())
-    if (!source.has(id)) issues.push('Missing module: ' + id);
+  for (const id of missing) issues.push('Missing module: ' + id);
 }
 
 function requestIssue(
@@ -220,18 +219,30 @@ export function requestIssues(
 
 function inventoryIssues(report: Report, review: Ownership) {
   const issues: string[] = [];
+  const missing = new Set(review.files.keys());
   for (const file of report.files) {
+    missing.delete(file.path);
     const expected = review.files.get(file.path);
     if (!expected?.owner) issues.push('Unassigned file: ' + file.path);
     else if (expected.sha256 !== file.sha256) issues.push('Changed file: ' + file.path);
   }
-  for (const path of review.files.keys()) {
-    if (!report.files.some((f) => f.path === path))
-      issues.push('Missing file: ' + path);
-  }
+  for (const path of missing) issues.push('Missing file: ' + path);
   for (const paths of report.duplicatePaths)
     issues.push('Duplicate response: ' + paths.join(', '));
   return issues;
+}
+
+function checkRoute(
+  route: Report['routes'][number],
+  review: Ownership,
+  issues: string[],
+) {
+  if (review.templates.get(route.file) !== route.templateSha256)
+    issues.push('Changed template content: ' + route.file);
+  for (const path of [...route.entry, ...route.hintedPaths]) {
+    if (review.files.get(path)?.owner !== 'page')
+      issues.push('Automatic dependency: ' + path);
+  }
 }
 
 /** Compare the recursive inventory, browser entry closures and Vite output. */
@@ -242,14 +253,7 @@ export function performanceAccounting(
 ) {
   const issues = inventoryIssues(report, review);
   checkChunks(report, chunks, review, issues);
-  for (const route of report.routes) {
-    if (review.templates.get(route.file) !== route.templateSha256)
-      issues.push('Changed template content: ' + route.file);
-    for (const path of [...route.entry, ...route.hintedPaths]) {
-      if (review.files.get(path)?.owner !== 'page')
-        issues.push('Automatic dependency: ' + path);
-    }
-  }
+  for (const route of report.routes) checkRoute(route, review, issues);
   return { issues, distribution: distributionByOwner(report, review) };
 }
 
