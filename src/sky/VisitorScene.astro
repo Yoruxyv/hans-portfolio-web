@@ -6,15 +6,30 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 ---
 
 <div data-visitor>
-  <VisitorRoom />
-  <div
-    class="visitor-field"
-    tabindex="0"
-    role="application"
-    aria-label={t('home.visitorTitle')}
-    aria-describedby="visitor-guide"
-  >
-    <VisitorKitten />
+  <h2>{t('home.visitorTitle')}</h2>
+  <div class="visitor-stage">
+    <VisitorRoom />
+    <div
+      class="visitor-field"
+      tabindex="0"
+      role="application"
+      aria-label={t('home.visitorTitle')}
+      aria-describedby="visitor-guide"
+    >
+      <VisitorKitten />
+    </div>
+  </div>
+  <div class="visitor-caption">
+    <div class="visitor-tale">
+      <span>{t('home.visitorStory')}</span>
+      <span class="bat">{t('home.visitorPlay')}</span>
+      <span class="pet">{t('home.visitorAffection')}</span>
+      <span class="doze">{t('home.visitorSleep')}</span>
+    </div>
+    <div class="visitor-hint" aria-hidden="true">
+      <span>{t('home.visitorHint')}</span>
+      <span>{t('home.visitorKeys')}</span>
+    </div>
   </div>
   <p class="sr-only" id="visitor-guide">
     {t('home.visitorGuide')}

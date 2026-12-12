@@ -1,3 +1,4 @@
+import { observeSize } from '@/shared/observe-size';
 import { listeners } from '@/shared/listen';
 import { reducedMotionQuery } from './preference';
 import type { LaunchStar } from './painting';
@@ -14,11 +15,12 @@ interface Controls {
   cancel: () => void;
   sync: (paused: boolean) => void;
   resize: () => void;
+  surface?: Element;
 }
 export type Setup = (visit: Visit) => Controls;
 function run(visit: Visit, mount: Setup) {
   const { dialog, signal } = visit;
-  const { cancel, sync, resize } = mount(visit);
+  const { cancel, sync, resize, surface } = mount(visit);
   const on = listeners(signal);
   let suspended = false;
   const update = () => {
@@ -37,7 +39,8 @@ function run(visit: Visit, mount: Setup) {
   });
   on(document, 'visibilitychange', update);
   on(matchMedia(reducedMotionQuery), 'change', update);
-  on(window, 'resize', resize);
+  if (surface) observeSize(surface, resize, signal);
+  else on(window, 'resize', resize);
   resize();
   update();
 }

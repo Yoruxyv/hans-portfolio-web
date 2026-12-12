@@ -30,11 +30,14 @@ for (const [path, title, pet] of [
       expect(requests).toEqual([]);
       await window.press('Enter');
       const dialog = page.getByRole('dialog', { name: title });
+      await expect(dialog.getByRole('heading', { name: title })).toBeVisible();
+      await expect(dialog.locator('.visitor-tale span:first-child')).toBeVisible();
       await expect(dialog.locator(face)).toHaveAttribute('transform', /translate/);
       await expect(dialog.locator(motion)).toBeHidden();
       await expect(dialog.locator('.desk-close')).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(dialog.getByRole('application')).toBeFocused();
+      await expect(dialog.locator('.visitor-hint span:last-child')).toBeVisible();
       const before = await page.locator('#mv-moth').getAttribute('transform');
       await page.keyboard.press('ArrowLeft');
       await expect(page.locator('#mv-moth')).not.toHaveAttribute(
@@ -45,6 +48,7 @@ for (const [path, title, pet] of [
       await page.keyboard.press('Enter');
       await expect(dialog.locator('[data-pet]')).toContainText(pet);
       await expect(page.locator('#mv-blink')).toHaveAttribute('opacity', '1');
+      await expect(dialog.locator('.visitor-tale .pet')).toBeVisible();
       expect(
         await dialog.evaluate((el) => el.getAnimations({ subtree: true }).length),
       ).toBe(0);
@@ -69,6 +73,85 @@ for (const [path, title, pet] of [
     },
   );
 }
+
+test('the window tracks its own bounds and dismisses on the backdrop', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await page.locator(opener).press('Enter');
+  const dialog = page.locator('#visitor-dialog');
+  const stage = dialog.locator(field);
+  await expect(stage).toBeVisible();
+  const box = await dialog.boundingBox();
+  if (!box) throw new Error('Window unavailable');
+  expect(box.width).toBeLessThan(1200);
+  expect(box.height).toBeLessThan(850);
+
+  // Only the dialog changes width. A viewport resize listener would miss this.
+  await dialog.evaluate((el) => {
+    el.style.width = '490px';
+  });
+  await expect
+    .poll(() =>
+      stage.evaluate((el) => {
+        const art = el.querySelector('svg')?.viewBox.baseVal;
+        return art
+          ? Math.abs(art.width / art.height - el.clientWidth / el.clientHeight)
+          : 1;
+      }),
+    )
+    .toBeLessThan(0.001);
+  await expect(dialog.locator('.visitor-room')).toHaveAttribute('data-compact', '');
+  const area = await stage.boundingBox();
+  if (!area) throw new Error('Missing scene');
+  const x = area.x + area.width * 0.3,
+    y = area.y + area.height * 0.27;
+  await page.mouse.click(x, y);
+  await expect
+    .poll(() =>
+      page.locator('#mv-moth').evaluate(
+        (moth, point) => {
+          const matrix = moth instanceof SVGGraphicsElement && moth.getScreenCTM();
+          return matrix ? Math.hypot(matrix.e - point.x, matrix.f - point.y) : Infinity;
+        },
+        { x, y },
+      ),
+    )
+    .toBeLessThan(5);
+  await page.mouse.click(4, 450);
+  await expect(page.locator(opener)).toBeFocused();
+  await expect(stage).toHaveCount(0);
+});
+
+test('the story follows play, a slow blink and sleep without moving the sill', async ({
+  page,
+}) => {
+  // Drive the actual animation clock, including the cat's quiet interval.
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(60_000));
+  await page.setViewportSize({ width: 320, height: 560 });
+  await page.goto('./');
+  await page.locator(opener).press('Enter');
+  const stage = page.locator(field);
+  await expect(stage).toBeVisible();
+  const before = await stage.boundingBox();
+  await stage.press('Space');
+  await page.clock.runFor(800);
+  await expect(page.locator('.visitor-tale .bat')).toHaveCSS('opacity', '1');
+  await stage.press('Enter');
+  await page.clock.runFor(500);
+  await expect(page.locator('.visitor-tale .pet')).toHaveCSS('opacity', '1');
+  await page.clock.runFor(5500);
+  await expect(page.locator('.visitor-tale .doze')).toHaveCSS('opacity', '1');
+  expect(await stage.boundingBox()).toEqual(before);
+  await stage.press('ArrowRight');
+  await page.clock.runFor(100);
+  await expect(page.locator('.visitor-tale .doze')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator(opener)).toBeFocused();
+});
 
 test('a failed common import and a tampered window are recoverable', async ({
   page,
@@ -130,11 +213,18 @@ test.describe('touch and lifecycle', () => {
     await page.locator(opener).tap();
     const status = page.locator('[data-pet]');
     await expect(status).toContainText('moth hovers');
-    await page.locator(field).tap({ position: { x: 270, y: 181 } });
+    const area = await page.locator(field).boundingBox();
+    if (!area) throw new Error('Missing mobile scene');
+    expect(area.height).toBeGreaterThan(470);
+    await page
+      .locator(field)
+      .tap({ position: { x: area.width * 0.75, y: area.height * 0.19 } });
     await expect(status).toContainText('stretches');
     await page.locator(motion).tap();
     await expect(page.locator(motion)).toHaveAccessibleName('Resume animation');
-    await page.locator(field).tap({ position: { x: 310, y: 522 } });
+    await page
+      .locator(field)
+      .tap({ position: { x: area.width * 0.88, y: area.height * 0.75 } });
     await expect(status).toContainText('white paw');
     await page.locator(motion).tap();
     const head = page.locator(face);

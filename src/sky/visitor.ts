@@ -24,7 +24,7 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     if (!frame && !suspended && dialog.open && !signal.aborted)
       frame = requestAnimationFrame(tick);
   }
-  function tick(now: number) {
+  const tick = (now: number) => {
     frame = 0;
     if (!dialog.open || document.hidden || signal.aborted) return;
     const elapsed = now - last;
@@ -38,12 +38,17 @@ export function mount({ scene, signal, dialog, still }: Visit) {
       pressed !== undefined,
     );
     last = now;
-    const message = status?.dataset[state];
-    if (status && message && message !== status.textContent)
+    const message = status.dataset[state];
+    if (message && message !== status.textContent) {
       status.textContent = message;
+      // Let a story beat linger through the smaller tracking movements.
+      if (state === 'bat' || state === 'pet' || state === 'doze')
+        scene.dataset.moment = state;
+      else if (scene.dataset.moment === 'doze') delete scene.dataset.moment;
+    }
     draw(fixed());
     if (!fixed()) request();
-  }
+  };
   const cancel = () => {
     const id = pressed;
     pressed = undefined;
@@ -61,10 +66,11 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     if (!hidden) tick(performance.now());
   };
   const resize = () => {
-    cancel();
     const width = field.clientWidth || 1,
       height = field.clientHeight || 1;
     const W = (900 * width) / height;
+    if (W === visitor.window.W) return;
+    cancel();
     const { R, sill, compact } = visitor.resize(W);
     const view = `${-W / 2} 0 ${W} 900`;
     art.setAttribute('viewBox', view);
@@ -142,5 +148,5 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     },
     { once: true },
   );
-  return { cancel, sync, resize };
+  return { cancel, sync, resize, surface: field };
 }
