@@ -94,7 +94,7 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     if (!w || !h) return;
     cancel();
     model.resize((900 * w) / h);
-    sizeCanvas(field, w, h, Math.min(devicePixelRatio, 2, Math.sqrt(638000 / w / h)));
+    sizeCanvas(field, w, h, Math.min(devicePixelRatio, 2, Math.sqrt(318000 / w / h)));
     if (!suspended) paint();
   };
   const coords = (e: PointerEvent) => {
@@ -183,6 +183,6 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     cancel();
     field.width = field.height = mirror.canvas.width = mirror.canvas.height = 1;
   });
-  sizeCanvas(mirror.canvas, 768, 256, 1);
+  sizeCanvas(mirror.canvas, 576, 192, 1);
   return { cancel, sync, resize, surface: field };
 }

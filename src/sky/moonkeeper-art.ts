@@ -127,30 +127,30 @@ export function painter(
       (field.height * 641) / 900,
       0,
       0,
-      768,
-      256,
+      576,
+      192,
     );
-    for (let i = 0; i < 86; i++) {
-      const u = i / 86;
+    for (let i = 0; i < 64; i++) {
+      const u = i / 64;
       const shift =
         (2 + 14 * u) * (sin(3.13 * i + 0.84 * t) + 0.59 * sin(i * 2.26 - 1.46 * t));
       c.drawImage(
         mirror.canvas,
         0,
-        253 - 207 * u,
-        768,
+        189 - 155 * u,
+        576,
         3,
         -width / 2 - 26 + shift,
         641 + 259 * u,
         width + 52,
-        4.5,
+        5.5,
       );
     }
     c.fillStyle = '#14132c40';
     c.fillRect(-width / 2, 641, width, 259);
     c.fillStyle = pearl;
-    for (let i = 0; i < 240; i++) {
-      const u = i / 240;
+    for (let i = 0; i < 170; i++) {
+      const u = i / 170;
       c.globalAlpha = 0.3 + 0.29 * sin(t * 1.66 + i * 17);
       c.fillRect(
         (23 + u * 166) * sin(i * 29) + 9 * cos(t + i),
@@ -174,7 +174,7 @@ export function painter(
     c.setTransform(field.width / width, 0, 0, field.height / 900, field.width / 2, 0);
     c.save();
     c.scale(Math.max(0.67, width / 1536), 1);
-    c.drawImage(art, 0, 0, 576, 239, -768, 0, 1536, 642);
+    if (dark < 1) c.drawImage(art, 0, 0, 576, 239, -768, 0, 1536, 642);
     c.globalAlpha = dark;
     c.drawImage(art, 0, 241, 576, 238, -768, 0, 1536, 642);
     c.fillStyle = pearl;

@@ -147,7 +147,7 @@ it('accounts for the complete package and its per-locale increment separately', 
 });
 
 it('charges binary textures to their scene and rejects references across owners', () => {
-  const texture = '_astro/moonkeeper.abcdefgh.avif';
+  const texture = '_astro/moonkeeper.abcdefgh.webp';
   const report = measure(start, {
     ...assets,
     'scene.js': "export const texture='/portfolio/" + texture + "'",

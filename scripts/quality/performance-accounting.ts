@@ -143,7 +143,12 @@ function checkChunks(
     )
       issues.push('Chunk edges differ: ' + chunk.file);
   }
-  // A literal image URL survives bundling outside the JS import graph.
+  checkMedia(scripts, review, issues);
+  checkMembership(chunks, review, issues);
+}
+
+// A literal image URL survives bundling outside the JS import graph.
+function checkMedia(scripts: Report['modules'], review: Ownership, issues: string[]) {
   for (const script of scripts) {
     const owner = review.files.get(script.path)?.owner;
     for (const path of script.media) {
@@ -151,7 +156,6 @@ function checkChunks(
         issues.push('Media owner mismatch: ' + script.path + ' → ' + path);
     }
   }
-  checkMembership(chunks, review, issues);
 }
 
 function checkMembership(chunks: Chunk[], review: Ownership, issues: string[]) {

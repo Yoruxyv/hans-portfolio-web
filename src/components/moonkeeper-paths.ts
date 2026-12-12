@@ -57,7 +57,8 @@ function bank(side: number) {
       const left: string[] = [],
         right: string[] = [];
       for (let i = 1; i <= 7; i++) {
-        const w = round(height * (0.027 + 0.014 * i) * (0.7 + 0.6 * random()));
+        // Mirror the winding with the bank so overlapping trees fill the shore.
+        const w = -side * round(height * (0.027 + 0.014 * i) * (0.7 + 0.6 * random()));
         const tip = round(y - height + (i * height) / 7);
         const branch = (direction: number) => `${x + direction * w} ${tip}`;
         left.push(branch(-1), `${x - round(0.38 * w)} ${tip - 1}`);
