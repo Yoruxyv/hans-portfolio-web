@@ -85,6 +85,7 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 
   .lightbox img {
     display: block;
+    aspect-ratio: var(--lightbox-ratio);
     flex: 0 1 auto;
     min-height: 0;
     min-width: 0;

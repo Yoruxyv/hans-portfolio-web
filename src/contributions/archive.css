@@ -162,12 +162,12 @@
   padding: 0;
   margin: 0;
 }
-/* Keep headings and anchored navigation laid out. Once rendered, retain each
-   list's measured height. Filtering and print need exact row geometry. */
-@media screen {
+/* Defer stacked rows on narrow screens. Wide layouts, filtering and print
+   need exact row heights for anchored navigation and scroll restoration. */
+@media screen and (max-width: 800px) {
   .pr-list:not(:has([hidden])) {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto calc(var(--rows) * 100px);
+    contain-intrinsic-block-size: auto calc(var(--rows) * 152px);
   }
 }
 .pr-row {
@@ -288,9 +288,6 @@
   }
 }
 @media (max-width: 800px) {
-  .pr-list:not(:has([hidden])) {
-    contain-intrinsic-block-size: auto calc(var(--rows) * 152px);
-  }
   .contribution-intro {
     gap: 30px;
   }
