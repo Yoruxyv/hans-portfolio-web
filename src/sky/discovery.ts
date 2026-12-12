@@ -1,4 +1,4 @@
-import { listeners } from '@/shared/listen';
+import { listeners, onAbort } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { bindVillageWindows } from './village';
 import type { LaunchStar } from './painting';
@@ -53,12 +53,8 @@ export function mountDiscovery(
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   });
-  signal.addEventListener(
-    'abort',
-    () => {
-      clearTimeout(timeout);
-      cancelAnimationFrame(frame);
-    },
-    { once: true },
-  );
+  onAbort(signal, () => {
+    clearTimeout(timeout);
+    cancelAnimationFrame(frame);
+  });
 }

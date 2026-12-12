@@ -143,7 +143,19 @@ function checkChunks(
     )
       issues.push('Chunk edges differ: ' + chunk.file);
   }
+  checkMedia(scripts, review, issues);
   checkMembership(chunks, review, issues);
+}
+
+// A literal image URL survives bundling outside the JS import graph.
+function checkMedia(scripts: Report['modules'], review: Ownership, issues: string[]) {
+  for (const script of scripts) {
+    const owner = review.files.get(script.path)?.owner;
+    for (const path of script.media) {
+      if (!owner || review.files.get(path)?.owner !== owner)
+        issues.push('Media owner mismatch: ' + script.path + ' → ' + path);
+    }
+  }
 }
 
 function checkMembership(chunks: Chunk[], review: Ownership, issues: string[]) {
@@ -267,7 +279,12 @@ export function performanceAccounting(
 }
 
 function distributionByOwner(report: Report, review: Ownership) {
-  const owners = new Set([...review.files.values()].map((asset) => asset.owner));
+  const owners = new Set(
+    [...review.files.values()].flatMap(({ owner, consumers }) => [
+      owner,
+      ...(consumers ?? []),
+    ]),
+  );
   return [...owners].map((owner) => {
     const assets = report.files.filter((f) => {
       const asset = review.files.get(f.path);
@@ -289,6 +306,9 @@ function distributionByOwner(report: Report, review: Ownership) {
         raw: bytes(/./, 'raw'),
         brotli: bytes(/./, 'brotli'),
         text,
+        binary: included
+          .filter((f) => !f.compress)
+          .reduce((total, f) => total + f.raw, 0),
         js: bytes(/\.[cm]?js$/i, 'brotli'),
         decodedJs: bytes(/\.[cm]?js$/i, 'raw'),
         css: bytes(/\.css$/i, 'brotli'),

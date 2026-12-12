@@ -1,7 +1,14 @@
 ---
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
-import { nurseryWindow, painting, paintingSrcset, visitorWindow } from '@/sky/artwork';
+import {
+  deskWindow,
+  moonkeeperWindow,
+  nurseryWindow,
+  painting,
+  paintingSrcset,
+  visitorWindow,
+} from '@/sky/artwork';
 import VillageWindow from '@/sky/VillageWindow.astro';
 import { media } from '@/shared/media';
 interface Props {
@@ -55,18 +62,12 @@ const profile = localizedProfile(locale);
       <span class="moon-wake" aria-hidden="true"></span>
       <span class="discovery-label">{t('home.stirMoonlight')}</span>
     </button>
-    <button
-      class="sky-discovery sky-discovery-window"
-      id="window-discovery"
-      type="button"
-      data-open-desk
-      aria-controls="desk-dialog"
-      aria-haspopup="dialog"
-      aria-label={t('home.windowLabel', { name: profile.name.given })}
-    >
-      <span class="sky-window-light" aria-hidden="true"></span>
-      <span class="discovery-label">{t('home.windowHint')}</span>
-    </button>
+    <VillageWindow
+      dialog="desk-dialog"
+      position={deskWindow}
+      label={t('home.windowLabel', { name: profile.name.given })}
+      hint={t('home.windowHint')}
+    />
     <VillageWindow
       dialog="nursery-dialog"
       position={nurseryWindow}
@@ -76,6 +77,11 @@ const profile = localizedProfile(locale);
       dialog="visitor-dialog"
       position={visitorWindow}
       label={t('home.visitorWindow')}
+    />
+    <VillageWindow
+      dialog="moonkeeper-dialog"
+      position={moonkeeperWindow}
+      label={t('home.moonkeeperWindow')}
     />
   </div>
   <div class="hero-layout shell">
@@ -99,45 +105,22 @@ const profile = localizedProfile(locale);
       </div>
     </div>
   </div>
-  <div class="artwork-meta" aria-label={t('home.motionGroup')}>
-    <button
-      class="motion-toggle"
-      id="motion-toggle"
-      type="button"
-      aria-label={t('home.pauseAnimation')}
-      title={t('home.pauseArtwork')}
-      data-pause={t('home.pauseAnimation')}
-      data-resume={t('home.resumeAnimation')}
-      data-off={t('home.motionOff')}
-      data-off-label={t('home.reducedMotionLabel')}
-      data-off-title={t('home.reducedMotionTitle')}
-      data-pause-title={t('home.pauseMotionTitle')}
-      data-resume-title={t('home.resumeMotionTitle')}
+  <a
+    class="painting-credit"
+    href={painting.work}
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    <span class="painting-credit-title">{t('home.paintingTitle')}</span>Vincent van Gogh
+    · 1889
+    <svg
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.2"
+      aria-hidden="true"
     >
-      <span class="motion-icon" aria-hidden="true">
-        <i></i>
-        <i></i>
-        <i></i>
-      </span>
-      <span class="motion-label">{t('home.pauseAnimation')}</span>
-    </button>
-    <a
-      class="painting-credit"
-      href={painting.work}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <span class="painting-credit-title">{t('home.paintingTitle')}</span>Vincent van
-      Gogh · 1889
-      <svg
-        viewBox="0 0 12 12"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.2"
-        aria-hidden="true"
-      >
-        <path d="M3 9 9 3M3 3h6v6" />
-      </svg>
-    </a>
-  </div>
+      <path d="M3 9 9 3M3 3h6v6" />
+    </svg>
+  </a>
 </section>

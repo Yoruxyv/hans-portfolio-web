@@ -6,7 +6,6 @@ export function bindDialog(
   signal: AbortSignal,
 ) {
   const on = listeners(signal);
-  let opener: HTMLElement | undefined;
   let outside = false;
   const onBackdrop = (event: MouseEvent) => {
     const box = dialog.getBoundingClientRect();
@@ -28,16 +27,13 @@ export function bindDialog(
     if (outside && onBackdrop(event)) dialog.close();
     outside = false;
   });
-  on(dialog, 'close', () => {
-    if (dialog.open) return;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
-    opener = undefined;
-  });
 
   return (button: HTMLElement) => {
     if (dialog.open) return;
     outside = false;
-    opener = button;
+    // Native dismissal restores the element focused before showModal().
+    // A queued close handler could steal focus from the next window.
+    button.focus({ preventScroll: true });
     dialog.showModal();
     dialog.scrollTop = 0;
     close.focus({ preventScroll: true });

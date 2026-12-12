@@ -1,4 +1,4 @@
-import { listeners } from '@/shared/listen';
+import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import { illustrator } from './visitor-art';
 import { visitorMotion, clamp } from './visitor-motion';
@@ -144,13 +144,9 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     cancel();
     sync(suspended);
   });
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(frame);
-      cancel();
-    },
-    { once: true },
-  );
+  onAbort(signal, () => {
+    cancelAnimationFrame(frame);
+    cancel();
+  });
   return { cancel, sync, resize, surface: field };
 }

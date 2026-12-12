@@ -11,7 +11,7 @@ import { localizedPages } from '@/seo/site';
 
 type Element = DefaultTreeAdapterTypes.Element;
 type Sizes = { raw: number; gzip: number; brotli: number };
-type Edges = { eager: string[]; dynamic: string[] };
+type Edges = { eager: string[]; dynamic: string[]; media?: string[] };
 
 function sizes(body: Buffer): Sizes {
   const params = { [constants.BROTLI_PARAM_QUALITY]: 11 };
@@ -35,12 +35,18 @@ function moduleEdges(file: string, source: string): Edges {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
   const eager: string[] = [];
   const dynamic: string[] = [];
+  const media: string[] = [];
   function record(target: string[], argument?: ts.Node) {
     if (!argument || !ts.isStringLiteralLike(argument))
       throw new Error('Cannot account for a computed dependency in ' + file);
     target.push(argument.text);
   }
   function visit(node: ts.Node) {
+    if (
+      ts.isStringLiteralLike(node) &&
+      /\/_astro\/[^/]+\.(?:avif|webp|png|jpe?g)$/i.test(node.text)
+    )
+      media.push(node.text);
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier) record(eager, node.moduleSpecifier);
     }
@@ -52,7 +58,7 @@ function moduleEdges(file: string, source: string): Edges {
     ts.forEachChild(node, visit);
   }
   visit(tree);
-  return { eager, dynamic };
+  return { eager, dynamic, media };
 }
 
 function inTemplate(element: Element) {
@@ -268,6 +274,7 @@ export function performanceReport(directory: string, prefix = '/') {
       path,
       eager: edges.eager.map(resolve),
       dynamic: edges.dynamic.map(resolve),
+      media: (edges.media ?? []).map((url) => resolveEdge(base, path, url)),
     };
   });
   return {

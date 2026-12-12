@@ -1,21 +1,27 @@
 ---
 interface Props {
   dialog: string;
-  position: { x: number; y: number; compact?: { x: number; y: number } };
+  position: {
+    x: number;
+    y: number;
+    compact?: { x: number; y: number };
+  };
   label: string;
+  hint?: string;
 }
 
-const { dialog, position, label } = Astro.props;
+const { dialog, position, label, hint = label } = Astro.props;
 const { x, y, compact } = position;
 ---
 
 <button
+  id={dialog === 'desk-dialog' ? 'window-discovery' : undefined}
+  data-open-desk={dialog === 'desk-dialog' || undefined}
   class="sky-discovery sky-discovery-village"
   type="button"
   aria-label={label}
   aria-controls={dialog}
   aria-haspopup="dialog"
-  data-village-window
   style={{
     '--window-x': `${(x / 1879) * 100}%`,
     '--window-y': `${(y / 1500) * 100}%`,
@@ -26,6 +32,6 @@ const { x, y, compact } = position;
   }}
 >
   <span class="discovery-label" aria-hidden="true">
-    {label}
+    {hint}
   </span>
 </button>

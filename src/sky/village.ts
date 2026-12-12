@@ -17,9 +17,7 @@ export function bindVillageWindows(
     if (!close) continue;
 
     const open = bindDialog(dialog, close, signal);
-    const visit = button.hasAttribute('data-village-window')
-      ? bindExperience(dialog, button, close, launch, signal)
-      : undefined;
+    const visit = bindExperience(dialog, button, close, launch, signal);
     on(button, 'click', (event) => {
       if (dialog.open) return;
       const { x, y, width, height } = button.getBoundingClientRect();

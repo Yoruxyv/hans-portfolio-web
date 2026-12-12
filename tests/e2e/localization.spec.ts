@@ -9,7 +9,9 @@ test('switches languages and restores focus when closing the selector', async ({
   await page.goto('./');
   const selector = page.locator('#language-selector');
   const summary = selector.locator('summary');
-  await expect(page.locator('.github-link + #language-selector')).toBeVisible();
+  await expect(
+    page.locator('.github-link + #motion-toggle + #language-selector'),
+  ).toBeVisible();
   await summary.focus();
   await page.keyboard.press('Enter');
   await expect(selector).toHaveAttribute('open', '');

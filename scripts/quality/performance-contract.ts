@@ -45,13 +45,23 @@ const pageModules = [
   'src/sky/preference.ts',
   'src/sky/starlight.ts',
   'src/sky/village.ts',
+  'src/sky/verified.ts',
 ];
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
   (name) => 'src/sky/' + name + '.ts',
 );
-const experiences = ['nursery', 'visitor'] as const;
+const markers = new Map([
+  ['nursery', 'data-passages'],
+  ['visitor', 'id="mv-kitten"'],
+  ['moonkeeper', 'class="moonkeeper-field"'],
+]);
+const experiences = [...markers.keys()];
 const modules = new Map<string, string>([
   ['src/sky/experience.ts', 'experience'],
+  ['src/shared/moonkeeper.webp', 'moonkeeper'],
+  ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
+    (name) => ['src/sky/' + name + '.ts', 'moonkeeper'] as const,
+  ),
   ...['visitor', 'visitor-art', 'visitor-motion'].map(
     (name) => ['src/sky/' + name + '.ts', 'visitor'] as const,
   ),
@@ -63,9 +73,9 @@ const modules = new Map<string, string>([
 // Review serialized content for each locale before updating these locks.
 const templates = {
   authored: {
-    'index.html': '190bccadbceb99273e15b3a3425c65460bb16dcb640ccff2e2af8ba6daf6a6c9',
-    'id/index.html': 'ef3be2a3ca24d17baa3c127fa2ee8dd442f83e015521c988c3310a6f897bc3e4',
-    'zh/index.html': '3fd4f5891f4e91be98fad7dab1a1f105b965164566db2b2bfc9f98255748e685',
+    'index.html': 'e388c974368e92a8c573ac6659cf44d5c99aa172d7b842b96c1921879661b32a',
+    'id/index.html': '28d9dc5294e2ac5d6fd885e9a9b43587c342891e25bdfdd80e958dccdd5f9d8e',
+    'zh/index.html': '1366375ad4b1d12c442d9288e8af5ab1439318214ffd5a07a30341a072be45d8',
   },
   fixture: {
     'index.html': '3fffc4a5358ea7b434114a8f8e642e987d8496d8cb36dc7296e6a18727cc7f97',
@@ -90,7 +100,6 @@ const publicFiles = [
     'painting-depth.png',
     'painting-shader.glsl',
     'pangankita.webp',
-    'repoditor.png',
     'semantix.png',
     'starry-night.jpg',
     'tachyron.png',
@@ -199,6 +208,7 @@ function ownership(
     });
   };
   for (const path of publicFiles) assign(path);
+  assign(fixture ? 'media/repoditor.png' : 'media/repoditor.webp');
   for (const pattern of pageAssets) assign(one(paths, pattern));
   const avatar = /^profile\/[a-f0-9]{64}\.webp$/;
   if (paths.some((path) => avatar.test(path))) assign(one(paths, avatar));
@@ -207,6 +217,8 @@ function ownership(
     assign(route.file, 'page', route.file);
     validateRoute(route);
   }
+  const atlas = one(paths, /^_astro\/moonkeeper\.[\w-]{8}\.webp$/);
+  assign(atlas, 'moonkeeper');
   const common = one(paths, /^_astro\/experience\.[\w-]{8}\.js$/);
   assign(common, 'experience');
   const scripts = new Set([common]);
@@ -262,16 +274,50 @@ function checkCss(
 }
 
 function checkFragment(body: string, path: string, owner: string) {
+  const marker = markers.get(owner);
   if (
-    (owner === 'nursery' || owner === 'visitor') &&
+    marker &&
     path.endsWith('.txt') &&
     (!body.includes('data-' + owner) ||
-      !body.includes(owner === 'nursery' ? 'data-passages' : 'id="mv-kitten"') ||
+      !body.includes(marker) ||
       /\son\w+=|<(?:script|iframe|object|img|image|style|link|embed|foreignObject)\b|\s(?:src|srcset)=|\s(?:xlink:)?href\s*=\s*(?!["']#)|url\(\s*(?!#)/i.test(
         body,
       ))
   )
     throw new Error('Invalid localized fragment ' + path);
+}
+
+function checkTexture(report: Report, review: Ownership, path: string, body: string) {
+  const media = report.modules.find((m) => m.path === path)?.media ?? [];
+  const image = review.files.get(media[0] ?? '');
+  if (
+    media.length !== 1 ||
+    image?.owner !== 'moonkeeper' ||
+    !body.includes('sha256-' + Buffer.from(image.sha256, 'hex').toString('base64'))
+  )
+    throw new Error('Invalid Moonkeeper texture reference');
+}
+
+function checkSceneOwnership(body: string, path: string, owner: string) {
+  if (
+    owner !== 'moonkeeper' &&
+    /data-moonkeeper|moonkeeper-(?:field|caption|motion)|data-(?:shore|rays|loops)=/.test(
+      body,
+    )
+  )
+    throw new Error('Moonkeeper content leaked into ' + path);
+  if (
+    owner !== 'visitor' &&
+    /data-visitor|visitor-(?:field|room|motion)|mv-(?:kitten|moth)/.test(body)
+  )
+    throw new Error('Visitor content leaked into ' + path);
+  if (
+    owner !== 'nursery' &&
+    /data-nursery(?:[=>\s]|$)|nursery-(?:scene|guide|field|depth|shape|release)|id="(?:ascent|thread|creation)-(?!meteor)|painted-creation|@keyframes drift/.test(
+      body,
+    )
+  )
+    throw new Error('Nursery content leaked into ' + path);
 }
 
 function checkSources(
@@ -284,18 +330,9 @@ function checkSources(
     const asset = review.files.get(path);
     if (!asset || !/\.(?:css|js|html|txt)$/.test(path)) continue;
     const body = readFileSync(join(directory, path), 'utf8');
-    if (
-      asset.owner !== 'visitor' &&
-      /data-visitor|visitor-(?:field|room|motion)|mv-(?:kitten|moth)/.test(body)
-    )
-      throw new Error('Visitor content leaked into ' + path);
-    if (
-      asset.owner !== 'nursery' &&
-      /data-nursery(?:[=>\s]|$)|nursery-(?:scene|guide|field|depth|shape|release)|id="(?:ascent|thread|creation)-(?!meteor)|painted-creation|@keyframes drift/.test(
-        body,
-      )
-    )
-      throw new Error('Nursery content leaked into ' + path);
+    checkSceneOwnership(body, path, asset.owner);
+    if (asset.owner === 'moonkeeper' && path.endsWith('.js'))
+      checkTexture(report, review, path, body);
     if (path.endsWith('.css')) checkCss(body, base, path, review, asset.owner);
     checkFragment(body, path, asset.owner);
   }

@@ -2,7 +2,7 @@ import { sequence } from '@/shared/sequence';
 import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { observeSize } from '@/shared/observe-size';
-import { makeSprite, colors, sizeCanvas, context2D } from './starlight';
+import { makeSprite, colors, pixelRatio, sizeCanvas, context2D } from './starlight';
 type Point = { x: number; y: number };
 type Arc = { start: Point; control: Point; end: Point };
 type SpritePair = { normal: HTMLCanvasElement; bright: HTMLCanvasElement };
@@ -152,11 +152,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     height = Math.max(1, Math.round(bounds.height || innerHeight));
     // Leave room for the hero, a full Nursery field and dimension rounding.
     const pixels = width <= 800 ? 2_400_000 : 3_250_000;
-    dpr = Math.min(
-      devicePixelRatio,
-      width < 700 ? 1.35 : 1.5,
-      Math.sqrt(pixels / width / height),
-    );
+    dpr = pixelRatio(width, height, pixels, width < 700 ? 1.35 : 1.5);
     if (context) sizeCanvas(canvas, width, height, dpr);
     const count =
       width < 700

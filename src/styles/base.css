@@ -361,58 +361,6 @@ body {
     0 1px 4px #080e25;
 }
 
-.artwork-meta {
-  position: absolute;
-  z-index: 4;
-  right: max(56px, calc((100vw - 1260px) / 2));
-  bottom: 27px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 27px;
-  text-shadow: 0 2px 14px #020919;
-  pointer-events: none;
-}
-.artwork-meta > :is(button, a) {
-  pointer-events: auto;
-}
-@media (min-width: 1600px) {
-  .artwork-meta {
-    right: max(90px, calc((100vw - 1350px) / 2));
-  }
-}
-@media (max-width: 1100px) and (min-width: 801px) {
-  .artwork-meta {
-    right: 38px;
-    gap: 20px;
-  }
-}
-@media (max-width: 800px) {
-  .artwork-meta {
-    top: calc(100vw * 0.798 - 74px);
-    bottom: auto;
-    left: 24px;
-    right: 24px;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px 18px;
-    flex-wrap: wrap;
-  }
-}
-@media (max-width: 580px) {
-  .artwork-meta {
-    left: 19px;
-    right: 19px;
-    gap: 8px 6px;
-    flex-wrap: nowrap;
-  }
-}
-@media print {
-  .artwork-meta {
-    display: none !important;
-  }
-}
-
 [hidden] {
   display: none !important;
 }

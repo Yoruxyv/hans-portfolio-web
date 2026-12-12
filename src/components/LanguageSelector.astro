@@ -50,7 +50,6 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
 <style is:global>
   .language-selector {
     position: relative;
-    margin-inline-start: 12px;
     padding-inline-start: 12px;
   }
   .language-selector::before {
@@ -127,7 +126,6 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
   }
   @media (max-width: 360px) {
     .language-selector {
-      margin-inline-start: 8px;
       padding-inline-start: 8px;
     }
   }

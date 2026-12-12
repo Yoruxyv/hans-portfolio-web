@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
@@ -11,7 +12,7 @@ import {
   publicArtwork,
   selectedScreenshotNames,
 } from '@/projects/media';
-import { avatarPath } from '@/profile/snapshot';
+import { avatarByteLimit, avatarPath } from '@/profile/snapshot';
 import { depthMask } from '@/shared/painting-depth';
 import { localizedPages } from '@/seo/site';
 
@@ -96,6 +97,21 @@ for (const key of Object.keys(measured)) {
     );
   console.log(`${key}: ${size} / ${budget} bytes`);
 }
+
+// Offline checks reserve room for the largest authenticated profile.
+if (measured.lazyImages - (avatar?.length ?? 0) + avatarByteLimit > lazyImageBudget)
+  throw new Error('No room for a live avatar in the lazy image budget.');
+const sheet = assets.find((file) => /^moonkeeper\.[\w-]{8}\.webp$/.test(file));
+if (!sheet) throw new Error('Missing Moonkeeper texture.');
+const texture = await readFile(join('dist/_astro', sheet));
+const { width, height, hasAlpha } = await sharp(texture).metadata();
+if (
+  width !== 1152 ||
+  height !== 1776 ||
+  !hasAlpha ||
+  !texture.equals(await readFile('src/shared/moonkeeper.webp'))
+)
+  throw new Error('Invalid Moonkeeper texture.');
 
 const images = [
   provenance.artwork,

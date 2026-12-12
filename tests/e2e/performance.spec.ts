@@ -42,70 +42,82 @@ async function allocation(page: Page) {
     );
 }
 
-test('automatic traffic, selected resources and same-document reuse match the release graph', async ({
-  page,
-  baseURL,
-}) => {
-  if (!baseURL) throw new Error('Missing preview URL');
-  const base = new URL(baseURL);
-  const { review } = checkPerformance('dist', base.pathname);
-  const events: SessionEvent[] = [];
-  let generation = 0;
-  const screenshots: string[] = [];
-  page.on('request', (request) => {
-    const url = new URL(request.url());
-    if (url.protocol === 'data:') return;
-    const path =
-      url.origin === base.origin && url.pathname.startsWith(base.pathname)
-        ? url.pathname.slice(base.pathname.length) + url.search
-        : url.href;
-    if (/\/(?:semantix|tachyron|repoditor|pangankita)\./.test(path))
-      screenshots.push(path);
-    events.push({ kind: 'request', path: path || 'index.html', generation });
-  });
-  await page.setViewportSize({ width: 412, height: 823 });
-  await page.goto('./');
-  await page.waitForFunction(() => performance.now() >= 10000);
-  expect(screenshots).toEqual([]);
-  await page.locator('[data-inspect]').first().scrollIntoViewIfNeeded();
-  await expect.poll(() => screenshots.length).toBeGreaterThan(0);
-  await page.evaluate(() => {
-    scrollTo({ top: 0, behavior: 'instant' });
-  });
-  const cached = new Set<string>();
-  for (const owner of ['visitor', 'nursery', 'visitor', 'nursery']) {
-    const opener = page.locator(`[aria-controls="${owner}-dialog"]`);
-    const control = page.locator(`.${owner}-field`);
-    await opener.hover();
-    await opener.focus();
-    await page.waitForLoadState('networkidle');
-    generation++;
-    events.push({ kind: 'select', owner, generation });
-    const offset = events.length;
-    await opener.press('Enter');
-    await expect(control).toBeEnabled();
-    await expect(page.locator('dialog[open]')).toHaveCount(1);
-    await expect(control).toHaveCSS('touch-action', 'none');
-    await page.keyboard.press('Escape');
-    events.push({ kind: 'close', generation });
-    await expect(control).toHaveCount(0);
-    await expect(opener).toBeFocused();
-    const requests = events
-      .slice(offset)
-      .flatMap((event) => (event.kind === 'request' ? [event.path] : []));
-    const selected = [...review.files]
-      .filter(
-        ([, file]) =>
-          serves(file, owner) && (!file.route || file.route === 'index.html'),
-      )
-      .map(([path]) => path);
-    expect(requests.sort()).toEqual(
-      selected.filter((path) => !cached.has(path)).sort(),
-    );
-    for (const path of selected) cached.add(path);
-  }
-  expect(requestIssues(review, 'index.html', events)).toEqual([]);
-});
+const orders = [
+  ['visitor', 'nursery', 'moonkeeper'],
+  ['visitor', 'moonkeeper', 'nursery'],
+  ['moonkeeper', 'visitor', 'nursery'],
+  ['moonkeeper', 'nursery', 'visitor'],
+  ['nursery', 'visitor', 'moonkeeper'],
+  ['nursery', 'moonkeeper', 'visitor'],
+];
+for (const order of orders)
+  test(
+    'automatic traffic, selected resources and same-document reuse for ' +
+      order.join(' → '),
+    async ({ page, baseURL }) => {
+      if (!baseURL) throw new Error('Missing preview URL');
+      const base = new URL(baseURL);
+      const { review } = checkPerformance('dist', base.pathname);
+      const events: SessionEvent[] = [];
+      let generation = 0;
+      const screenshots: string[] = [];
+      page.on('request', (request) => {
+        const url = new URL(request.url());
+        if (url.protocol === 'data:') return;
+        const path =
+          url.origin === base.origin && url.pathname.startsWith(base.pathname)
+            ? url.pathname.slice(base.pathname.length) + url.search
+            : url.href;
+        if (/\/(?:semantix|tachyron|repoditor|pangankita)\./.test(path))
+          screenshots.push(path);
+        events.push({ kind: 'request', path: path || 'index.html', generation });
+      });
+      await page.setViewportSize({ width: 412, height: 823 });
+      await page.goto('./');
+      // Observe delayed startup work once, then check all cold permutations.
+      if (order === orders[0])
+        await page.waitForFunction(() => performance.now() >= 10000);
+      expect(screenshots).toEqual([]);
+      await page.locator('[data-inspect]').first().scrollIntoViewIfNeeded();
+      await expect.poll(() => screenshots.length).toBeGreaterThan(0);
+      await page.evaluate(() => {
+        scrollTo({ top: 0, behavior: 'instant' });
+      });
+      const cached = new Set<string>();
+      for (const owner of [...order, ...order]) {
+        const opener = page.locator(`[aria-controls="${owner}-dialog"]`);
+        const control = page.locator(`.${owner}-field`);
+        await opener.hover();
+        await opener.focus();
+        await page.waitForLoadState('networkidle');
+        generation++;
+        events.push({ kind: 'select', owner, generation });
+        const offset = events.length;
+        await opener.press('Enter');
+        await expect(control).toBeEnabled();
+        await expect(page.locator('dialog[open]')).toHaveCount(1);
+        await expect(control).toHaveCSS('touch-action', 'none');
+        await page.keyboard.press('Escape');
+        events.push({ kind: 'close', generation });
+        await expect(control).toHaveCount(0);
+        await expect(opener).toBeFocused();
+        const requests = events
+          .slice(offset)
+          .flatMap((event) => (event.kind === 'request' ? [event.path] : []));
+        const selected = [...review.files]
+          .filter(
+            ([, file]) =>
+              serves(file, owner) && (!file.route || file.route === 'index.html'),
+          )
+          .map(([path]) => path);
+        expect(requests.sort()).toEqual(
+          selected.filter((path) => !cached.has(path)).sort(),
+        );
+        for (const path of selected) cached.add(path);
+      }
+      expect(requestIssues(review, 'index.html', events)).toEqual([]);
+    },
+  );
 
 for (const reduced of [true, false]) {
   test(
@@ -164,6 +176,13 @@ for (const [name, width, height, maximum] of [
       expect(await allocation(page)).toBeLessThanOrEqual(maximum);
       await page.keyboard.press('Escape');
       await expect(page.locator(scene)).toHaveCount(0);
+      await expect(page.locator('canvas')).toHaveCount(2);
+      await page.locator('[aria-controls="moonkeeper-dialog"]').press('Enter');
+      const lake = page.locator('.moonkeeper-field');
+      await expect(lake).toBeVisible();
+      expect(await allocation(page)).toBeLessThanOrEqual(maximum);
+      await page.keyboard.press('Escape');
+      await expect(lake).toHaveCount(0);
       await expect(page.locator('canvas')).toHaveCount(2);
     });
   });

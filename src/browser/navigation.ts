@@ -1,7 +1,9 @@
+import { listeners, onAbort } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { observeSize } from '@/shared/observe-size';
 
 export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
+  const on = listeners(signal);
   const language = document.querySelector<HTMLDetailsElement>('#language-selector');
   const summary = language?.querySelector('summary');
   if (language && summary) {
@@ -9,18 +11,14 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
       if (event.target instanceof Node && !language.contains(event.target))
         language.open = false;
     };
-    document.addEventListener('click', closeOutside, { signal });
-    document.addEventListener('focusin', closeOutside, { signal });
-    language.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Escape' || !language.open) return;
-        event.preventDefault();
-        language.open = false;
-        summary.focus();
-      },
-      { signal },
-    );
+    on(document, 'click', closeOutside);
+    on(document, 'focusin', closeOutside);
+    on(language, 'keydown', (event) => {
+      if (event.key !== 'Escape' || !language.open) return;
+      event.preventDefault();
+      language.open = false;
+      summary.focus();
+    });
   }
   const header = byId('site-header');
   const progress = byId('reading-line');
@@ -66,16 +64,12 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(update);
   };
-  window.addEventListener('scroll', schedule, { passive: true, signal });
-  window.addEventListener('resize', schedule, { passive: true, signal });
-  window.addEventListener('hashchange', schedule, { signal });
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(frame);
-    },
-    { once: true },
-  );
+  on(window, 'scroll', schedule, { passive: true });
+  on(window, 'resize', schedule);
+  on(window, 'hashchange', schedule);
+  onAbort(signal, () => {
+    cancelAnimationFrame(frame);
+  });
   // The first size notification arrives after layout, including hash navigation.
   if ('ResizeObserver' in window) {
     observeSize(document.querySelector('main') ?? document.body, schedule, signal);
@@ -107,12 +101,8 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
     reset.observe(element);
     reveal.observe(element);
   }
-  signal.addEventListener(
-    'abort',
-    () => {
-      reveal.disconnect();
-      reset.disconnect();
-    },
-    { once: true },
-  );
+  onAbort(signal, () => {
+    reveal.disconnect();
+    reset.disconnect();
+  });
 }
