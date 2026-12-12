@@ -41,6 +41,7 @@ export function bindDialog(
   dialog.addEventListener(
     'close',
     () => {
+      if (dialog.open) return;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
       opener = undefined;
     },
@@ -49,6 +50,7 @@ export function bindDialog(
 
   return (button: HTMLElement) => {
     if (dialog.open) return;
+    outside = false;
     opener = button;
     dialog.showModal();
     dialog.scrollTop = 0;

@@ -28,11 +28,6 @@ const spiral = lane(105, (u, a) => {
 
 <svg class="celestial-definitions" width="0" height="0" aria-hidden="true">
   <defs>
-    <radialGradient id="warm-aura">
-      <stop stop-color="#fff4ce" stop-opacity=".86" />
-      <stop offset=".24" stop-color="#efbd76" stop-opacity=".45" />
-      <stop offset="1" stop-color="#c7854a" stop-opacity="0" />
-    </radialGradient>
     <radialGradient id="cool-aura">
       <stop stop-color="#e3f4fb" stop-opacity=".76" />
       <stop offset=".26" stop-color="#a0c5f1" stop-opacity=".44" />
@@ -43,12 +38,6 @@ const spiral = lane(105, (u, a) => {
       <stop offset=".48" stop-color="#ac91cf" stop-opacity=".36" />
       <stop offset="1" stop-color="#8c75be" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="meteor-wake">
-      <stop stop-color="#8cbbe3" stop-opacity="0" />
-      <stop offset=".64" stop-color="#b2d1ef" stop-opacity=".5" />
-      <stop offset="1" stop-color="#fff3cb" />
-    </linearGradient>
-
     <path id="celestial-core" d="M-16 0Q-2-2 0-24Q2-2 16 0Q2 2 0 24Q-2 2-16 0Z" />
     <path id="celestial-motes" d={corona} stroke-linecap="round" />
     <g id="creation-gold">
@@ -345,13 +334,6 @@ const spiral = lane(105, (u, a) => {
       />
       <circle r="26" fill="url(#warm-aura)" />
       <use href="#celestial-core" transform="scale(.65 .49)" fill="#fff5de" />
-    </g>
-    <g id="creation-meteor">
-      <path d="M-101 0Q-13-2 0-1Q3 0 0 1Q-13 2-101 0Z" fill="url(#meteor-wake)" />
-    </g>
-    <g id="creation-meteor-core">
-      <circle r="13" fill="url(#warm-aura)" />
-      <circle r="2.4" fill="#fff4ca" />
     </g>
   </defs>
 </svg>

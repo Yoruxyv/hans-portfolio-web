@@ -1,10 +1,4 @@
 export type Creation = 'gold' | 'blue' | 'comet' | 'twin' | 'ring' | 'nebula';
-export type LaunchCreation = (
-  x: number,
-  y: number,
-  kind: Creation,
-  appearance: string,
-) => boolean;
 export type Point = { x: number; y: number };
 export type Form = {
   kind: Creation;

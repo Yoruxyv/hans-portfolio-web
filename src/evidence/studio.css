@@ -29,9 +29,6 @@
 .studio-open {
   overflow: hidden !important;
 }
-.studio-open .site {
-  filter: saturate(0.8);
-}
 .studio-dialog {
   color: #e9edf8;
   background: #0a132b;
@@ -48,7 +45,7 @@
 }
 .studio-dialog::backdrop {
   background: #020713b5;
-  backdrop-filter: blur(9px);
+  backdrop-filter: saturate(0.8) blur(9px);
 }
 .studio-dialog[open] {
   animation: studio-enter 0.28s ease-out;

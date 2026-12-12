@@ -1,3 +1,4 @@
+import { byId } from '@/shared/by-id';
 import { bindDialog } from '@/browser/dialogs';
 
 function selectTab(root: Element, id: string, focus = false) {
@@ -127,11 +128,11 @@ function bindControls(content: HTMLElement, signal: AbortSignal) {
 }
 
 export function mountEvidence(signal: AbortSignal) {
-  const dialog = document.querySelector('#work-dialog');
-  const close = document.querySelector('#work-close');
-  const title = document.querySelector('#work-title');
-  const kicker = document.querySelector('#work-kicker');
-  const content = document.querySelector('#work-content');
+  const dialog = byId('work-dialog');
+  const close = byId('work-close');
+  const title = byId('work-title');
+  const kicker = byId('work-kicker');
+  const content = byId('work-content');
   if (
     !(dialog instanceof HTMLDialogElement) ||
     !(close instanceof HTMLElement) ||
@@ -147,7 +148,7 @@ export function mountEvidence(signal: AbortSignal) {
     '[data-open-project], [data-open-story]',
   )) {
     const { openProject, openStory } = button.dataset;
-    const template = document.getElementById(
+    const template = byId(
       `evidence-${openProject ? 'project-' + openProject : 'story-' + (openStory ?? '')}`,
     );
     if (!(template instanceof HTMLTemplateElement)) continue;

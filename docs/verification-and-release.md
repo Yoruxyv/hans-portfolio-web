@@ -26,6 +26,23 @@ The visual suite uses the frozen contribution fixture, bundled avatar, pinned Li
 
 Lighthouse saves all reports to `.quality/lighthouse/`. Inspect the HTML fingerprint, Lighthouse versions, browser benchmark index, LCP and Total Blocking Time when a score shifts. Use a controlled build comparison and preserve every measurement. The CLI can replay the same harness over an already-built directory with `npm run lighthouse:check -- --baseline DIRECTORY`.
 
+## Delivery budgets
+
+Run `npm run build:release` and `npm run assets:check` in the same checkout with matching environment variables. Astro saves the client graph and build digests under ignored `.quality/`. Keep that directory out of uploads. The checker compares the build with the current files, the emitted imports, [approved ownership and limits](../scripts/quality/performance-contract.ts) and serialized evidence templates. Inspect every locale's template changes before updating a digest. The visual fixture has separate locks.
+
+All byte limits below are inclusive. Measure text per response using Brotli quality 11. Keep aggregate gzip totals visible. The localized HTML gzip cap remains 43,008 bytes.
+
+| Cost                        | Combined | JavaScript |    CSS | HTML or data |
+| --------------------------- | -------: | ---------: | -----: | -----------: |
+| Initial text per locale     |   55,296 |     12,288 | 16,384 |       26,624 |
+| First activation per locale |   16,384 |      5,120 |  3,072 |        8,192 |
+
+Initial decoded JS and CSS must fit 34,816 and 81,920 bytes. Activation allows 16,384 decoded JS bytes and 81,920 bytes including binary assets. All three localized fragments and their shared package must fit 32,768 compressed text bytes. Dependencies already charged at startup count once. The 100,000,000-byte Vercel limit includes configuration and all static files.
+
+The shell owns discovery, accessible loading controls and integrity metadata. Keep the ordinary meteor independent. The Nursery loads a native module, a stylesheet and one integrity-checked fragment in parallel after selection. Vite's preload helper is redundant only while the client graph contains independently styled modules with no new static dependencies. Verify this condition and the helper ID on bundler upgrades. A document can retain one successful copy of each resource. Closing a visit releases its drawing surface, listeners and animation loop. Only an active flight may retain definitions through its animation.
+
+Run `npx --no-install tsx scripts/quality/performance-report.ts dist` to inspect the inventory with the build's `PORTFOLIO_BASE`. Run `npm run test:e2e -- performance.spec.ts nursery-loading.spec.ts` to check actual requests, retries and lifecycle. Expect zero unselected experience requests and zero new responses on same-document reopen. Inspect the module graph for delayed work beyond the observation window. Count paused canvases toward the 4 million mobile and 6 million desktop pixel limits. Measure offscreen surfaces and textures separately. Visible living art continues animating. Hidden and disposed scenes must stop.
+
 ## Windows Astro compiler file lock
 
 If Windows reports `EPERM` for a file under `node_modules/@astrojs/compiler` during install or verification, stop the dev server, preview and test commands for this checkout with `Ctrl+C`. Close this workspace in VS Code to release its Astro and TypeScript language servers. If the error persists, use Resource Monitor’s **CPU → Associated Handles** search with the filename from the error to identify the owner, then exit that specific process normally.

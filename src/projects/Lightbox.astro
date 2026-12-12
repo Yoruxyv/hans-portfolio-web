@@ -16,7 +16,7 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
   <p class="lightbox-caption" id="lightbox-caption"></p>
 </dialog>
 
-<style>
+<style is:global>
   .lightbox {
     color: #dce8ff;
     border: 1px solid #8fabdd55;
@@ -49,7 +49,7 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 
   .lightbox::backdrop {
     background: #020617e6;
-    backdrop-filter: blur(8px);
+    backdrop-filter: saturate(0.8) blur(8px);
   }
 
   .lightbox-top {
@@ -85,6 +85,7 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 
   .lightbox img {
     display: block;
+    aspect-ratio: var(--lightbox-ratio);
     flex: 0 1 auto;
     min-height: 0;
     min-width: 0;

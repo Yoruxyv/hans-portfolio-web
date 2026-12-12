@@ -1,14 +1,15 @@
+import { byId } from '@/shared/by-id';
 import { bindVillageWindows } from './village';
-import type { LaunchCreation } from './nursery-formation';
+import type { LaunchStar } from './painting';
 
 export function mountDiscovery(
   stir: (x: number, y: number) => void,
-  launch: LaunchCreation,
+  launch: LaunchStar,
   signal: AbortSignal,
 ) {
   const map = document.querySelector<HTMLElement>('.painting-map');
-  const moon = document.getElementById('moon-discovery');
-  const desk = document.getElementById('desk-dialog');
+  const moon = byId('moon-discovery');
+  const desk = byId('desk-dialog');
   if (!map || !moon || !(desk instanceof HTMLDialogElement)) return;
 
   const villageWindows = map.querySelectorAll<HTMLButtonElement>(
@@ -41,7 +42,7 @@ export function mountDiscovery(
     link.addEventListener(
       'click',
       (event) => {
-        jump = document.getElementById(link.hash.slice(1));
+        jump = byId(link.hash.slice(1));
         if (!jump) return;
         event.preventDefault();
         desk.close();

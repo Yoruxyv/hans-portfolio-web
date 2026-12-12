@@ -191,12 +191,10 @@
   opacity: 0;
   pointer-events: none;
 }
-.painted-scene[data-painting-renderer='webgl'] .living-painting,
-.painted-scene[data-painting-renderer='canvas2d'] .living-painting {
+[data-painting-renderer]:not([data-painting-renderer='static']) .living-painting {
   opacity: 1;
 }
-.painted-scene[data-painting-renderer='webgl'] .night-painting,
-.painted-scene[data-painting-renderer='canvas2d'] .night-painting {
+[data-painting-renderer]:not([data-painting-renderer='static']) .night-painting {
   opacity: 0;
 }
 
@@ -234,89 +232,15 @@
   opacity: 0.55;
   cursor: default;
 }
-.nursery-shape,
-.painted-meteor,
-.passage {
+.painted-meteor {
   position: absolute;
   z-index: 1;
   inset: 0 auto auto 0;
   pointer-events: none;
 }
-.nursery-shape,
-.painted-meteor,
-.painted-creation > g {
+.painted-meteor {
   rotate: var(--angle);
   filter: hue-rotate(var(--tint, 0deg));
-}
-.passage {
-  overflow: visible;
-}
-.painted-creation {
-  filter: drop-shadow(0 1px 7px #071739);
-  offset-path: var(--route);
-  offset-rotate: var(--course, 0deg);
-  animation: drift var(--journey) ease-in-out both;
-}
-.filigree {
-  animation: unravel var(--journey) ease-in-out both;
-}
-.ember {
-  animation: ember var(--journey) ease-in-out both;
-}
-@keyframes ember {
-  70% {
-    scale: 1;
-  }
-  to {
-    scale: 0.04;
-  }
-}
-@keyframes unravel {
-  0%,
-  25% {
-    stroke-dashoffset: 1;
-    opacity: 0;
-  }
-  48% {
-    opacity: 1;
-  }
-  74% {
-    stroke-dashoffset: 0;
-    opacity: 0.7;
-  }
-  to {
-    stroke-dashoffset: -1;
-    opacity: 0;
-  }
-}
-@keyframes drift {
-  from {
-    offset-rotate: var(--launch, 0deg);
-    translate: var(--from);
-    transform: scale(calc(var(--flight-size) * var(--unit)));
-  }
-  21% {
-    /* Keep an explicit zero waypoint through release minification. */
-    translate: var(--window, 0px);
-    transform: scale(0.42);
-  }
-  25% {
-    offset-distance: 0%;
-    offset-rotate: var(--course, 0deg);
-  }
-  44% {
-    transform: scale(2.1);
-  }
-  74% {
-    offset-distance: 100%;
-    opacity: 1;
-    transform: scale(2.5);
-  }
-  to {
-    offset-distance: 100%;
-    opacity: 0;
-    transform: scale(var(--dissolve, 4.2));
-  }
 }
 .painted-meteor {
   animation: celestial-flight 2.8s ease-out both;
@@ -371,8 +295,7 @@
 @media print {
   .living-painting,
   .sky-send,
-  .painted-meteor,
-  .passage {
+  .painted-meteor {
     display: none !important;
   }
 }
@@ -529,7 +452,7 @@
 }
 .desk-dialog::backdrop {
   background: #03091bd9;
-  backdrop-filter: blur(12px);
+  backdrop-filter: saturate(0.8) blur(12px);
 }
 @keyframes night-open {
   from {
@@ -577,7 +500,7 @@
 @keyframes desk-backdrop-reveal {
   from {
     background-color: #03091b26;
-    backdrop-filter: blur(0);
+    backdrop-filter: saturate(0.8) blur(0);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -866,4 +789,64 @@
   .artwork-meta .painting-credit svg {
     display: none;
   }
+}
+
+.sky-discovery-village {
+  min-width: 36px;
+  min-height: 36px;
+}
+.sky-discovery-village::before {
+  opacity: 0;
+}
+.sky-discovery-village .discovery-label {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+@media (pointer: coarse) {
+  .sky-discovery-village::after {
+    content: '';
+    position: absolute;
+    inset: 14px 15px;
+    border-radius: 1px;
+    background: #ffdd83;
+    box-shadow: 0 0 10px 2px #f4ca6380;
+  }
+}
+.sky-discovery-village[data-starlight]::after {
+  position: absolute;
+  inset: -34px auto auto 50%;
+  translate: -50%;
+  content: attr(data-starlight);
+  color: #fff1ba;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 0 12px #a8c6ff;
+  font-size: 22px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.desk-dialog:has([data-loading])::backdrop {
+  backdrop-filter: saturate(0.8);
+}
+.desk-dialog [data-retry] {
+  color: inherit;
+  border: 1px solid;
+  padding: 0.5em 1em;
+  background: transparent;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+.desk-dialog [data-loading] {
+  display: block;
+  padding-right: 44px;
+}
+.desk-dialog [data-loading]:empty {
+  display: none;
+}
+.desk-dialog [data-dismiss] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
 }

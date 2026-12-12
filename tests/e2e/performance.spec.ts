@@ -1,0 +1,162 @@
+import { expect, test, type Page } from '@playwright/test';
+import { checkPerformance } from '../../scripts/quality/performance-contract';
+import {
+  requestIssues,
+  type SessionEvent,
+} from '../../scripts/quality/performance-accounting';
+
+const windowButton = '[data-village-window]';
+const scene = '.nursery-field';
+
+async function watchGraphics(page: Page) {
+  await page.addInitScript(() => {
+    const contexts = new Set<HTMLCanvasElement>();
+    const get: unknown = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      'getContext',
+    )?.value;
+    if (typeof get !== 'function') throw new Error('Missing canvas API');
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, kind: string, options: unknown): unknown {
+        const result: unknown = Reflect.apply(get, this, [kind, options]);
+        if (result && /^webgl2?$/.test(kind)) {
+          contexts.add(this);
+          document.documentElement.dataset.contexts = String(contexts.size);
+        }
+        return result;
+      },
+    });
+  });
+}
+
+async function allocation(page: Page) {
+  return page
+    .locator('canvas')
+    .evaluateAll((nodes) =>
+      nodes.reduce(
+        (n, node) =>
+          node instanceof HTMLCanvasElement ? n + node.width * node.height : n,
+        0,
+      ),
+    );
+}
+
+test('automatic traffic, selected resources and same-document reuse match the release graph', async ({
+  page,
+  baseURL,
+}) => {
+  if (!baseURL) throw new Error('Missing preview URL');
+  const base = new URL(baseURL);
+  const { review } = checkPerformance('dist', base.pathname);
+  const events: SessionEvent[] = [];
+  let generation = 0;
+  const screenshots: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol === 'data:') return;
+    const path =
+      url.origin === base.origin && url.pathname.startsWith(base.pathname)
+        ? url.pathname.slice(base.pathname.length) + url.search
+        : url.href;
+    if (/\/(?:semantix|tachyron|repoditor|pangankita)\./.test(path))
+      screenshots.push(path);
+    events.push({ kind: 'request', path: path || 'index.html', generation });
+  });
+  await page.setViewportSize({ width: 412, height: 823 });
+  await page.goto('./');
+  await page.waitForFunction(() => performance.now() >= 10000);
+  expect(screenshots).toEqual([]);
+  await page.locator('[data-inspect]').first().scrollIntoViewIfNeeded();
+  await expect.poll(() => screenshots.length).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    scrollTo({ top: 0, behavior: 'instant' });
+  });
+  const opener = page.locator(windowButton);
+  await opener.hover();
+  await opener.focus();
+  await page.waitForLoadState('networkidle');
+  for (generation = 1; generation <= 2; generation++) {
+    events.push({ kind: 'select', owner: 'nursery', generation });
+    const offset = events.length;
+    await opener.press('Enter');
+    await expect(page.locator(scene)).toBeEnabled();
+    await expect(page.locator('dialog[open]')).toHaveCount(1);
+    await expect(page.locator(scene)).toHaveCSS('touch-action', 'none');
+    await page.keyboard.press('Escape');
+    events.push({ kind: 'close', generation });
+    await expect(page.locator(scene)).toHaveCount(0);
+    const requests = events
+      .slice(offset)
+      .flatMap((event) => (event.kind === 'request' ? [event.path] : []));
+    const selected = [...review.files]
+      .filter(
+        ([, file]) =>
+          file.owner === 'nursery' && (!file.route || file.route === 'index.html'),
+      )
+      .map(([path]) => path);
+    expect(requests.sort()).toEqual(generation === 1 ? selected.sort() : []);
+  }
+  expect(requestIssues(review, 'index.html', events)).toEqual([]);
+});
+
+for (const reduced of [true, false]) {
+  test(
+    'no WebGL initialization until ' +
+      (reduced ? 'motion resumes' : 'the painting is visible'),
+    async ({ page }) => {
+      await watchGraphics(page);
+      await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+      await page.goto(reduced ? './' : './#about', { waitUntil: 'networkidle' });
+      await expect(page.locator('#living-painting')).toHaveAttribute(
+        'data-motion',
+        'paused',
+      );
+      await expect(page.locator('html')).not.toHaveAttribute('data-contexts', /\d/);
+      if (reduced) await page.emulateMedia({ reducedMotion: 'no-preference' });
+      else
+        await page.evaluate(() => {
+          scrollTo({ top: 0, behavior: 'instant' });
+        });
+      await expect(page.locator('#living-painting')).toHaveAttribute(
+        'data-motion',
+        'running',
+      );
+      await expect(page.locator('html')).toHaveAttribute('data-contexts', '1');
+    },
+  );
+}
+
+for (const [name, width, height, maximum] of [
+  ['mobile', 800, 2400, 4000000],
+  ['desktop', 3840, 2160, 6000000],
+] as const) {
+  test.describe(name + ' backing stores', () => {
+    test.use({ deviceScaleFactor: 3 });
+    test('bound combined allocation across resize and disposal', async ({ page }) => {
+      await page.setViewportSize({ width: 412, height: 823 });
+      await page.goto('./');
+      await expect(page.locator('#living-painting')).toHaveAttribute(
+        'data-motion',
+        'running',
+      );
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.locator(windowButton).press('Enter');
+      await expect(page.locator(scene)).toBeEnabled();
+      await page.setViewportSize({ width, height });
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                done();
+              }),
+            ),
+          ),
+      );
+      expect(await allocation(page)).toBeLessThanOrEqual(maximum);
+      await page.keyboard.press('Escape');
+      await expect(page.locator(scene)).toHaveCount(0);
+      await expect(page.locator('canvas')).toHaveCount(2);
+    });
+  });
+}

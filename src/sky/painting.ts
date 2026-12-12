@@ -1,10 +1,20 @@
+import { byId } from '@/shared/by-id';
 import { media } from '@/shared/media';
 import { observeSize } from '@/shared/observe-size';
 import { depthMask } from '@/shared/painting-depth';
 
-import type { Creation } from './nursery-formation';
 import { pose } from './celestial-shape';
-import { sizeCanvas } from './starlight';
+import { context2D, sizeCanvas } from './starlight';
+
+type PrepareFlight = (hero: HTMLElement) =>
+  | {
+      parent: Element;
+      stamp: SVGSVGElement;
+      body: SVGElement;
+      dispose: () => void;
+    }
+  | undefined;
+export type LaunchStar = (x: number, y: number, prepare?: PrepareFlight) => boolean;
 
 type Patch = {
   x: number;
@@ -49,30 +59,13 @@ function afterPosterPaint(
   signal: AbortSignal,
   launch: () => void,
 ) {
-  let initialFrame = 0;
-  const start = () => {
-    if (!signal.aborted) launch();
-  };
   const afterDecode = () => {
-    if (signal.aborted) return;
-    // Leave a paint opportunity between decoding and optional GPU work.
-    initialFrame = requestAnimationFrame(() => {
-      initialFrame = requestAnimationFrame(() => {
-        if (typeof requestIdleCallback === 'function')
-          requestIdleCallback(start, { timeout: 250 });
-        else setTimeout(start);
+    if (!signal.aborted)
+      requestAnimationFrame(() => {
+        if (!signal.aborted) requestAnimationFrame(launch);
       });
-    });
   };
-  // decode() also waits for an in-progress request.
   void image.decode().then(afterDecode, afterDecode);
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(initialFrame);
-    },
-    { once: true },
-  );
 }
 
 /**
@@ -83,7 +76,7 @@ export function mountPainting(
   reduced: MediaQueryList,
   launchFromNight?: () => boolean,
 ) {
-  const hero = document.getElementById('top');
+  const hero = byId('top');
   const scene = hero?.querySelector('.painted-scene');
   const surface = hero?.querySelector('.painting-surface');
   const image = hero?.querySelector('.night-painting');
@@ -117,7 +110,9 @@ function createPainting(
 
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
   let enabled = !reduced.matches;
-  let visible = true;
+  let visible = !('IntersectionObserver' in window);
+  let started = false;
+  const canPause = !reduced.matches || !!context2D(paintingCanvas());
   let ready = false;
   let raf = 0;
   let lastFrame = 0;
@@ -139,7 +134,7 @@ function createPainting(
   const pointer = { ...target };
   const pulse = { x: 0.55, y: 0.32, started: -10, lunar: 0 };
   // The hero owns both conventional meteors and Nursery flights.
-  const shots = hero.getElementsByClassName('sky-flight');
+  const shots = new Set<() => void>();
 
   const vertex = `
   attribute vec2 a_position;
@@ -175,7 +170,7 @@ function createPainting(
     gl?.viewport(0, 0, canvas.width, canvas.height);
   }
   function draw() {
-    if (!ready) return;
+    if (!ready || document.hidden) return;
     if (gl && uniforms) {
       gl.uniform1f(uniforms.time, time);
       gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.active);
@@ -188,12 +183,15 @@ function createPainting(
       context2d.drawImage(image, 0, 0, w, h);
       if (!reduced.matches) drawPatches(context2d, w, h);
     }
+    reportFrame();
+  }
+  function reportFrame() {
     drawnFrames++;
-    if (Math.floor(time) !== lastReport) {
-      lastReport = Math.floor(time);
-      canvas.dataset.renderedFrames = String(drawnFrames);
-      canvas.dataset.skyTime = time.toFixed(2);
-    }
+    const second = Math.floor(time);
+    if (second === lastReport) return;
+    lastReport = second;
+    canvas.dataset.renderedFrames = String(drawnFrames);
+    canvas.dataset.skyTime = time.toFixed(2);
   }
   function drawPatches(context2d: CanvasRenderingContext2D, w: number, h: number) {
     for (const patch of patches) {
@@ -242,23 +240,48 @@ function createPainting(
     raf = requestAnimationFrame(tick);
   }
   function stopMeteors() {
-    while (shots[0]) shots[0].remove();
+    for (const remove of shots) remove();
   }
+  function startRenderer() {
+    if (!active()) {
+      started = false;
+      return;
+    }
+    boot().catch(() => {
+      if (!signal.aborted) boot2d();
+    });
+  }
+
+  function motionState(running: boolean) {
+    if (!ready) {
+      if (!canPause || canvas.hidden) return 'fallback';
+      if (running) return 'waiting';
+    }
+    return running ? 'running' : 'paused';
+  }
+
+  function pause() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    lastFrame = 0;
+    clearPointer();
+    stopMeteors();
+    if (reduced.matches) draw();
+  }
+
   function sync() {
     const running = active();
     hero.dataset.artMotion = running ? 'playing' : 'paused';
-    canvas.dataset.motion = !ready ? 'fallback' : running ? 'running' : 'paused';
+    canvas.dataset.motion = motionState(running);
     if (!running) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-      lastFrame = 0;
-      clearPointer();
-      stopMeteors();
-      if (reduced.matches && ready) draw();
-    } else if (ready && !raf) {
-      lastFrame = 0;
-      raf = requestAnimationFrame(tick);
+      pause();
+      return;
     }
+    if (!started) {
+      started = true;
+      afterPosterPaint(image, signal, startRenderer);
+    }
+    if (ready && !raf) raf = requestAnimationFrame(tick);
   }
   function staticFallback() {
     ready = false;
@@ -286,8 +309,9 @@ function createPainting(
     phase: number,
   ) {
     const tile = document.createElement('canvas');
-    tile.width = Math.ceil(rx * 2 * 1879);
-    tile.height = Math.ceil(ry * 2 * 1500);
+    const width = sourceWidth();
+    tile.width = Math.ceil(rx * 2 * width);
+    tile.height = Math.ceil((ry * 2 * width * 1500) / 1879);
     const paint = tile.getContext('2d');
     if (!paint) return null;
     // Clip a scaled full image so responsive density cannot shift the source crop.
@@ -436,10 +460,12 @@ function createPainting(
     verifyWebGL(context);
   }
 
+  function sourceWidth() {
+    return Number(/-(\d+)\.avif$/.exec(image.currentSrc)?.[1]) || image.naturalWidth;
+  }
   function updateTexel() {
     if (!gl || !uniforms) return;
-    const width =
-      Number(/-(\d+)\.avif$/.exec(image.currentSrc)?.[1]) || image.naturalWidth;
+    const width = sourceWidth();
     if (width)
       gl.uniform3f(
         uniforms.texel,
@@ -594,47 +620,53 @@ function createPainting(
     pulse.started = time;
     pulse.lunar = lunar;
   }
-  function launchStar(x: number, y: number, kind?: Creation, appearance = '') {
-    if (!active()) return false;
-    if (!kind && innerHeight < 250) return launchFromNight?.() ?? false;
-    const template = document.querySelector<HTMLTemplateElement>(
-      '#release-' + (kind ?? 'meteor'),
-    );
+  function meteor(x: number, y: number) {
+    const template = document.querySelector<HTMLTemplateElement>('#release-meteor');
     const stamp = template?.content.firstElementChild?.cloneNode(true);
-    if (!(stamp instanceof SVGSVGElement)) return false;
-    const parent = kind ? hero.querySelector('.painting-map') : hero;
-    const body = kind ? stamp.querySelector<SVGGElement>('.painted-creation') : stamp;
-    if (!parent || !body) return false;
-    const box = parent.getBoundingClientRect();
-    if (kind) {
-      // Match the preview in screen space, then let the painting carry it.
-      const view = stamp.viewBox.baseVal;
-      const ratio = box.width / view.width;
-      const top = box.top - view.y * ratio;
-      // Leave room for the header on shallow screens. Scale about the window.
-      const scale = Math.min(ratio, Math.max(0.15, (top - 96) / 900));
-      stamp.style.scale = String(scale / ratio);
-      body.style.cssText =
-        appearance +
-        `;--unit:${1 / scale};--from:${(x - box.left + view.x * ratio) / scale}px ${(y - top) / scale}px`;
-    } else {
-      const side = x < box.left + box.width / 2 ? 1 : -1;
-      stamp.style.cssText =
-        pose(
-          x - box.left,
-          Math.min(y, innerHeight - 65) - box.top,
-          side > 0 ? 0.36 : 2.78,
-          0.73,
-        ) + `;--flight-side:${side}`;
-    }
-    if (shots.length >= 2) shots[0]?.remove();
-    stamp.onanimationend = (event) => {
-      if (event.target === body) stamp.remove();
-    };
-    parent.append(stamp);
+    if (!(stamp instanceof SVGSVGElement)) return;
+    const box = hero.getBoundingClientRect();
+    const side = x < box.left + box.width / 2 ? 1 : -1;
+    stamp.style.cssText =
+      pose(
+        x - box.left,
+        Math.min(y, innerHeight - 65) - box.top,
+        side > 0 ? 0.36 : 2.78,
+        0.73,
+      ) + `;--flight-side:${side}`;
+
+    return { stamp, body: stamp, parent: hero, dispose: undefined };
+  }
+  function canLaunch(prepare?: PrepareFlight) {
+    // A keyboard release can precede the first intersection or dialog observer.
+    // The caller checks the motion preference and passage checks the live bounds.
+    if (prepare) return !signal.aborted && !document.hidden;
+    return active();
+  }
+  function launchStar(x: number, y: number, prepare?: PrepareFlight) {
+    if (!canLaunch(prepare)) return false;
+    if (!prepare && innerHeight < 250) return launchFromNight?.() ?? false;
+    const flight = prepare ? prepare(hero) : meteor(x, y);
+    if (!flight) return false;
+    const { stamp, body, parent, dispose } = flight;
     const point = uvAt(x, y);
+    if (shots.size >= 2) shots.values().next().value?.();
+    // A cancelled CSS animation may never dispatch animationend.
+    const timer = window.setTimeout(remove, 7500);
+    function remove() {
+      if (!shots.delete(remove)) return;
+      clearTimeout(timer);
+      stamp.remove();
+      dispose?.();
+    }
+    const finish = (event: AnimationEvent) => {
+      if (event.target === body) remove();
+    };
+    stamp.addEventListener('animationend', finish);
+    stamp.addEventListener('animationcancel', finish);
+    shots.add(remove);
+    parent.append(stamp);
     pulseAt(point.x, Math.min(0.65, point.y));
-    if (!kind) recordInteraction('shooting-star');
+    if (!prepare) recordInteraction('shooting-star');
     return true;
   }
 
@@ -695,10 +727,13 @@ function createPainting(
     document.addEventListener('visibilitychange', sync, { signal });
     fine.addEventListener('change', updatePointerCapability, { signal });
     if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(([entry]) => {
-        visible = entry?.isIntersecting ?? false;
-        sync();
-      });
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          visible = entry?.isIntersecting ?? false;
+          sync();
+        },
+        { rootMargin: '-86px 0px 0px' },
+      );
       signal.addEventListener(
         'abort',
         () => {
@@ -706,7 +741,7 @@ function createPainting(
         },
         { once: true },
       );
-      observer.observe(hero);
+      observer.observe(scene);
     }
     observeSize(
       surface,
@@ -716,11 +751,6 @@ function createPainting(
       },
       signal,
     );
-    afterPosterPaint(image, signal, () => {
-      boot().catch(() => {
-        if (!signal.aborted) boot2d();
-      });
-    });
     image.addEventListener('load', refreshPainting, { signal });
   }
 

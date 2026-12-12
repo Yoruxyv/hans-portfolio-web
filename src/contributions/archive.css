@@ -162,6 +162,14 @@
   padding: 0;
   margin: 0;
 }
+/* Defer stacked rows on narrow screens. Wide layouts, filtering and print
+   need exact row heights for anchored navigation and scroll restoration. */
+@media screen and (max-width: 800px) {
+  .pr-list:not(:has([hidden])) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(var(--rows) * 152px);
+  }
+}
 .pr-row {
   display: grid;
   grid-template-columns: 33px 1fr auto;

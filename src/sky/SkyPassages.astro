@@ -30,18 +30,6 @@ const passages = [
     ))}
   </defs>
 </svg>
-<template id="release-meteor">
-  <svg
-    class="sky-flight painted-meteor"
-    aria-hidden="true"
-    width="216"
-    height="216"
-    viewBox="-108 -108 216 216"
-  >
-    <use href="#creation-meteor" />
-    <use href="#creation-meteor-core" />
-  </svg>
-</template>
 {passages.map(([kind, color, duration]) => {
   const route = '#ascent-' + kind;
   return (

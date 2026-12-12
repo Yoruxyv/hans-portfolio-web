@@ -1,103 +1,42 @@
 ---
 import { pageLanguage } from '@/i18n/index';
-import SkyPassages from './SkyPassages.astro';
-import NurseryDepth from './NurseryDepth.astro';
-import CelestialShapes from './CelestialShapes.astro';
-const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
-const names = {
-  gold: t('home.nurseryGold'),
-  blue: t('home.nurseryBlue'),
-  comet: t('home.nurseryComet'),
-  twin: t('home.nurseryTwin'),
-  ring: t('home.nurseryRing'),
-  nebula: t('home.nurseryNebula'),
-};
-function announcements(key: 'home.nurserySky' | 'home.nurseryReady') {
-  return Object.fromEntries(
-    Object.entries(names).map(([kind, creation]) => [
-      `data-${kind}`,
-      t(key, { creation }),
-    ]),
-  );
-}
+import { nurseryContent } from '@/components/nursery-content';
+import Meteor from './Meteor.astro';
+import stylesheet from './nursery.css?url&no-inline';
+
+const { locale, t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const { fingerprint, integrity } = await nurseryContent(locale);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <dialog
-  class="desk-dialog nursery-dialog"
+  class="desk-dialog"
   id="nursery-dialog"
-  aria-labelledby="nursery-title"
+  aria-label={t('home.nurseryTitle')}
+  aria-describedby="nursery-progress"
   data-no-sky
+  data-scene={base + '/_astro/nursery.' + fingerprint + '.txt'}
+  data-integrity={integrity}
+  data-stylesheet={stylesheet}
 >
-  <div class="nursery-scene" data-nursery>
-    <NurseryDepth />
-    <h2 id="nursery-title">{t('home.nurseryTitle')}</h2>
-    <button
-      class="desk-close nursery-close"
-      type="button"
-      aria-label={t('home.nurseryClose')}
-    >
-      <span aria-hidden="true">×</span>
-    </button>
-    <button
-      type="button"
-      class="nursery-field"
-      aria-label={t('home.nurseryField')}
-      aria-describedby="nursery-guide"
-    >
-      <canvas aria-hidden="true" width="1" height="1"></canvas>
-      <svg
-        class="nursery-shape"
-        aria-hidden="true"
-        viewBox="-108 -108 216 216"
-        width="216"
-        height="216"
-      >
-        <g>
-          <g class="disc">
-            <use></use>
-          </g>
-          <use class="core"></use>
-        </g>
-      </svg>
-    </button>
-    <p id="nursery-guide" class="sr-only">
-      {t('home.nurseryGuide')}
-    </p>
-    <p class="nursery-hint">
-      <span>{t('home.nurseryHint')}</span>
-      <span class="nursery-keys" aria-hidden="true">
-        {t('home.nurseryKeys')}
-      </span>
-    </p>
-    <button type="button" class="nursery-release" hidden>
-      {t('home.nurseryRelease')} <span aria-hidden="true">↗</span>
-    </button>
-    <span
-      class="sr-only"
-      role="status"
-      data-seed={t('home.nurserySeed')}
-      {...announcements('home.nurseryReady')}
-    ></span>
-  </div>
+  <button
+    class="desk-close nursery-close"
+    data-dismiss
+    type="button"
+    aria-label={t('home.nurseryClose')}
+  >
+    <span aria-hidden="true">×</span>
+  </button>
+  <span
+    id="nursery-progress"
+    role="status"
+    aria-atomic="true"
+    data-loading={t('home.nurseryLoading')}
+    data-error={t('home.nurseryError')}
+  ></span>
+  <button type="button" hidden data-retry>
+    {t('home.nurseryRetry')}
+  </button>
 </dialog>
-<!-- Definitions must not create a line box below the footer. -->
-<div
-  style="position: absolute; top: 0; width: 0; height: 0; line-height: 0"
-  aria-hidden="true"
->
-  <CelestialShapes />
-  <SkyPassages />
-</div>
-<span
-  class="sr-only"
-  style="top: 0"
-  role="status"
-  data-nursery-sky
-  data-gold-icon="✦"
-  data-blue-icon="✧"
-  data-comet-icon="☄"
-  data-twin-icon="✦✧"
-  data-ring-icon="⟡"
-  data-nebula-icon="∴"
-  {...announcements('home.nurserySky')}
-></span>
+<Meteor />
+<span class="sr-only" style="top: 0" role="status" data-nursery-sky></span>

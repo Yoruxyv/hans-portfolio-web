@@ -1,3 +1,4 @@
+import { byId } from '@/shared/by-id';
 import { observeSize } from '@/shared/observe-size';
 
 export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
@@ -21,11 +22,11 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
       { signal },
     );
   }
-  const header = document.getElementById('site-header');
-  const progress = document.getElementById('reading-line');
+  const header = byId('site-header');
+  const progress = byId('reading-line');
   const sections = [...document.querySelectorAll<HTMLAnchorElement>('.nav a')].flatMap(
     (link) => {
-      const section = document.getElementById(link.hash.slice(1));
+      const section = byId(link.hash.slice(1));
       return section ? [{ link, section }] : [];
     },
   );

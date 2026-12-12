@@ -1,3 +1,4 @@
+import { byId } from '@/shared/by-id';
 function fill(template: string | undefined, values: Record<string, string>) {
   return (
     template?.replace(/\{(\w+)\}/g, (token, key: string) => values[key] ?? token) ?? ''
@@ -5,11 +6,11 @@ function fill(template: string | undefined, values: Record<string, string>) {
 }
 
 export function mountArchive(signal: AbortSignal) {
-  const root = document.querySelector<HTMLElement>('#contributions');
-  const status = document.querySelector('#results-status');
-  const end = document.querySelector('#archive-end');
-  const empty = document.querySelector('#empty-results');
-  const reset = document.querySelector('#reset-filter');
+  const root = byId('contributions');
+  const status = byId('results-status');
+  const end = byId('archive-end');
+  const empty = byId('empty-results');
+  const reset = byId('reset-filter');
   if (
     !root ||
     !status ||
