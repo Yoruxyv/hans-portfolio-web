@@ -803,6 +803,12 @@
     top: var(--compact-y, var(--window-y));
   }
 }
+@media (min-width: 1700px) {
+  .sky-discovery-village {
+    left: var(--wide-x, var(--window-x));
+    top: var(--wide-y, var(--window-y));
+  }
+}
 .sky-discovery-village::before {
   opacity: 0;
 }

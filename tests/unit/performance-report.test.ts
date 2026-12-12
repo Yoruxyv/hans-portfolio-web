@@ -146,6 +146,31 @@ it('accounts for the complete package and its per-locale increment separately', 
   );
 });
 
+it('charges binary textures to their scene and rejects references across owners', () => {
+  const texture = '_astro/moonkeeper.abcdefgh.avif';
+  const report = measure(start, {
+    ...assets,
+    'scene.js': "export const texture='/portfolio/" + texture + "'",
+    [texture]: 'image',
+  });
+  const files = new Map(ownership.files);
+  for (const file of report.files)
+    if (file.path === texture || file.path === 'scene.js')
+      files.set(file.path, { owner: 'scene', sha256: file.sha256 });
+  const review = { ...ownership, files };
+  const { issues, distribution } = performanceAccounting(report, chunks, review);
+  expect(issues).toEqual([]);
+  const charge = distribution.find((d) => d.owner === 'scene')?.routes[0];
+  expect(charge?.binary).toBe(5);
+  expect(charge?.brotli).toBe((charge?.text ?? 0) + 5);
+  const asset = files.get(texture);
+  if (!asset) throw new Error('Missing texture');
+  files.set(texture, { ...asset, owner: 'visitor' });
+  expect(performanceAccounting(report, chunks, review).issues).toContain(
+    'Media owner mismatch: scene.js → ' + texture,
+  );
+});
+
 it('charges byte-identical documents at different URLs', () => {
   const repeated = measure(start, { 'start.js': 'export {}' });
   expect(repeated.duplicatePaths).toContainEqual([
@@ -325,7 +350,7 @@ it('charges shared code on every cold path and rejects sibling or stale traffic'
   files.set('scene.js', {
     ...script,
     owner: 'experience',
-    consumers: ['visitor', 'scene'],
+    consumers: ['visitor', 'scene', 'moonkeeper'],
   });
   files.set('id.txt', { sha256: localized.sha256, owner: 'visitor' });
   const modules = new Map(ownership.modules);
@@ -333,7 +358,7 @@ it('charges shared code on every cold path and rejects sibling or stale traffic'
   const review = { ...ownership, files, modules };
   const { issues, distribution } = performanceAccounting(approved, chunks, review);
   expect(issues).toEqual([]);
-  for (const owner of ['visitor', 'scene']) {
+  for (const owner of ['visitor', 'scene', 'moonkeeper']) {
     const cost = distribution.find((row) => row.owner === owner)?.routes[0];
     expect(cost?.decodedJs).toBe(assets['scene.js'].length);
   }

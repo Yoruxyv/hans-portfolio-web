@@ -1,8 +1,8 @@
-import { listeners } from '@/shared/listen';
+import { listeners, onAbort } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { media } from '@/shared/media';
 import { observeSize } from '@/shared/observe-size';
-import { depthMask } from '@/shared/painting-depth';
+import { depthMaskFile } from '@/shared/painting-depth';
 
 import { pose } from './celestial-shape';
 import { context2D, sizeCanvas } from './starlight';
@@ -583,7 +583,7 @@ function createPainting(
         return;
       }
       const mask = new Image();
-      mask.src = media(depthMask.file);
+      mask.src = media(depthMaskFile);
       const fragment = await loadFragment(mask, signal);
       const linked = await initializeProgram(context, fragment);
       configureVertices(context, linked);
@@ -729,13 +729,9 @@ function createPainting(
         },
         { rootMargin: '-86px 0px 0px' },
       );
-      signal.addEventListener(
-        'abort',
-        () => {
-          observer.disconnect();
-        },
-        { once: true },
-      );
+      onAbort(signal, () => {
+        observer.disconnect();
+      });
       observer.observe(scene);
     }
     observeSize(

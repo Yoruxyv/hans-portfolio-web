@@ -1,7 +1,13 @@
 ---
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
-import { nurseryWindow, painting, paintingSrcset, visitorWindow } from '@/sky/artwork';
+import {
+  moonkeeperWindow,
+  nurseryWindow,
+  painting,
+  paintingSrcset,
+  visitorWindow,
+} from '@/sky/artwork';
 import VillageWindow from '@/sky/VillageWindow.astro';
 import { media } from '@/shared/media';
 interface Props {
@@ -76,6 +82,11 @@ const profile = localizedProfile(locale);
       dialog="visitor-dialog"
       position={visitorWindow}
       label={t('home.visitorWindow')}
+    />
+    <VillageWindow
+      dialog="moonkeeper-dialog"
+      position={moonkeeperWindow}
+      label={t('home.moonkeeperWindow')}
     />
   </div>
   <div class="hero-layout shell">

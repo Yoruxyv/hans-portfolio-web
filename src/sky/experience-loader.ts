@@ -1,42 +1,14 @@
-import { listeners } from '@/shared/listen';
+import { listeners, onAbort } from '@/shared/listen';
 import type { Setup, Package } from './experience';
 import type { LaunchStar } from './painting';
+import { verified } from './verified';
 
-function loadStyle(link: HTMLLinkElement, signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    const cleanup = () => {
-      signal.removeEventListener('abort', failed);
-      link.onerror = link.onload = null;
-    };
-    const failed = () => {
-      cleanup();
-      link.remove();
-      reject(new Error('Stylesheet unavailable'));
-    };
-    link.onload = () => {
-      cleanup();
-      resolve();
-    };
-    link.onerror = failed;
-    signal.addEventListener('abort', failed, { once: true });
-    document.head.append(link);
-  });
-}
-
-async function loadScene(dialog: HTMLDialogElement, signal: AbortSignal) {
-  const { scene, integrity } = dialog.dataset;
-  if (!scene || !integrity) throw new Error('Missing scene');
-  return fetch(scene, {
-    mode: 'same-origin',
-    redirect: 'error',
-    integrity,
-    signal,
-  });
-}
-
-const scenes = new Map<string, () => Promise<{ mount: Setup }>>([
+type Module =
+  { mount: Setup } | { prepare: (signal: AbortSignal) => Promise<{ mount: Setup }> };
+const scenes = new Map<string, () => Promise<Module>>([
   ['nursery-dialog', () => import('./nursery')],
   ['visitor-dialog', () => import('./visitor')],
+  ['moonkeeper-dialog', () => import('./moonkeeper')],
 ]);
 
 // Successful responses belong to this localized dialog. A visit owns its own signal.
@@ -47,24 +19,35 @@ export function bindExperience(
   launch: LaunchStar,
   lifetime: AbortSignal,
 ) {
+  const load = scenes.get(dialog.id);
   const progress = dialog.querySelector<HTMLElement>('[data-loading]');
   const retry = dialog.querySelector<HTMLButtonElement>('[data-retry]');
-  const load = scenes.get(dialog.id);
   if (!progress || !retry || !load) return;
+  const { scene, integrity, stylesheet } = dialog.dataset;
   let cached: Package | undefined;
   let style: HTMLLinkElement | undefined;
-  const stylesheet = (signal: AbortSignal) => {
+  const loadStyle = (signal: AbortSignal) => {
     if (style?.sheet) return;
     // Never reuse a pending link. Its late load event belongs to the old visit.
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = dialog.dataset.stylesheet ?? '';
+    link.href = stylesheet ?? '';
     style = link;
-    return loadStyle(link, signal);
+    return new Promise<void>((resolve, reject) => {
+      const finish = (event: Event | string) => {
+        signal.onabort = link.onload = link.onerror = null;
+        if (typeof event !== 'string' && event.type === 'load') resolve();
+        else {
+          link.remove();
+          reject(new Error('Stylesheet unavailable'));
+        }
+      };
+      link.onerror = link.onload = signal.onabort = finish;
+      document.head.append(link);
+    });
   };
 
   let visit: AbortController | undefined;
-
   let timer = 0;
   const stop = () => {
     clearTimeout(timer);
@@ -76,10 +59,8 @@ export function bindExperience(
     if (!dialog.open || lifetime.aborted) return;
     stop();
     cached?.clear?.();
-    const current = new AbortController();
-    visit = current;
-
-    const { signal } = current;
+    visit = new AbortController();
+    const { signal } = visit;
     const active = () => dialog.open && !signal.aborted;
     const fail = () => {
       if (!active()) return;
@@ -94,9 +75,9 @@ export function bindExperience(
     timer = window.setTimeout(fail, 8000);
     Promise.all([
       import('./experience'),
-      load(),
-      cached ?? loadScene(dialog, signal),
-      stylesheet(signal),
+      load().then((module) => ('prepare' in module ? module.prepare(signal) : module)),
+      cached ?? verified(scene, integrity, signal),
+      loadStyle(signal),
     ])
       .then(async ([{ present }, module, resource]) => {
         if (!active()) return;
@@ -119,8 +100,7 @@ export function bindExperience(
   const on = listeners(lifetime);
   on(retry, 'click', open);
   on(dialog, 'close', () => {
-    if (dialog.open) return;
-    stop();
+    if (!dialog.open) stop();
   });
   on(window, 'pagehide', (event) => {
     if (event.persisted && timer) stop();
@@ -128,15 +108,11 @@ export function bindExperience(
   on(window, 'pageshow', (event) => {
     if (event.persisted && dialog.open && !visit && retry.hidden) open();
   });
-  lifetime.addEventListener(
-    'abort',
-    () => {
-      stop();
-      cached?.clear?.();
-      style?.remove();
-      cached = undefined;
-    },
-    { once: true },
-  );
+  onAbort(lifetime, () => {
+    stop();
+    cached?.clear?.();
+    style?.remove();
+    cached = undefined;
+  });
   return open;
 }

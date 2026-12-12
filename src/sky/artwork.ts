@@ -5,6 +5,14 @@ export const nurseryWindow = { x: 917, y: 1262 };
 // The artwork credit crosses the upper panes on phones. Use the lit
 // house in the foreground when the painting sits above the introduction.
 export const visitorWindow = { x: 1369, y: 1212, compact: { x: 1137, y: 1360 } };
+// The credit passes over the foreground pane at both extremes.
+// Light the steeple on phones and use the rightmost row on wide screens.
+export const moonkeeperWindow = {
+  x: 1078,
+  y: 1382,
+  compact: { x: 1060, y: 935 },
+  wide: { x: 1428, y: 1281 },
+};
 export const painting = provenance.artwork;
 export const paintingSrcset = painting.delivery.renditions
   .map((asset) => `${media(asset.file)} ${asset.width}w`)

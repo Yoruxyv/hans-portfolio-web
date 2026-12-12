@@ -45,13 +45,23 @@ const pageModules = [
   'src/sky/preference.ts',
   'src/sky/starlight.ts',
   'src/sky/village.ts',
+  'src/sky/verified.ts',
 ];
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
   (name) => 'src/sky/' + name + '.ts',
 );
-const experiences = ['nursery', 'visitor'] as const;
+const markers = new Map([
+  ['nursery', 'data-passages'],
+  ['visitor', 'id="mv-kitten"'],
+  ['moonkeeper', 'class="moonkeeper-field"'],
+]);
+const experiences = [...markers.keys()];
 const modules = new Map<string, string>([
   ['src/sky/experience.ts', 'experience'],
+  ['src/shared/moonkeeper.webp', 'moonkeeper'],
+  ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
+    (name) => ['src/sky/' + name + '.ts', 'moonkeeper'] as const,
+  ),
   ...['visitor', 'visitor-art', 'visitor-motion'].map(
     (name) => ['src/sky/' + name + '.ts', 'visitor'] as const,
   ),
@@ -207,6 +217,8 @@ function ownership(
     assign(route.file, 'page', route.file);
     validateRoute(route);
   }
+  const atlas = one(paths, /^_astro\/moonkeeper\.[\w-]{8}\.webp$/);
+  assign(atlas, 'moonkeeper');
   const common = one(paths, /^_astro\/experience\.[\w-]{8}\.js$/);
   assign(common, 'experience');
   const scripts = new Set([common]);
@@ -262,16 +274,50 @@ function checkCss(
 }
 
 function checkFragment(body: string, path: string, owner: string) {
+  const marker = markers.get(owner);
   if (
-    (owner === 'nursery' || owner === 'visitor') &&
+    marker &&
     path.endsWith('.txt') &&
     (!body.includes('data-' + owner) ||
-      !body.includes(owner === 'nursery' ? 'data-passages' : 'id="mv-kitten"') ||
+      !body.includes(marker) ||
       /\son\w+=|<(?:script|iframe|object|img|image|style|link|embed|foreignObject)\b|\s(?:src|srcset)=|\s(?:xlink:)?href\s*=\s*(?!["']#)|url\(\s*(?!#)/i.test(
         body,
       ))
   )
     throw new Error('Invalid localized fragment ' + path);
+}
+
+function checkTexture(report: Report, review: Ownership, path: string, body: string) {
+  const media = report.modules.find((m) => m.path === path)?.media ?? [];
+  const image = review.files.get(media[0] ?? '');
+  if (
+    media.length !== 1 ||
+    image?.owner !== 'moonkeeper' ||
+    !body.includes('sha256-' + Buffer.from(image.sha256, 'hex').toString('base64'))
+  )
+    throw new Error('Invalid Moonkeeper texture reference');
+}
+
+function checkSceneOwnership(body: string, path: string, owner: string) {
+  if (
+    owner !== 'moonkeeper' &&
+    /data-moonkeeper|moonkeeper-(?:field|caption|motion)|data-(?:shore|rays|loops)=/.test(
+      body,
+    )
+  )
+    throw new Error('Moonkeeper content leaked into ' + path);
+  if (
+    owner !== 'visitor' &&
+    /data-visitor|visitor-(?:field|room|motion)|mv-(?:kitten|moth)/.test(body)
+  )
+    throw new Error('Visitor content leaked into ' + path);
+  if (
+    owner !== 'nursery' &&
+    /data-nursery(?:[=>\s]|$)|nursery-(?:scene|guide|field|depth|shape|release)|id="(?:ascent|thread|creation)-(?!meteor)|painted-creation|@keyframes drift/.test(
+      body,
+    )
+  )
+    throw new Error('Nursery content leaked into ' + path);
 }
 
 function checkSources(
@@ -284,18 +330,9 @@ function checkSources(
     const asset = review.files.get(path);
     if (!asset || !/\.(?:css|js|html|txt)$/.test(path)) continue;
     const body = readFileSync(join(directory, path), 'utf8');
-    if (
-      asset.owner !== 'visitor' &&
-      /data-visitor|visitor-(?:field|room|motion)|mv-(?:kitten|moth)/.test(body)
-    )
-      throw new Error('Visitor content leaked into ' + path);
-    if (
-      asset.owner !== 'nursery' &&
-      /data-nursery(?:[=>\s]|$)|nursery-(?:scene|guide|field|depth|shape|release)|id="(?:ascent|thread|creation)-(?!meteor)|painted-creation|@keyframes drift/.test(
-        body,
-      )
-    )
-      throw new Error('Nursery content leaked into ' + path);
+    checkSceneOwnership(body, path, asset.owner);
+    if (asset.owner === 'moonkeeper' && path.endsWith('.js'))
+      checkTexture(report, review, path, body);
     if (path.endsWith('.css')) checkCss(body, base, path, review, asset.owner);
     checkFragment(body, path, asset.owner);
   }

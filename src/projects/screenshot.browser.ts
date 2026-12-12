@@ -1,3 +1,4 @@
+import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { bindDialog } from '@/browser/dialogs';
 
@@ -22,13 +23,10 @@ export function mountLightbox(signal: AbortSignal) {
     if (template) button.querySelector('svg')?.replaceWith(template.content);
   };
   const buttons = document.querySelectorAll<HTMLElement>('[data-inspect]');
-  window.addEventListener(
-    'beforeprint',
-    () => {
-      buttons.forEach(reveal);
-    },
-    { signal },
-  );
+  const on = listeners(signal);
+  on(window, 'beforeprint', () => {
+    buttons.forEach(reveal);
+  });
   const nearby = new IntersectionObserver(
     (entries) => {
       for (const { target, isIntersecting } of entries)
@@ -45,34 +43,25 @@ export function mountLightbox(signal: AbortSignal) {
   const open = bindDialog(dialog, close, signal);
   for (const button of buttons) {
     nearby.observe(button);
-    button.addEventListener(
-      'click',
-      () => {
-        reveal(button);
-        const source = button.querySelector('img');
-        if (!source) return;
-        output.src = source.src;
-        output.alt = source.alt;
-        title.textContent =
-          button.dataset.projectName ?? title.dataset.screenshotTitle ?? '';
-        caption.textContent = source.alt;
-        dialog.style.setProperty(
-          '--lightbox-ratio',
-          String(
-            Number(source.getAttribute('width')) /
-              Number(source.getAttribute('height')),
-          ),
-        );
-        open(button);
-      },
-      { signal },
-    );
+    on(button, 'click', () => {
+      reveal(button);
+      const source = button.querySelector('img');
+      if (!source) return;
+      output.src = source.src;
+      output.alt = source.alt;
+      title.textContent =
+        button.dataset.projectName ?? title.dataset.screenshotTitle ?? '';
+      caption.textContent = source.alt;
+      dialog.style.setProperty(
+        '--lightbox-ratio',
+        String(
+          Number(source.getAttribute('width')) / Number(source.getAttribute('height')),
+        ),
+      );
+      open(button);
+    });
   }
-  dialog.addEventListener(
-    'close',
-    () => {
-      output.removeAttribute('src');
-    },
-    { signal },
-  );
+  on(dialog, 'close', () => {
+    output.removeAttribute('src');
+  });
 }

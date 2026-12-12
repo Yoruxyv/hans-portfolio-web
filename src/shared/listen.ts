@@ -1,3 +1,7 @@
+export function onAbort(signal: AbortSignal, dispose: () => void) {
+  signal.addEventListener('abort', dispose, { once: true });
+}
+
 // Group listeners by their owning document, renderer or visit.
 type Events = WindowEventMap & {
   visibilitychange: Event;

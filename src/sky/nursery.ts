@@ -1,3 +1,4 @@
+import { onAbort } from '@/shared/listen';
 import { formFrom, guideTrace, startTrace } from './nursery-formation';
 import type { Visit } from './experience';
 import type { Point, Trace } from './nursery-formation';
@@ -226,22 +227,18 @@ export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
     { signal },
   );
 
-  signal.addEventListener(
-    'abort',
-    () => {
-      cancelAnimationFrame(frame);
-      field.onclick =
-        field.onkeydown =
-        field.onpointerdown =
-        field.onpointermove =
-        field.onpointerup =
-        field.onlostpointercapture =
-          null;
-      cancel();
-      canvas.width = canvas.height = 1;
-    },
-    { once: true },
-  );
+  onAbort(signal, () => {
+    cancelAnimationFrame(frame);
+    field.onclick =
+      field.onkeydown =
+      field.onpointerdown =
+      field.onpointermove =
+      field.onpointerup =
+      field.onlostpointercapture =
+        null;
+    cancel();
+    canvas.width = canvas.height = 1;
+  });
 
   delete scene.dataset.creation;
   delete opener.dataset.starlight;

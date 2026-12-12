@@ -1,5 +1,5 @@
 import { observeSize } from '@/shared/observe-size';
-import { listeners } from '@/shared/listen';
+import { listeners, onAbort } from '@/shared/listen';
 import { reducedMotionQuery } from './preference';
 import type { LaunchStar } from './painting';
 
@@ -50,7 +50,7 @@ export interface Package {
   clear?: () => void;
 }
 async function parseScene(response: Response) {
-  if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain'))
+  if (!response.headers.get('content-type')?.startsWith('text/plain'))
     throw new Error('Scene unavailable');
   const template = document.createElement('template');
   // Only verified Astro markup reaches this sink.
@@ -79,19 +79,9 @@ export async function present(
   function clear() {
     delete cached.clear;
     clearTimeout(timer);
-    dialog.removeEventListener('transitionend', finish);
     scene.remove();
     dialog.classList.remove(dialog.id);
     dialog.removeAttribute('data-paused');
-  }
-  function finish(event: TransitionEvent) {
-    if (
-      !dialog.open &&
-      event.target === dialog &&
-      !event.pseudoElement &&
-      event.propertyName === 'display'
-    )
-      clear();
   }
   dialog.classList.add(dialog.id);
   dialog.append(scene);
@@ -111,13 +101,10 @@ export async function present(
     clear();
     throw error;
   }
-  signal.addEventListener(
-    'abort',
-    () => {
-      dialog.addEventListener('transitionend', finish);
-      timer = window.setTimeout(clear, 400);
-    },
-    { once: true },
-  );
+  onAbort(signal, () => {
+    // The shell fades for 140ms. Bound the clone's lifetime even when
+    // closing interrupts the opening transition or the browser skips it.
+    timer = window.setTimeout(clear, 160);
+  });
   return cached;
 }

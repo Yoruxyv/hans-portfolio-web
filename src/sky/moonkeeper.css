@@ -1,0 +1,227 @@
+.desk-dialog.moonkeeper-dialog {
+  --bar: 72px;
+  --gutter: 15px;
+  width: min(1110px, 146dvh, 94vw);
+  height: min(794px, 88dvh, 188vw);
+  max-height: calc(100dvh - 18px);
+  overflow: hidden;
+  padding: 0;
+  border-radius: 22px;
+  border-color: #f2bca45c;
+  background: radial-gradient(ellipse at 30% 0%, #37263f, transparent 61%), #111329;
+  color: #ffe6cd;
+  box-shadow:
+    0 22px 96px #010313b8,
+    inset 0 1px #ffe8de19;
+}
+.desk-dialog.moonkeeper-dialog::backdrop {
+  background: #08071ac7;
+  backdrop-filter: none;
+}
+[data-moonkeeper] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding-inline: var(--gutter);
+  height: 100%;
+}
+.moonkeeper-dialog h2 {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 0;
+  min-height: var(--bar);
+  padding: 0 96px 0 14px;
+  font-size: clamp(24px, 3.3vw, 35px);
+  color: #ffead5;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+.moonkeeper-dialog h2::before {
+  content: '';
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #211a32;
+  box-shadow:
+    -4px 1px #ffdd9f,
+    0 0 0 1px #edb49473,
+    -4px 0 13px #ffa46688;
+}
+.moonkeeper-dialog h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #ffc39840, transparent);
+}
+.moonkeeper-stage {
+  position: relative;
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  will-change: transform;
+}
+.moonkeeper-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.moonkeeper-field {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 12px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  forced-color-adjust: none;
+}
+.moonkeeper-field:active {
+  cursor: grabbing;
+}
+.moonkeeper-dialog .moonkeeper-close,
+.moonkeeper-motion {
+  position: absolute;
+  top: calc(var(--bar) / 2 - 22px);
+  right: var(--gutter);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: #ffe5cd;
+  background: transparent;
+  font-size: 26px;
+  line-height: 1;
+}
+.moonkeeper-motion {
+  right: calc(var(--gutter) + 46px);
+  color: #ffbc95;
+}
+.moonkeeper-dialog button:hover {
+  border-color: #ffba984a;
+  background: #ffcaa417;
+}
+.moonkeeper-stage:has(:focus-visible) {
+  outline: 2px solid #ffe6b5;
+  outline-offset: 2px;
+}
+.moonkeeper-field:focus-visible {
+  outline-color: transparent;
+}
+.moonkeeper-dialog button:focus-visible {
+  outline: 2px solid #ffe6b5;
+  outline-offset: -4px;
+}
+.moonkeeper-motion[hidden],
+.moonkeeper-motion[data-still] :is(path, span):first-child,
+.moonkeeper-motion:not([data-still]) :is(path:last-child, span:nth-child(2)) {
+  display: none;
+}
+.moonkeeper-caption {
+  display: grid;
+  min-height: 94px;
+  gap: 6px;
+  align-content: center;
+  padding: 12px 6px;
+  color: #c8cbe0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.moonkeeper-caption div {
+  display: grid;
+}
+.moonkeeper-caption div:first-child {
+  font: italic 22px/1.18 var(--serif);
+  color: #ffd7ba;
+}
+.moonkeeper-dialog:lang(zh) :is(h2, .moonkeeper-caption div:first-child) {
+  font-style: normal;
+  letter-spacing: 0.06em;
+}
+.moonkeeper-caption span {
+  grid-area: 1/1;
+  align-self: center;
+  visibility: hidden;
+}
+[data-moonkeeper]:not([data-night]) .moonkeeper-caption span:first-child,
+[data-night] .moonkeeper-caption span:nth-child(2) {
+  visibility: visible;
+}
+.moonkeeper-stage:has(:focus-visible)
+  + .moonkeeper-caption
+  div:last-child
+  span:not(:last-child) {
+  visibility: hidden;
+}
+.moonkeeper-stage:has(:focus-visible) + .moonkeeper-caption span:nth-child(3) {
+  visibility: visible;
+}
+@media (max-width: 620px), (max-height: 620px) {
+  .desk-dialog.moonkeeper-dialog {
+    --bar: 60px;
+    --gutter: 9px;
+    width: min(100vw - 22px, 148dvh);
+    height: min(92dvh, 190vw);
+    border-radius: 16px;
+  }
+  .moonkeeper-dialog h2 {
+    padding-left: 6px;
+    gap: 10px;
+    font-size: clamp(19px, 5.7vw, 26px);
+  }
+  .moonkeeper-caption {
+    min-height: 76px;
+    padding: 10px 2px;
+    font-size: 12px;
+  }
+  .moonkeeper-caption div:first-child {
+    font-size: 18px;
+  }
+}
+@media (max-width: 440px), (min-width: 540px) and (max-height: 500px) {
+  .moonkeeper-dialog h2::before,
+  .moonkeeper-dialog h2::after {
+    display: none;
+  }
+}
+@media (min-width: 540px) and (max-height: 500px) {
+  .desk-dialog.moonkeeper-dialog {
+    width: min(100vw - 24px, 210dvh + 80px);
+    height: calc(100dvh - 22px);
+    --bar: 52px;
+  }
+  [data-moonkeeper] {
+    padding-block: 9px;
+    grid-template: minmax(44px, 1fr) auto auto minmax(0, 0.88fr) / minmax(0, 1fr) clamp(
+        175px,
+        26vw,
+        230px
+      );
+    column-gap: 9px;
+  }
+  .moonkeeper-stage {
+    grid-area: 1/1/-1/2;
+  }
+  .moonkeeper-dialog h2 {
+    grid-area: 2/2;
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+    min-height: 0;
+    font-size: 23px;
+  }
+  .moonkeeper-caption {
+    grid-area: 3/2;
+    gap: 10px;
+  }
+  .moonkeeper-caption div:first-child {
+    font-size: 17px;
+  }
+}
