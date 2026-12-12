@@ -183,12 +183,15 @@ function createPainting(
       context2d.drawImage(image, 0, 0, w, h);
       if (!reduced.matches) drawPatches(context2d, w, h);
     }
+    reportFrame();
+  }
+  function reportFrame() {
     drawnFrames++;
-    if (Math.floor(time) !== lastReport) {
-      lastReport = Math.floor(time);
-      canvas.dataset.renderedFrames = String(drawnFrames);
-      canvas.dataset.skyTime = time.toFixed(2);
-    }
+    const second = Math.floor(time);
+    if (second === lastReport) return;
+    lastReport = second;
+    canvas.dataset.renderedFrames = String(drawnFrames);
+    canvas.dataset.skyTime = time.toFixed(2);
   }
   function drawPatches(context2d: CanvasRenderingContext2D, w: number, h: number) {
     for (const patch of patches) {
@@ -250,30 +253,35 @@ function createPainting(
   }
 
   function motionState(running: boolean) {
-    if (!ready && (!canPause || canvas.hidden)) return 'fallback';
-    if (!running) return 'paused';
-    return ready ? 'running' : 'waiting';
+    if (!ready) {
+      if (!canPause || canvas.hidden) return 'fallback';
+      if (running) return 'waiting';
+    }
+    return running ? 'running' : 'paused';
+  }
+
+  function pause() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    lastFrame = 0;
+    clearPointer();
+    stopMeteors();
+    if (reduced.matches) draw();
   }
 
   function sync() {
     const running = active();
     hero.dataset.artMotion = running ? 'playing' : 'paused';
     canvas.dataset.motion = motionState(running);
-    if (running && !started) {
+    if (!running) {
+      pause();
+      return;
+    }
+    if (!started) {
       started = true;
       afterPosterPaint(image, signal, startRenderer);
     }
-    if (!running) {
-      cancelAnimationFrame(raf);
-      raf = 0;
-      lastFrame = 0;
-      clearPointer();
-      stopMeteors();
-      if (reduced.matches && ready) draw();
-    } else if (ready && !raf) {
-      lastFrame = 0;
-      raf = requestAnimationFrame(tick);
-    }
+    if (ready && !raf) raf = requestAnimationFrame(tick);
   }
   function staticFallback() {
     ready = false;

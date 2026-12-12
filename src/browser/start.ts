@@ -64,20 +64,21 @@ function mountPage() {
     );
   }
   let previous: boolean | undefined;
+  const syncPreference = (playing: boolean) => {
+    if (playing === previous) return;
+    if (previous !== undefined || !playing) scrollBehavior();
+    previous = playing;
+    document.body.classList.toggle('motion-off', !playing);
+    if (!playing) {
+      for (const item of document.querySelectorAll('.reveal.in-view'))
+        item.classList.remove('in-view');
+    }
+    updateControls(playing);
+  };
   const update = () => {
     const playing = motion();
     const modal = Boolean(document.querySelector('dialog[open]'));
-    if (playing !== previous) {
-      if (previous !== undefined || !playing) scrollBehavior();
-      previous = playing;
-      document.body.classList.toggle('motion-off', !playing);
-      if (!playing) {
-        for (const item of document.querySelectorAll('.reveal.in-view'))
-          item.classList.remove('in-view');
-      }
-
-      updateControls(playing);
-    }
+    syncPreference(playing);
     if (!modal || !document.body.classList.contains('studio-open'))
       root.classList.toggle('modal-gutter', modal && root.clientWidth < innerWidth);
     document.body.classList.toggle('studio-open', modal);

@@ -186,25 +186,28 @@ export function requestIssues(
   const issues: string[] = [];
   let current: string | undefined;
   let generation = 0;
-  for (const event of events) {
+  function observe(event: SessionEvent) {
     if (event.kind === 'select') {
       if (!Number.isSafeInteger(event.generation) || event.generation <= generation)
         issues.push('Invalid selection generation');
       current = event.owner;
       generation = event.generation;
-    } else if (event.kind === 'close') {
-      if (event.generation === generation) current = undefined;
-    } else {
-      const issue = requestIssue(
-        review.files.get(event.path),
-        route,
-        current,
-        event.generation,
-        generation,
-      );
-      if (issue) issues.push(issue + event.path);
+      return;
     }
+    if (event.kind === 'close') {
+      if (event.generation === generation) current = undefined;
+      return;
+    }
+    const issue = requestIssue(
+      review.files.get(event.path),
+      route,
+      current,
+      event.generation,
+      generation,
+    );
+    if (issue) issues.push(issue + event.path);
   }
+  for (const event of events) observe(event);
   return issues;
 }
 

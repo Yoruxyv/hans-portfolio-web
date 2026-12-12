@@ -92,33 +92,34 @@ function scriptSources(file: string, element: Element) {
   return [src];
 }
 
-function documentRoots(file: string, html: string, prefix: string) {
-  const elements = nodes(parse(html));
-  const active = elements.filter((element) => !inTemplate(element));
-  if (active.some((element) => element.tagName === 'base'))
-    throw new Error('Unexpected base in ' + file);
+function documentDependencies(file: string, active: Element[]) {
   const eager: string[] = [];
   const preloads = [];
-  const shells = active.filter((el) => el.attrs.some((a) => a.name === 'data-scene'));
-  const shell =
-    shells.length === 1
-      ? Object.fromEntries(shells[0]?.attrs.map((a) => [a.name, a.value]) ?? [])
-      : undefined;
   for (const element of active) {
     if (element.tagName === 'script') eager.push(...scriptSources(file, element));
     if (element.tagName !== 'link') continue;
     const { hint, text, attributes } = linkDetails(element);
     if (hint) preloads.push(attributes);
-    if (text) {
-      const { href } = attributes;
-      if (!href) throw new Error('Missing link target in ' + file);
-      eager.push(href);
-    }
+    if (!text) continue;
+    if (!attributes.href) throw new Error('Missing link target in ' + file);
+    eager.push(attributes.href);
   }
+  return { eager, preloads };
+}
+
+function documentRoots(file: string, html: string, prefix: string) {
+  const elements = nodes(parse(html));
+  const active = elements.filter((element) => !inTemplate(element));
+  if (active.some((element) => element.tagName === 'base'))
+    throw new Error('Unexpected base in ' + file);
+  const shells = active.filter((el) => el.attrs.some((a) => a.name === 'data-scene'));
+  const shell =
+    shells.length === 1
+      ? Object.fromEntries(shells[0]?.attrs.map((a) => [a.name, a.value]) ?? [])
+      : undefined;
   return {
-    eager,
+    ...documentDependencies(file, active),
     shell,
-    preloads,
     elements: elements.length,
     templateElements: elements.length - active.length,
     templateSha256: createHash('sha256')
