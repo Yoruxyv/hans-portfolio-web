@@ -410,6 +410,11 @@
   left: 68%;
   top: 84%;
 }
+/* Keep the original controls at their native size on the scaled map. */
+.sky-discovery-window,
+.sky-discovery-moon {
+  transform: translate(-50%, -50%) scale(calc(1 / 1.014));
+}
 .sky-discovery-moon {
   left: 89.5%;
   top: 19%;
