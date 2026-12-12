@@ -58,7 +58,7 @@
           "quality": 67
         }
       ],
-      "sizes": "(max-width: 800px) 100vw, 80vw",
+      "sizes": "(max-width: 800px) 100vw, clamp(1016px, 72.4vw + 76px, 1220px)",
       "codecVersions": "dav1d [dec]:1.5.1-0-g42b2b24, aom [enc]:v3.12.1"
     }
   },

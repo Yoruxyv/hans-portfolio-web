@@ -76,6 +76,40 @@ function verificationFixture(phase: 'staging' | 'production' = 'production') {
   return { avatar, confirmAlias, confirmIdentity, save, respond, verification };
 }
 
+it('bounds reads and finishes all integrity checks before final alias confirmation', async () => {
+  const { confirmAlias, respond, verification } = verificationFixture();
+  let active = 0;
+  let peak = 0;
+  await verification(async (url) => {
+    expect(confirmAlias).toHaveBeenCalledTimes(1);
+    peak = Math.max(peak, ++active);
+    await Promise.resolve();
+    active--;
+    return respond(url);
+  });
+  expect(peak).toBe(4);
+  expect(active).toBe(0);
+  expect(confirmAlias).toHaveBeenCalledTimes(2);
+});
+
+it('a concurrent integrity failure prevents retry of an immutable 404', async () => {
+  const { avatar, respond, verification, save } = verificationFixture();
+  const request = vi.fn(async (url: URL) => {
+    if (url.pathname === avatar) return new Response(null, { status: 404 });
+    if (url.pathname === '/robots.txt') {
+      await Promise.resolve();
+      return new Response('robots.bad', { headers: respond(url).headers });
+    }
+    return respond(url);
+  });
+  await expect(verification(request)).rejects.toThrow('Deployed bytes differ');
+  expect(request).toHaveBeenCalledTimes(5);
+  expect(save.mock.lastCall?.[1]).toMatchObject({
+    attempts: 1,
+    failures: [{ path: '/robots.txt' }],
+  });
+});
+
 it('recovers from an asset 404 with a fresh, complete apex pass', async () => {
   const now = new Date('2026-12-11T03:16:11Z');
   vi.useFakeTimers({ now });
@@ -106,6 +140,8 @@ it('recovers from an asset 404 with a fresh, complete apex pass', async () => {
     '/id/',
     '/',
     avatar,
+    '/robots.txt',
+    '/sitemap.xml',
     '/id/',
     '/',
     avatar,
@@ -211,6 +247,8 @@ it('aborts an in-flight alias check at the overall deadline', async () => {
     '/id/',
     '/',
     avatar,
+    '/robots.txt',
+    '/sitemap.xml',
   ]);
   expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
   expect(save.mock.lastCall?.[1]).toMatchObject({
@@ -242,6 +280,8 @@ it('stops before repeating any asset requests after alias drift', async () => {
     '/id/',
     '/',
     avatar,
+    '/robots.txt',
+    '/sitemap.xml',
   ]);
   expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
   expect(save.mock.lastCall?.[1].failures.at(-1)).toMatchObject({

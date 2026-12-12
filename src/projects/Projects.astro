@@ -52,15 +52,31 @@ const { t, copy, number } = pageLanguage(Astro.url.pathname, import.meta.env.BAS
             data-project-name={project.name}
             aria-label={t('projects.inspectScreenshotLabel', { name: project.name })}
           >
-            <img
-              src={media(project.image.file)}
+            <svg
+              aria-hidden="true"
               width={project.image.width}
               height={project.image.height}
-              alt={copy(project.caption)}
-              loading="lazy"
-              decoding="async"
-              fetchpriority="low"
-            />
+              viewBox={`0 0 ${project.image.width} ${project.image.height}`}
+            ></svg>
+            <template>
+              <img
+                src={media(project.image.file)}
+                width={project.image.width}
+                height={project.image.height}
+                alt={copy(project.caption)}
+                decoding="async"
+                fetchpriority="low"
+              />
+            </template>
+            <noscript>
+              <img
+                src={media(project.image.file)}
+                width={project.image.width}
+                height={project.image.height}
+                alt={copy(project.caption)}
+                loading="lazy"
+              />
+            </noscript>
             <span class="image-inspect">{t('projects.inspectScreenshot')}</span>
           </button>
           <p class="image-caption">{copy(project.caption)}</p>

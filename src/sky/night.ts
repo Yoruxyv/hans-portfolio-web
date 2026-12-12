@@ -1,3 +1,4 @@
+import { byId } from '@/shared/by-id';
 import { observeSize } from '@/shared/observe-size';
 import { makeSprite, colors, sequence, sizeCanvas, context2D } from './starlight';
 type Point = { x: number; y: number };
@@ -20,8 +21,8 @@ const meteorInterval = () => 7 + Math.random() * 5;
  * The page controller coordinates motion and calls dispose on a real teardown.
  */
 export function mountNight(playing: boolean) {
-  const layer = document.getElementById('portfolio-night');
-  const canvas = document.getElementById('portfolio-night-canvas');
+  const layer = byId('portfolio-night');
+  const canvas = byId('portfolio-night-canvas');
   if (!layer || !(canvas instanceof HTMLCanvasElement)) return;
   return createEngine(layer, canvas, playing);
 }
@@ -67,7 +68,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   };
   const text = document.querySelectorAll('[data-sky-text]');
   const paintedScene = document.querySelector('.painted-scene');
-  const heroSection = document.getElementById('top');
+  const heroSection = byId('top');
   const controlSelector =
     'a,button,input,select,textarea,label,summary,details,dialog,[role=button],[role=link],[contenteditable],[data-no-sky],p,h1,h2,h3,h4,li,dt,dd,time';
   const random = sequence(147203);
@@ -146,7 +147,13 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     const bounds = layer.getBoundingClientRect();
     width = Math.max(1, Math.round(bounds.width || innerWidth));
     height = Math.max(1, Math.round(bounds.height || innerHeight));
-    dpr = Math.min(devicePixelRatio || 1, width < 700 ? 1.35 : 1.5);
+    // Leave room for the hero, a full Nursery field and dimension rounding.
+    const pixels = width <= 800 ? 2_400_000 : 3_250_000;
+    dpr = Math.min(
+      devicePixelRatio,
+      width < 700 ? 1.35 : 1.5,
+      Math.sqrt(pixels / width / height),
+    );
     if (context) sizeCanvas(canvas, width, height, dpr);
     const count =
       width < 700
@@ -603,9 +610,8 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     }
     if (enabled) scrollTarget = scrollY;
     data('lastInteraction', enabled ? 'motion-resumed' : 'motion-paused');
-    if (layoutDirty) updateGeometry();
-    paint();
     sync();
+    schedule();
   }
   function bind() {
     window.addEventListener('scroll', scrollChanged, passive);

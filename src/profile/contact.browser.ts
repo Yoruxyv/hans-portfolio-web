@@ -1,3 +1,4 @@
+import { byId } from '@/shared/by-id';
 function copyWithSelection(value: string, label: string): boolean {
   const previous = document.activeElement;
   const text = document.createElement('textarea');
@@ -31,7 +32,7 @@ async function copyEmail(value: string, label: string): Promise<boolean> {
 
 export function mountContact(signal: AbortSignal) {
   const button = document.querySelector<HTMLButtonElement>('button[data-copy-email]');
-  const status = document.getElementById('contact-status');
+  const status = byId('contact-status');
   const email = button?.dataset.copyEmail;
   if (!button || !email || !status) return;
   let timer = 0;

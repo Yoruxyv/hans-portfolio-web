@@ -47,7 +47,7 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
   </ul>
 </details>
 
-<style>
+<style is:global>
   .language-selector {
     position: relative;
     margin-inline-start: 12px;
@@ -61,67 +61,69 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
     background: var(--line);
     content: '';
   }
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 44px;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    list-style: none;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  summary:hover,
-  summary:focus-visible,
-  .language-selector[open] summary {
-    color: var(--text);
-  }
-  summary svg {
-    flex: none;
-    width: 17px;
-    height: 17px;
-  }
-  summary .language-chevron {
-    width: 12px;
-    height: 12px;
-  }
-  .language-selector[open] .language-chevron {
-    transform: rotate(180deg);
-  }
-  ul {
-    position: absolute;
-    z-index: 1;
-    inset-block-start: 100%;
-    inset-inline-end: 0;
-    min-width: max-content;
-    margin: 3px 0 0;
-    padding: 5px;
-    list-style: none;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    background: #101a35;
-    box-shadow: 0 12px 28px #040815ad;
-  }
-  a {
-    display: flex;
-    align-items: center;
-    min-height: 40px;
-    padding-inline: 11px;
-    border-radius: 5px;
-    color: var(--text);
-    font-size: 13px;
-  }
-  a:hover,
-  a:focus-visible,
-  a[aria-current='page'] {
-    background: #223052;
-  }
-  a[aria-current='page'] {
-    color: var(--gold-accent);
+  :where(.language-selector) {
+    summary {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 44px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+    summary::-webkit-details-marker {
+      display: none;
+    }
+    summary:hover,
+    summary:focus-visible,
+    &.language-selector[open] summary {
+      color: var(--text);
+    }
+    summary svg {
+      flex: none;
+      width: 17px;
+      height: 17px;
+    }
+    summary .language-chevron {
+      width: 12px;
+      height: 12px;
+    }
+    &.language-selector[open] .language-chevron {
+      transform: rotate(180deg);
+    }
+    ul {
+      position: absolute;
+      z-index: 1;
+      inset-block-start: 100%;
+      inset-inline-end: 0;
+      min-width: max-content;
+      margin: 3px 0 0;
+      padding: 5px;
+      list-style: none;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #101a35;
+      box-shadow: 0 12px 28px #040815ad;
+    }
+    a {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+      padding-inline: 11px;
+      border-radius: 5px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    a:hover,
+    a:focus-visible,
+    a[aria-current='page'] {
+      background: #223052;
+    }
+    a[aria-current='page'] {
+      color: var(--gold-accent);
+    }
   }
   @media (max-width: 360px) {
     .language-selector {

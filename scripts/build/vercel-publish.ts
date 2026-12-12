@@ -158,7 +158,8 @@ export async function smokeDeployment(
   const headers = new Headers();
   if (bypass && origin !== productionUrl)
     headers.set('x-vercel-protection-bypass', bypass);
-  for (const file of release.files.filter(({ path }) => path.startsWith('static/'))) {
+  const assets = release.files.filter(({ path }) => path.startsWith('static/'));
+  const verify = async (file: (typeof assets)[number]) => {
     const path = file.path.slice('static/'.length);
     const page = localizedPages.find(({ file }) => file === path);
     const target = new URL(page?.path ?? path, origin);
@@ -172,8 +173,23 @@ export async function smokeDeployment(
       });
       await verifyAssetResponse(path, file, response, expectedNoindex);
     } catch (error) {
-      throw await assetFailure(error, target.pathname, response);
+      return assetFailure(error, target.pathname, response);
     }
+    return undefined;
+  };
+
+  // Fail closed on the first access check, then drain at most four reads at a
+  // time. No request may overlap a retry or the final alias check.
+  for (let start = 0; start < assets.length;) {
+    const batch = assets.slice(start, start + (start ? 4 : 1));
+    const failures = (await Promise.all(batch.map(verify))).filter(
+      (failure) => failure !== undefined,
+    );
+    // A transient 404 must never mask a simultaneous integrity failure.
+    const failure =
+      failures.find((error) => !canRetryAsset(error.diagnostics)) ?? failures[0];
+    if (failure) throw failure;
+    start += batch.length;
   }
 }
 

@@ -1,3 +1,4 @@
+import { captureClientChunks } from './scripts/quality/performance-accounting.ts';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { siteBase } from './scripts/build/site-base.ts';
@@ -12,7 +13,9 @@ const fixtureDirectory = fileURLToPath(
 ).replaceAll('\\', '/');
 
 export default defineConfig({
+  integrations: [captureClientChunks()],
   vite: {
+    build: { modulePreload: false },
     resolve: {
       alias: visualFixture
         ? [

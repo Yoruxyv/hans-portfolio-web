@@ -8,15 +8,6 @@ import { mountLightbox } from '@/projects/screenshot.browser';
 import { mountEvidence } from '@/evidence/studio.browser';
 import { mountNavigation } from './navigation';
 
-function lockPage(modal: boolean) {
-  const { body, documentElement: root } = document;
-  if (!modal) root.classList.remove('modal-gutter');
-  else if (!body.classList.contains('studio-open')) {
-    root.classList.toggle('modal-gutter', root.clientWidth < innerWidth);
-  }
-  body.classList.toggle('studio-open', modal);
-}
-
 function mountOptional<T>(name: string, mount: () => T): T | undefined {
   try {
     return mount();
@@ -57,17 +48,39 @@ function mountPage() {
     }
   };
 
+  // Let native deep-link positioning settle before enabling smooth in-page jumps.
+  const root = document.documentElement;
+  const scrollBehavior = () => {
+    root.style.scrollBehavior = motion() ? 'smooth' : 'auto';
+  };
+  if (location.hash && document.readyState !== 'complete') {
+    root.style.scrollBehavior = 'auto';
+    window.addEventListener(
+      'load',
+      () => {
+        requestAnimationFrame(scrollBehavior);
+      },
+      { once: true, signal },
+    );
+  }
+  let previous: boolean | undefined;
   const update = () => {
     const playing = motion();
     const modal = Boolean(document.querySelector('dialog[open]'));
-    document.body.classList.toggle('motion-off', !playing);
-    if (!playing) {
-      for (const item of document.querySelectorAll('.reveal.in-view'))
-        item.classList.remove('in-view');
+    if (playing !== previous) {
+      if (previous !== undefined || !playing) scrollBehavior();
+      previous = playing;
+      document.body.classList.toggle('motion-off', !playing);
+      if (!playing) {
+        for (const item of document.querySelectorAll('.reveal.in-view'))
+          item.classList.remove('in-view');
+      }
+
+      updateControls(playing);
     }
-    lockPage(modal);
-    document.documentElement.style.scrollBehavior = playing ? 'smooth' : 'auto';
-    updateControls(playing);
+    if (!modal || !document.body.classList.contains('studio-open'))
+      root.classList.toggle('modal-gutter', modal && root.clientWidth < innerWidth);
+    document.body.classList.toggle('studio-open', modal);
     const animate = playing && !modal && !suspended;
     painting?.setMotion(animate);
     night?.setMotion(animate);

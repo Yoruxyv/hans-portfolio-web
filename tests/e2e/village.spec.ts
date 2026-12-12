@@ -26,7 +26,8 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
   page,
 }) => {
   await page.goto('./', { waitUntil: 'networkidle' });
-  await expect(page.locator(`${field} canvas`)).toHaveAttribute('width', '1');
+  await expect(page.locator(field)).toHaveCount(0);
+  await expect(page.locator('[data-passages]')).toHaveCount(0);
   const loop: [number, number][] = Array.from({ length: 21 }, (_, i) => {
     const angle = (i * Math.PI) / 10;
     return [0.5 + 0.09 * Math.cos(angle), 0.53 + 0.19 * Math.sin(angle)];
@@ -52,6 +53,7 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
     await expect(dialog).toHaveCSS('animation-name', 'night-open');
     await expect(dialog).toHaveCSS('opacity', '1');
     await expect(page.locator(field)).toBeEnabled();
+    const mounted = await page.locator(field + ' canvas').elementHandle();
     for (const path of gestures) await gesture(page, path);
     await expect(page.locator(scene)).toHaveAttribute('data-creation', kind);
     await expectCreation(page.locator('.nursery-shape'), kind);
@@ -135,7 +137,13 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
     expect(passage.climb).toBeGreaterThan(70);
     expect(passage.route).toContain('#ascent-' + kind);
     expect(passage.wake).toBe('#ascent-' + kind);
-    await expect(page.locator(`${field} canvas`)).toHaveAttribute('width', '1');
+    await expect(page.locator(field)).toHaveCount(0);
+    expect(
+      await mounted.evaluate(
+        (c) => c instanceof HTMLCanvasElement && [c.width, c.height],
+      ),
+    ).toEqual([1, 1]);
+    await mounted.dispose();
   }
 });
 
@@ -316,8 +324,19 @@ test('without Canvas the same keyboard input gives a static creation', async ({
   page,
 }) => {
   await page.goto('./');
-  await page.locator(`${field} canvas`).evaluate((element) => {
-    Object.defineProperty(element, 'getContext', { value: () => null });
+  await page.evaluate(() => {
+    const get: unknown = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      'getContext',
+    )?.value;
+    if (typeof get !== 'function') throw new Error('Missing Canvas API');
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, options: unknown): unknown {
+        return this.closest('.nursery-field')
+          ? null
+          : Reflect.apply(get, this, [type, options]);
+      },
+    });
   });
   await page.locator(opener).press('Enter');
   await expect(page.locator(field)).toBeEnabled();
@@ -437,7 +456,8 @@ test('settled dust keeps a low cadence and respects visibility, motion and teard
       clear(...args);
     };
   });
-  const paintCount = async () => Number(await canvas.getAttribute('data-paints'));
+  const mounted = await canvas.elementHandle();
+  const paintCount = async () => Number(await mounted.getAttribute('data-paints'));
   await gesture(page, [
     [0.15, 0.55],
     [0.72, 0.4],
@@ -487,8 +507,14 @@ test('settled dust keeps a low cadence and respects visibility, motion and teard
   expect(await paintCount()).toBeGreaterThan(still);
   await page.keyboard.press('Escape');
   await page.clock.runFor(200);
-  await expect(canvas).toHaveAttribute('width', '1');
+  expect(
+    await mounted.evaluate(
+      (c) => c instanceof HTMLCanvasElement && [c.width, c.height],
+    ),
+  ).toEqual([1, 1]);
   const closed = await paintCount();
   await page.clock.runFor(500);
+  await expect(canvas).toHaveCount(0);
   expect(await paintCount()).toBe(closed);
+  await mounted.dispose();
 });

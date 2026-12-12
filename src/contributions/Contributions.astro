@@ -148,7 +148,7 @@ const archiveDate = date(snapshot.observedAt);
             {number(repo.stars)}
           </span>
         </div>
-        <ul class="pr-list">
+        <ul class="pr-list" style={`--rows:${repo.pulls.length}`}>
           {repo.pulls.map((pull) => (
             <li class="pr-row" data-categories={pull.categories.join(' ')}>
               <svg

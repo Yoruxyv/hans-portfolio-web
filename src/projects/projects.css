@@ -23,7 +23,15 @@
   border-color: #c1d3ff8c;
   transform: translateY(-4px);
 }
-.project-visual img {
+.project-visual svg {
+  display: none;
+}
+@media (scripting: enabled) {
+  .project-visual svg {
+    display: block;
+  }
+}
+.project-visual :is(img, svg) {
   width: 100%;
   height: auto;
   box-shadow: 0 12px 35px #02071466;
@@ -235,7 +243,7 @@
   justify-content: center;
   align-items: flex-start;
 }
-.project-mobile .project-visual img {
+.project-mobile .project-visual :is(img, svg) {
   max-height: 412px;
   width: auto;
   border-radius: 16px;
@@ -376,7 +384,7 @@
     max-height: 430px;
     padding: 16px 49px;
   }
-  .project-mobile .project-visual img {
+  .project-mobile .project-visual :is(img, svg) {
     max-height: 390px;
   }
   .project-mobile .project-topline {

@@ -162,6 +162,14 @@
   padding: 0;
   margin: 0;
 }
+/* Keep headings and anchored navigation laid out. Once rendered, retain each
+   list's measured height. Filtering and print need exact row geometry. */
+@media screen {
+  .pr-list:not(:has([hidden])) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(var(--rows) * 100px);
+  }
+}
 .pr-row {
   display: grid;
   grid-template-columns: 33px 1fr auto;
@@ -280,6 +288,9 @@
   }
 }
 @media (max-width: 800px) {
+  .pr-list:not(:has([hidden])) {
+    contain-intrinsic-block-size: auto calc(var(--rows) * 152px);
+  }
   .contribution-intro {
     gap: 30px;
   }

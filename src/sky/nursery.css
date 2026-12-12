@@ -1,36 +1,90 @@
-.sky-discovery-village {
-  min-width: 36px;
-  min-height: 36px;
+.nursery-shape,
+.passage {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  pointer-events: none;
 }
-.sky-discovery-village::before {
-  opacity: 0;
+.nursery-shape,
+.painted-creation > g {
+  rotate: var(--angle);
+  filter: hue-rotate(var(--tint, 0deg));
 }
-.sky-discovery-village .discovery-label {
-  top: auto;
-  bottom: calc(100% + 7px);
+.passage {
+  overflow: visible;
 }
-@media (pointer: coarse) {
-  .sky-discovery-village::after {
-    content: '';
-    position: absolute;
-    inset: 14px 15px;
-    border-radius: 1px;
-    background: #ffdd83;
-    box-shadow: 0 0 10px 2px #f4ca6380;
+.painted-creation {
+  filter: drop-shadow(0 1px 7px #071739);
+  offset-path: var(--route);
+  offset-rotate: var(--course, 0deg);
+  animation: drift var(--journey) ease-in-out both;
+}
+.filigree {
+  animation: unravel var(--journey) ease-in-out both;
+}
+.ember {
+  animation: ember var(--journey) ease-in-out both;
+}
+@keyframes ember {
+  70% {
+    scale: 1;
+  }
+  to {
+    scale: 0.04;
   }
 }
-.sky-discovery-village[data-starlight]::after {
-  position: absolute;
-  inset: -34px auto auto 50%;
-  translate: -50%;
-  content: attr(data-starlight);
-  color: #fff1ba;
-  background: none;
-  box-shadow: none;
-  text-shadow: 0 0 12px #a8c6ff;
-  font-size: 22px;
-  white-space: nowrap;
-  pointer-events: none;
+@keyframes unravel {
+  0%,
+  25% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  48% {
+    opacity: 1;
+  }
+  74% {
+    stroke-dashoffset: 0;
+    opacity: 0.7;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    offset-rotate: var(--launch, 0deg);
+    translate: var(--from);
+    transform: scale(calc(var(--flight-size) * var(--unit)));
+  }
+  21% {
+    /* Keep an explicit zero waypoint through release minification. */
+    translate: var(--window, 0px);
+    transform: scale(0.42);
+  }
+  25% {
+    offset-distance: 0%;
+    offset-rotate: var(--course, 0deg);
+  }
+  44% {
+    transform: scale(2.1);
+  }
+  74% {
+    offset-distance: 100%;
+    opacity: 1;
+    transform: scale(2.5);
+  }
+  to {
+    offset-distance: 100%;
+    opacity: 0;
+    transform: scale(var(--dissolve, 4.2));
+  }
+}
+
+@media print {
+  .passage {
+    display: none !important;
+  }
 }
 .nursery-dialog {
   max-height: 100dvh;
@@ -43,7 +97,6 @@
 }
 .nursery-dialog::backdrop {
   background-color: #030818d9;
-  backdrop-filter: none;
 }
 .nursery-scene {
   position: relative;
@@ -74,12 +127,6 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.nursery-close {
-  position: absolute;
-  z-index: 2;
-  top: 8px;
-  right: 8px;
 }
 .nursery-field {
   position: relative;

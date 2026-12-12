@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
+import { checkPerformance } from '../quality/performance-contract';
 import { gzipSync } from 'node:zlib';
 import provenance from '@/content/provenance.json';
 import { loadProfile } from '@/profile/load';
@@ -18,8 +19,6 @@ const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex
 const kib = 1024;
 const budgets = {
   htmlGzip: 42 * kib,
-  javascriptGzip: 15 * kib,
-  stylesheetGzip: 20 * kib,
   font: 74 * kib,
   hero: 770 * kib,
   lazyImages: lazyImageBudget,
@@ -74,8 +73,6 @@ const measured = {
       localizedPages.map(({ file }) => total('dist', [file], /\.html$/, true)),
     )),
   ),
-  javascriptGzip: await total('dist/_astro', assets, /\.js$/, true),
-  stylesheetGzip: await total('dist/_astro', assets, /\.css$/, true),
   font: Math.max(
     ...(await Promise.all(
       [
@@ -147,3 +144,22 @@ for (const font of provenance.typography) {
   )
     throw new Error('Font license integrity failure.');
 }
+
+const { report, nursery } = checkPerformance();
+console.log('Aggregate gzip bytes', {
+  javascript: report.javascript.gzip,
+  stylesheets: report.stylesheets.gzip,
+  staticRaw: report.distributionBytes,
+});
+console.table(
+  report.routes.map((r) => ({
+    route: r.file,
+    initial: r.text.brotli,
+    html: r.html.brotli,
+    js: r.javascript.brotli,
+    decodedJs: r.javascript.raw,
+    css: r.stylesheets.brotli,
+    decodedCss: r.stylesheets.raw,
+  })),
+);
+console.log('Nursery activation per locale and distribution', nursery);
