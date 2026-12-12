@@ -166,6 +166,40 @@ test('closing during texture delivery leaves the next visit alone', async ({
   await expect(page.locator(stage)).toBeVisible();
 });
 
+test('a queued Visitor close preserves focus moved to the next window', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.locator('[aria-controls="visitor-dialog"]').press('Enter');
+  await expect(page.locator('.visitor-field')).toBeVisible();
+  const next = page.locator(opener);
+  await next.evaluate(async (button) => {
+    const visitor = document.querySelector('#visitor-dialog');
+    if (
+      !(visitor instanceof HTMLDialogElement) ||
+      !(button instanceof HTMLButtonElement)
+    )
+      throw new Error('Missing village controls');
+    const closed = new Promise<void>((resolve) => {
+      visitor.addEventListener(
+        'close',
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    visitor.close();
+    button.focus();
+    await closed;
+  });
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator(stage)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(next).toBeFocused();
+});
+
 test('sustained slow frames reduce only the animated buffer', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');
