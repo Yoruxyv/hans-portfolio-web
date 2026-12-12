@@ -1,0 +1,325 @@
+.desk-dialog.visitor-dialog {
+  --bar: 76px;
+  --caption: 94px;
+  --gutter: 16px;
+  --ink: #0b1123;
+  --gold: #eac17d;
+  width: min(928px, max(490px, 113dvh), 100vw - clamp(24px, 7vw, 108px));
+  height: min(758px, 86dvh, 190vw);
+  max-height: calc(100dvh - 20px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d9bc8059;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 45% 20%, #202c46, transparent 76%), var(--ink);
+  box-shadow:
+    0 24px 110px #010412ba,
+    inset 0 1px #fff4ce12;
+  color: #fce8bf;
+}
+.desk-dialog.visitor-dialog::backdrop {
+  background: #03091bb8;
+  backdrop-filter: blur(4px) saturate(0.82);
+}
+[data-visitor] {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.visitor-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: var(--bar);
+  margin: 0;
+  padding: 0 116px 0 30px;
+  font-size: clamp(26px, 3.3vw, 34px);
+  letter-spacing: -0.02em;
+  color: #fff0cf;
+}
+.visitor-dialog h2::before {
+  content: '';
+  width: 23px;
+  height: 23px;
+  flex: none;
+  background:
+    radial-gradient(circle at 74% 34%, #fff0b7 1.5px, transparent 2px),
+    radial-gradient(circle at 49% 54%, #ffe1a1 1px, transparent 1.5px);
+  border-radius: 50%;
+  box-shadow: inset 6px -3px var(--gold);
+  filter: drop-shadow(0 0 8px #ffcb7752);
+}
+.visitor-dialog h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin: 4px 3px 0 8px;
+  background: linear-gradient(90deg, #f8ce812e, transparent);
+}
+.visitor-stage {
+  position: relative;
+  isolation: isolate;
+  /* Composite the moving scene separately from the blurred backdrop until dismissal. */
+  will-change: transform;
+  margin-inline: var(--gutter);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0d1526;
+}
+.visitor-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px #ffe1a72b,
+    inset 0 0 50px #06091e5e;
+}
+.visitor-field,
+.visitor-room,
+.visitor-field svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.visitor-room {
+  pointer-events: none;
+}
+.visitor-field {
+  touch-action: none;
+  user-select: none;
+  outline-offset: -5px;
+  cursor: default;
+  border-radius: inherit;
+}
+.visitor-dialog .visitor-close,
+.visitor-motion {
+  position: absolute;
+  top: calc(var(--bar) / 2 - 22px);
+  right: var(--gutter);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #f8e4bf;
+  font-size: 25px;
+  line-height: 1;
+}
+.visitor-motion {
+  right: calc(var(--gutter) + 46px);
+  color: var(--gold);
+}
+.visitor-dialog button:hover {
+  background: #ffdf9920;
+  border-color: #efc58047;
+}
+.visitor-dialog :focus-visible {
+  outline: 2px solid #ffedac;
+  outline-offset: -4px;
+}
+.visitor-motion[hidden],
+.visitor-motion[data-still] path:first-child,
+.visitor-motion:not([data-still]) path:last-child {
+  display: none;
+}
+/* Reserve the taller hint so switching input methods cannot move the sill. */
+.visitor-hint span {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.visitor-hint span:last-child,
+[data-visitor]:has(.visitor-field:focus-visible) .visitor-hint span:first-child {
+  visibility: hidden;
+}
+[data-visitor]:has(.visitor-field:focus-visible) .visitor-hint span:last-child {
+  visibility: visible;
+}
+.visitor-caption {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  text-align: center;
+  text-wrap: balance;
+  min-height: var(--caption);
+  padding: 12px 16px;
+  background: radial-gradient(ellipse at center top, #9750221c, transparent 68%);
+}
+.visitor-tale {
+  display: grid;
+  font: italic 22px/1.18 var(--serif);
+  color: #ffe3b1;
+}
+.visitor-tale span {
+  grid-area: 1/1;
+  align-self: center;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    visibility 0.15s;
+}
+[data-visitor]:not([data-moment]) .visitor-tale span:first-child,
+[data-moment='bat'] .visitor-tale .bat,
+[data-moment='pet'] .visitor-tale .pet,
+[data-moment='doze'] .visitor-tale .doze {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.32s 0.15s;
+}
+.visitor-dialog:is([data-paused], :has([data-still])) .visitor-tale span {
+  transition: none;
+}
+.visitor-hint {
+  display: grid;
+  color: #c0cbe0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.visitor-dialog:lang(zh) :is(h2, .visitor-tale) {
+  font-style: normal;
+  letter-spacing: 0.06em;
+}
+@media (max-width: 620px) {
+  .desk-dialog.visitor-dialog {
+    --bar: 66px;
+    --gutter: 9px;
+    --caption: 115px;
+    border-radius: 17px;
+    width: calc(100vw - 22px);
+    height: min(90dvh, 780px, 196vw);
+  }
+  .visitor-dialog h2 {
+    padding: 0 99px 0 17px;
+    font-size: clamp(18px, 5.7vw, 27px);
+    gap: 8px;
+    line-height: 1.02;
+  }
+  .visitor-dialog h2::after {
+    display: none;
+  }
+  .visitor-tale {
+    font-size: 19px;
+  }
+}
+@media (max-width: 464px) {
+  .visitor-dialog h2::before {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .desk-dialog.visitor-dialog {
+    --bar: 54px;
+    --caption: 80px;
+    --gutter: 9px;
+    height: calc(100dvh - 22px);
+  }
+  .visitor-dialog h2 {
+    font-size: min(5.7vw, 22px);
+  }
+  .visitor-tale {
+    font-size: 18px;
+  }
+  .visitor-caption {
+    gap: 3px;
+    padding-inline: 9px;
+  }
+  .visitor-hint {
+    font-size: 12px;
+  }
+}
+/* In short landscape windows give the kitten the full available height. */
+@media (min-width: 540px) and (max-height: 480px) {
+  .desk-dialog.visitor-dialog {
+    width: min(100vw - 32px, 160dvh + 112px);
+  }
+  [data-visitor] {
+    grid-template:
+      minmax(var(--bar), 1fr) auto auto minmax(0, 0.8fr) / minmax(0, 1fr)
+      clamp(180px, 28vw, 232px);
+    padding-right: 9px;
+  }
+  .visitor-stage {
+    grid-area: 1/1/-1/2;
+    margin-block: 9px;
+  }
+  .visitor-dialog h2 {
+    grid-area: 2/2;
+    align-self: end;
+    min-height: 0;
+    padding: 0 4px;
+    text-align: center;
+    text-wrap: balance;
+    justify-content: center;
+    font-size: clamp(21px, 3.5vw, 29px);
+  }
+  .visitor-dialog h2::before,
+  .visitor-dialog h2::after {
+    display: none;
+  }
+  .visitor-caption {
+    grid-area: 3/2;
+    align-content: start;
+    gap: 10px;
+    background: none;
+  }
+  .visitor-tale {
+    font-size: 17px;
+  }
+}
+@media (forced-colors: active) {
+  .visitor-stage {
+    forced-color-adjust: none;
+  }
+}
+.visitor-lantern {
+  transform: scale(1.12);
+}
+.visitor-room[data-compact] .visitor-lantern {
+  transform: translateY(20px) scale(1.72, 0.79);
+}
+.visitor-room[data-compact] .visitor-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(2.55, 1.1);
+}
+.visitor-room[data-compact] .visitor-book {
+  translate: 48px 0;
+  scale: 1.42 1;
+}
+.visitor-room[data-compact] .visitor-vase {
+  translate: -70px 20px;
+}
+.visitor-room[data-compact] .visitor-lights {
+  translate: 0 18px;
+}
+.visitor-room[data-compact] :is(#mv-ivy0, #mv-ivy1) > use {
+  scale: 0.65 1;
+}
+#mv-moth {
+  mix-blend-mode: plus-lighter;
+}
+@keyframes visitor-flutter {
+  to {
+    transform: scaleX(0.38);
+  }
+}
+@keyframes visitor-float {
+  to {
+    transform: translate(8px, 16px);
+    opacity: 0.28;
+  }
+}
+.visitor-dialog[open]:not([data-paused]):not(:has([data-still])) #mv-moth use {
+  animation: visitor-flutter 98ms ease-in-out alternate infinite;
+}
+.visitor-dialog[open]:not([data-paused]):not(:has([data-still])) #mv-specks {
+  animation: visitor-float 3s ease-in-out alternate infinite;
+}
+.motion-off [data-visitor] * {
+  animation: none !important;
+}

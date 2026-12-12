@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { chromium, expect, test, type Page } from '@playwright/test';
 
-const trigger = '[data-village-window]';
+const trigger = '[aria-controls="nursery-dialog"]';
 const field = '.nursery-field';
 const progress = '#nursery-progress';
-const retry = '[data-retry]';
+const retry = '#nursery-dialog [data-retry]';
 const style = 'link[rel=stylesheet][href*="/nursery."]';
 
 async function open(page: Page) {
@@ -134,7 +134,7 @@ test('a late response and a queued close cannot replace the next visit', async (
     const dialog = document.querySelector('dialog#nursery-dialog');
     if (!(dialog instanceof HTMLDialogElement)) throw new Error('Missing dialog');
     dialog.close();
-    document.querySelector<HTMLElement>('[data-village-window]')?.click();
+    document.querySelector<HTMLElement>('[aria-controls="nursery-dialog"]')?.click();
   });
   held.resolve(undefined);
   await expect(page.locator(field)).toBeEnabled();

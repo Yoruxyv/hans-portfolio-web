@@ -2,6 +2,9 @@ import provenance from '@/content/provenance.json';
 import { media } from '@/shared/media';
 
 export const nurseryWindow = { x: 917, y: 1262 };
+// The artwork credit crosses the upper panes on phones. Use the lit
+// house in the foreground when the painting sits above the introduction.
+export const visitorWindow = { x: 1369, y: 1212, compact: { x: 1137, y: 1360 } };
 export const painting = provenance.artwork;
 export const paintingSrcset = painting.delivery.renditions
   .map((asset) => `${media(asset.file)} ${asset.width}w`)

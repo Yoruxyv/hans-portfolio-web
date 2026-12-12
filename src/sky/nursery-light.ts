@@ -1,5 +1,6 @@
+import { sequence } from '@/shared/sequence';
 import type { Form, Point } from './nursery-formation';
-import { colors, makeSprite, sequence } from './starlight';
+import { colors, makeSprite } from './starlight';
 
 export const dustCount = 144;
 const origin = { x: 0, y: 0 };

@@ -110,7 +110,7 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
     const passage = await flight.evaluate((node) => {
       const path = node.getAnimations()[0];
       const frame = node.closest('svg');
-      const trigger = document.querySelector('[data-village-window]');
+      const trigger = document.querySelector('[aria-controls="nursery-dialog"]');
       if (!path || !frame || !trigger) throw new Error('Missing release path');
       const duration = Number(path.effect?.getTiming().duration);
       const position = (fraction: number) => {
@@ -425,7 +425,7 @@ test.describe('touch with still skies', () => {
         touchPoints: [],
       });
       await session.detach();
-      await expect(dialog.locator('[data-gold]')).toBeEmpty();
+      await expect(dialog.locator('[role=status][data-gold]')).toBeEmpty();
       await page.touchscreen.tap(point.x, point.y);
       await expect(page.locator(scene)).not.toHaveAttribute('data-creation');
       await page.touchscreen.tap(point.x, point.y);

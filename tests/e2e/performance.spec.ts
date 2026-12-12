@@ -2,10 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { checkPerformance } from '../../scripts/quality/performance-contract';
 import {
   requestIssues,
+  serves,
   type SessionEvent,
 } from '../../scripts/quality/performance-accounting';
 
-const windowButton = '[data-village-window]';
+const windowButton = '[aria-controls="nursery-dialog"]';
 const scene = '.nursery-field';
 
 async function watchGraphics(page: Page) {
@@ -71,30 +72,37 @@ test('automatic traffic, selected resources and same-document reuse match the re
   await page.evaluate(() => {
     scrollTo({ top: 0, behavior: 'instant' });
   });
-  const opener = page.locator(windowButton);
-  await opener.hover();
-  await opener.focus();
-  await page.waitForLoadState('networkidle');
-  for (generation = 1; generation <= 2; generation++) {
-    events.push({ kind: 'select', owner: 'nursery', generation });
+  const cached = new Set<string>();
+  for (const owner of ['visitor', 'nursery', 'visitor', 'nursery']) {
+    const opener = page.locator(`[aria-controls="${owner}-dialog"]`);
+    const control = page.locator(`.${owner}-field`);
+    await opener.hover();
+    await opener.focus();
+    await page.waitForLoadState('networkidle');
+    generation++;
+    events.push({ kind: 'select', owner, generation });
     const offset = events.length;
     await opener.press('Enter');
-    await expect(page.locator(scene)).toBeEnabled();
+    await expect(control).toBeEnabled();
     await expect(page.locator('dialog[open]')).toHaveCount(1);
-    await expect(page.locator(scene)).toHaveCSS('touch-action', 'none');
+    await expect(control).toHaveCSS('touch-action', 'none');
     await page.keyboard.press('Escape');
     events.push({ kind: 'close', generation });
-    await expect(page.locator(scene)).toHaveCount(0);
+    await expect(control).toHaveCount(0);
+    await expect(opener).toBeFocused();
     const requests = events
       .slice(offset)
       .flatMap((event) => (event.kind === 'request' ? [event.path] : []));
     const selected = [...review.files]
       .filter(
         ([, file]) =>
-          file.owner === 'nursery' && (!file.route || file.route === 'index.html'),
+          serves(file, owner) && (!file.route || file.route === 'index.html'),
       )
       .map(([path]) => path);
-    expect(requests.sort()).toEqual(generation === 1 ? selected.sort() : []);
+    expect(requests.sort()).toEqual(
+      selected.filter((path) => !cached.has(path)).sort(),
+    );
+    for (const path of selected) cached.add(path);
   }
   expect(requestIssues(review, 'index.html', events)).toEqual([]);
 });

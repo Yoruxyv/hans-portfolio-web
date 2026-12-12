@@ -28,12 +28,20 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: ['compatibility.spec.ts', 'nursery-loading.spec.ts'],
+      testMatch: [
+        'compatibility.spec.ts',
+        'nursery-loading.spec.ts',
+        'visitor.spec.ts',
+      ],
       use: devices['Desktop Firefox'],
     },
     {
       name: 'webkit',
-      testMatch: ['compatibility.spec.ts', 'nursery-loading.spec.ts'],
+      testMatch: [
+        'compatibility.spec.ts',
+        'nursery-loading.spec.ts',
+        'visitor.spec.ts',
+      ],
       use: devices['Desktop Safari'],
     },
   ],

@@ -65,25 +65,25 @@ function announcements(key: 'home.nurserySky' | 'home.nurseryReady') {
     data-seed={t('home.nurserySeed')}
     {...announcements('home.nurseryReady')}
   ></span>
-</div>
 
-<!-- Definitions must not create a line box below the footer. -->
-<div
-  style="position: absolute; top: 0; width: 0; height: 0; line-height: 0"
-  aria-hidden="true"
-  data-passages
->
-  <CelestialShapes />
-  <SkyPassages />
+  <!-- Definitions must not create a line box below the footer. -->
+  <div
+    style="position: absolute; top: 0; width: 0; height: 0; line-height: 0"
+    aria-hidden="true"
+    data-passages
+  >
+    <CelestialShapes />
+    <SkyPassages />
+  </div>
+  <span
+    hidden
+    data-reward
+    data-gold-icon="✦"
+    data-blue-icon="✧"
+    data-comet-icon="☄"
+    data-twin-icon="✦✧"
+    data-ring-icon="⟡"
+    data-nebula-icon="∴"
+    {...announcements('home.nurserySky')}
+  ></span>
 </div>
-<span
-  hidden
-  data-reward
-  data-gold-icon="✦"
-  data-blue-icon="✧"
-  data-comet-icon="☄"
-  data-twin-icon="✦✧"
-  data-ring-icon="⟡"
-  data-nebula-icon="∴"
-  {...announcements('home.nurserySky')}
-></span>

@@ -1,0 +1,158 @@
+---
+import VisitorParts from './VisitorParts.astro';
+import { sequence } from '@/shared/sequence';
+const random = sequence(229);
+const sides = [-1, 1];
+const gradients = {
+  tail: ['#171727', '#292338', '#41303d'],
+  chest: ['#996450', '#ffe2ae', '#f8cf9c'],
+  coat: ['#423143', '#1e1c31', '#0c1121', '#2b2333'],
+  arm: ['#1d1b2c', '#40313d'],
+  amber: ['#7f5e42', '#eda749', '#ffe994', '#c8eaba'],
+};
+---
+
+<svg aria-hidden="true" stroke-linejoin="round" stroke-linecap="round" fill="none">
+  <defs>
+    <VisitorParts />
+    <circle id="mv-dot" r=".42" fill="#fff080" />
+    {Object.entries(gradients).map(([name, colors]) => (
+      <linearGradient
+        id={'mv-' + name}
+        x2={name === 'coat' ? 1 : 0}
+        y2={name === 'coat' ? 0 : 1}
+      >
+        {colors.map((color, i) => (
+          <stop offset={i / (colors.length - 1)} stop-color={color} />
+        ))}
+      </linearGradient>
+    ))}
+    <radialGradient
+      id="mv-fur"
+      gradientUnits="userSpaceOnUse"
+      cx="-34"
+      cy="-31"
+      r="141"
+    >
+      <stop stop-color="#343047" />
+      <stop offset=".5" stop-color="#201e31" />
+      <stop offset="1" stop-color="#121526" />
+    </radialGradient>
+    <radialGradient id="mv-pupil" cy="100%" r="95%">
+      <stop stop-color="#212033" />
+      <stop offset=".5" stop-color="#090c1a" />
+      <stop offset="1" stop-color="#1d1a24" />
+    </radialGradient>
+    <radialGradient id="mv-light">
+      <stop stop-color="#ffb933" />
+      <stop offset="1" stop-color="#ffb93300" />
+    </radialGradient>
+    <clipPath id="mv-light-mask">
+      <use href="#mv-skull" />
+    </clipPath>
+    <clipPath id="mv-sill">
+      <rect x="-700" y="-850" width="1400" height="850" />
+    </clipPath>
+    <path id="mv-lid" />
+    <clipPath id="mv-open">
+      <use href="#mv-lid" />
+    </clipPath>
+    <g id="mv-eye">
+      <use href="#mv-lid" fill="url(#mv-amber)" stroke="#080f1e" stroke-width="5" />
+      <g clip-path="url(#mv-open)">
+        <use href="#mv-iris" />
+        <g id="mv-look">
+          <ellipse id="mv-spot" fill="url(#mv-pupil)" rx="19" ry="23" />
+          <ellipse cx="-6" cy="-11" rx="6.6" ry="7.2" fill="#fffde5" />
+          <circle cx="6" cy="-6" r="2.6" fill="#fff7cb" />
+          <circle id="mv-reflex" cy="13" r="3.7" fill="#ffe693ce" />
+        </g>
+        <use href="#mv-glint" />
+      </g>
+    </g>
+    <path id="mv-curl" />
+    <path id="mv-whiskers" stroke="#ffebc697" stroke-width="1.23" />
+  </defs>
+  <g id="mv-specks">
+    {[2, 3.6].map((width) => (
+      <path
+        stroke="#fff1ba"
+        stroke-width={width}
+        d={Array.from(
+          { length: 32 },
+          () =>
+            `M${Math.round((random() - 0.5) * 860)} ${Math.round(185 + 515 * random())}h.1`,
+        ).join('')}
+      />
+    ))}
+  </g>
+  <g id="mv-kitten">
+    <g clip-path="url(#mv-sill)">
+      <g id="mv-swish">
+        <use href="#mv-curl" stroke="#100f1e" stroke-width="36" />
+        <use href="#mv-curl" stroke="url(#mv-tail)" stroke-width="32" />
+        <path id="mv-tip" d="M0 0q14 5 16 14" stroke="#f6d4a1" stroke-width="32" />
+      </g>
+      <path id="mv-body" fill="url(#mv-coat)" />
+      <path id="mv-bib" fill="url(#mv-chest)" />
+      <g id="mv-head">
+        {sides.map((d) => (
+          <use id={'mv-ear' + d} href="#mv-ear" />
+        ))}
+        <use href="#mv-face" />
+        <g id="mv-muzzle">
+          {sides.map((d) => (
+            <g transform={`scale(${d} 1)`}>
+              <use href="#mv-cheek" />
+              <use href="#mv-whiskers" />
+            </g>
+          ))}
+          <g id="mv-gaze">
+            {sides.map((d) => (
+              <use
+                href="#mv-eye"
+                transform={`translate(${50 * d} 1) rotate(${-4.58 * d})`}
+              />
+            ))}
+          </g>
+          <g id="mv-blink">
+            {sides.map((d) => (
+              <use
+                href="#mv-shut"
+                transform={`translate(${50 * d} 1) rotate(${-4.58 * d})`}
+              />
+            ))}
+          </g>
+          <use href="#mv-nose" />
+        </g>
+        <g clip-path="url(#mv-light-mask)">
+          <circle id="mv-rim" r="88" fill="url(#mv-light)" opacity=".285" />
+        </g>
+      </g>
+    </g>
+    <ellipse cy="12" rx="127" ry="15" fill="#4c272456" />
+    {sides.map((d) => (
+      <g>
+        <path id={'mv-elbow' + d} stroke="#10111d" stroke-width="46" />
+        <path id={'mv-leg' + d} stroke="url(#mv-arm)" stroke-width="41" />
+        <g id={'mv-foot' + d}>
+          <use href="#mv-paw" />
+          <use id={'mv-pad' + d} href="#mv-pads" />
+          <use id={'mv-toe' + d} href="#mv-toes" />
+        </g>
+      </g>
+    ))}
+  </g>
+  <g id="mv-trail" fill="#fff080"></g>
+  <g id="mv-moth">
+    <circle r="137" fill="url(#mv-light)" opacity=".14" />
+    <circle r="53" fill="url(#mv-light)" opacity=".5" />
+    <circle r="23" fill="url(#mv-light)" opacity=".69" />
+    {sides.map((d) => (
+      <g transform={`scale(${d} 1)`}>
+        <use href="#mv-wing" />
+      </g>
+    ))}
+    <ellipse rx="5" ry="9" fill="#fffccc" />
+  </g>
+</svg>

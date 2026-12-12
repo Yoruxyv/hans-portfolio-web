@@ -1,6 +1,8 @@
+import { sequence } from '@/shared/sequence';
+import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { observeSize } from '@/shared/observe-size';
-import { makeSprite, colors, sequence, sizeCanvas, context2D } from './starlight';
+import { makeSprite, colors, sizeCanvas, context2D } from './starlight';
 type Point = { x: number; y: number };
 type Arc = { start: Point; control: Point; end: Point };
 type SpritePair = { normal: HTMLCanvasElement; bright: HTMLCanvasElement };
@@ -30,6 +32,7 @@ export function mountNight(playing: boolean) {
 function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: boolean) {
   const lifetime = new AbortController();
   const { signal } = lifetime;
+  const on = listeners(signal);
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   let context = context2D(canvas);
   let enabled = playing;
@@ -52,7 +55,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   const sprites: SpritePair[] = [];
   const renderedStars: Starlight[] = [];
   const datasets = [layer.dataset, canvas.dataset];
-  const passive = { passive: true, signal };
+  const passive = { passive: true };
   let scrollOffset = 0,
     scrollTarget = 0,
     scrollImpulse = 0;
@@ -614,14 +617,14 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     schedule();
   }
   function bind() {
-    window.addEventListener('scroll', scrollChanged, passive);
-    window.addEventListener('resize', sizeChanged, passive);
-    document.addEventListener('pointermove', pointerMoved, passive);
-    document.documentElement.addEventListener('pointerleave', pointerLeft, passive);
-    document.addEventListener('pointerdown', pointerDown, passive);
-    document.addEventListener('click', clicked, passive);
-    document.addEventListener('visibilitychange', visibilityChanged, { signal });
-    finePointer.addEventListener('change', pointerLeft, { signal });
+    on(window, 'scroll', scrollChanged, passive);
+    on(window, 'resize', sizeChanged, passive);
+    on(document, 'pointermove', pointerMoved, passive);
+    on(document.documentElement, 'pointerleave', pointerLeft, passive);
+    on(document, 'pointerdown', pointerDown, passive);
+    on(document, 'click', clicked, passive);
+    on(document, 'visibilitychange', visibilityChanged);
+    on(finePointer, 'change', pointerLeft);
     observeSize(
       document.querySelector('.site') ?? document.body,
       () => {

@@ -1,9 +1,11 @@
+import { listeners } from '@/shared/listen';
 /** Owns backdrop dismissal and focus restoration for native modal dialogs. */
 export function bindDialog(
   dialog: HTMLDialogElement,
   close: HTMLElement,
   signal: AbortSignal,
 ) {
+  const on = listeners(signal);
   let opener: HTMLElement | undefined;
   let outside = false;
   const onBackdrop = (event: MouseEvent) => {
@@ -16,37 +18,21 @@ export function bindDialog(
         event.clientY > box.bottom)
     );
   };
-  close.addEventListener(
-    'click',
-    () => {
-      dialog.close();
-    },
-    { signal },
-  );
-  dialog.addEventListener(
-    'pointerdown',
-    (event) => {
-      outside = onBackdrop(event);
-    },
-    { signal },
-  );
-  dialog.addEventListener(
-    'click',
-    (event) => {
-      if (outside && onBackdrop(event)) dialog.close();
-      outside = false;
-    },
-    { signal },
-  );
-  dialog.addEventListener(
-    'close',
-    () => {
-      if (dialog.open) return;
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-      opener = undefined;
-    },
-    { signal },
-  );
+  on(close, 'click', () => {
+    dialog.close();
+  });
+  on(dialog, 'pointerdown', (event) => {
+    outside = onBackdrop(event);
+  });
+  on(dialog, 'click', (event) => {
+    if (outside && onBackdrop(event)) dialog.close();
+    outside = false;
+  });
+  on(dialog, 'close', () => {
+    if (dialog.open) return;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    opener = undefined;
+  });
 
   return (button: HTMLElement) => {
     if (dialog.open) return;

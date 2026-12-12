@@ -781,7 +781,7 @@
     font-size: 11px;
     max-width: 143px;
     min-width: 0;
-    flex: 0 1 143px;
+    flex: 0 1 auto;
   }
   .artwork-meta .painting-credit-title {
     font-size: 14px;
@@ -792,8 +792,16 @@
 }
 
 .sky-discovery-village {
+  left: var(--window-x);
+  top: var(--window-y);
   min-width: 36px;
   min-height: 36px;
+}
+@media (max-width: 800px) {
+  .sky-discovery-village {
+    left: var(--compact-x, var(--window-x));
+    top: var(--compact-y, var(--window-y));
+  }
 }
 .sky-discovery-village::before {
   opacity: 0;

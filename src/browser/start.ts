@@ -1,3 +1,4 @@
+import { listeners } from '@/shared/listen';
 import { mountDiscovery } from '@/sky/discovery';
 import { mountNight } from '@/sky/night';
 import { mountPainting } from '@/sky/painting';
@@ -20,6 +21,7 @@ function mountOptional<T>(name: string, mount: () => T): T | undefined {
 function mountPage() {
   const lifetime = new AbortController();
   const { signal } = lifetime;
+  const on = listeners(signal);
   const reduced = matchMedia(reducedMotionQuery);
 
   const toggle = document.querySelector<HTMLButtonElement>('#motion-toggle');
@@ -55,12 +57,13 @@ function mountPage() {
   };
   if (location.hash && document.readyState !== 'complete') {
     root.style.scrollBehavior = 'auto';
-    window.addEventListener(
+    on(
+      window,
       'load',
       () => {
         requestAnimationFrame(scrollBehavior);
       },
-      { once: true, signal },
+      { once: true },
     );
   }
   let previous: boolean | undefined;
@@ -88,23 +91,16 @@ function mountPage() {
   };
 
   for (const button of starButtons) {
-    button.addEventListener(
-      'click',
-      () => {
-        if (motion()) night?.launchStar();
-      },
-      { signal },
-    );
+    on(button, 'click', () => {
+      if (motion()) night?.launchStar();
+    });
   }
-  toggle?.addEventListener(
-    'click',
-    () => {
+  if (toggle)
+    on(toggle, 'click', () => {
       requested = !requested;
       update();
-    },
-    { signal },
-  );
-  reduced.addEventListener('change', update, { signal });
+    });
+  on(reduced, 'change', update);
   const watchDialogs = new MutationObserver(update);
   for (const dialog of document.querySelectorAll('dialog'))
     watchDialogs.observe(dialog, { attributes: true, attributeFilter: ['open'] });
@@ -127,30 +123,22 @@ function mountPage() {
   });
   update();
 
-  window.addEventListener(
-    'pagehide',
-    (event) => {
-      if (event.persisted) {
-        suspended = true;
-        update();
-        return;
-      }
-      watchDialogs.disconnect();
-      lifetime.abort();
-      night?.dispose();
-      painting?.dispose();
-    },
-    { signal },
-  );
-  window.addEventListener(
-    'pageshow',
-    (event) => {
-      if (!event.persisted) return;
-      suspended = false;
+  on(window, 'pagehide', (event) => {
+    if (event.persisted) {
+      suspended = true;
       update();
-    },
-    { signal },
-  );
+      return;
+    }
+    watchDialogs.disconnect();
+    lifetime.abort();
+    night?.dispose();
+    painting?.dispose();
+  });
+  on(window, 'pageshow', (event) => {
+    if (!event.persisted) return;
+    suspended = false;
+    update();
+  });
 }
 
 mountPage();

@@ -1,3 +1,4 @@
+import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { media } from '@/shared/media';
 import { observeSize } from '@/shared/observe-size';
@@ -100,6 +101,7 @@ function createPainting(
 ) {
   const lifetime = new AbortController();
   const { signal } = lifetime;
+  const on = listeners(signal);
   let canvas = paintingCanvas();
   surface.appendChild(canvas);
   scene.dataset.paintingRenderer = 'static';
@@ -693,7 +695,8 @@ function createPainting(
     },
   };
   function bind() {
-    hero.addEventListener(
+    on(
+      hero,
       'pointermove',
       (event) => {
         if (!active() || !fine.matches || event.pointerType === 'touch') return;
@@ -705,27 +708,19 @@ function createPainting(
           canvas.dataset.lastInteraction = 'paint-flow';
         }
       },
-      { passive: true, signal },
+      { passive: true },
     );
-    hero.addEventListener('pointerleave', clearPointer, { signal });
-    hero.addEventListener(
-      'click',
-      (event) => {
-        if (active() && skyPoint(event)) launchStar(event.clientX, event.clientY);
-      },
-      { signal },
-    );
-    canvas.addEventListener(
-      'webglcontextlost',
-      (event) => {
-        if (event.currentTarget !== canvas || !gl) return;
-        event.preventDefault();
-        boot2d();
-      },
-      { signal },
-    );
-    document.addEventListener('visibilitychange', sync, { signal });
-    fine.addEventListener('change', updatePointerCapability, { signal });
+    on(hero, 'pointerleave', clearPointer);
+    on(hero, 'click', (event) => {
+      if (active() && skyPoint(event)) launchStar(event.clientX, event.clientY);
+    });
+    on(canvas, 'webglcontextlost', (event) => {
+      if (event.currentTarget !== canvas || !gl) return;
+      event.preventDefault();
+      boot2d();
+    });
+    on(document, 'visibilitychange', sync);
+    on(fine, 'change', updatePointerCapability);
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(
         ([entry]) => {
@@ -751,7 +746,7 @@ function createPainting(
       },
       signal,
     );
-    image.addEventListener('load', refreshPainting, { signal });
+    on(image, 'load', refreshPainting);
   }
 
   try {
