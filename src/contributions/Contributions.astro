@@ -45,15 +45,17 @@ const archiveDate = date(snapshot.observedAt);
   data-end-one={t('contributions.endOne')}
   data-end-many={t('contributions.endMany')}
 >
-  <div class="contribution-intro reveal">
+  <div class="contribution-intro reveal" data-no-sky>
     <div>
       <p class="eyebrow">{t('contributions.eyebrow')}</p>
-      <h2 id="contributions-title">
+      <h2 id="contributions-title" data-sky-text>
         <LocalizedText message="contributions.title" />
       </h2>
-      <p class="contribution-description">{t('contributions.introduction')}</p>
+      <p class="contribution-description" data-sky-text>
+        {t('contributions.introduction')}
+      </p>
     </div>
-    <div class="contribution-total">
+    <div class="contribution-total" data-sky-text>
       <strong>{number(total)}</strong>
       <span>
         <LocalizedText
@@ -63,7 +65,7 @@ const archiveDate = date(snapshot.observedAt);
       </span>
     </div>
   </div>
-  <div class="story-shelf" data-no-sky>
+  <div class="story-shelf" data-no-sky data-sky-text>
     <div class="story-shelf-heading">
       <h3>{t('contributions.storiesHeading')}</h3>
       <p>{copy(storySubtitle)}</p>
@@ -84,7 +86,7 @@ const archiveDate = date(snapshot.observedAt);
       ))}
     </div>
   </div>
-  <div class="scope-line">
+  <div class="scope-line" data-no-sky>
     <span>
       <LocalizedText
         message="contributions.scope"
@@ -93,7 +95,7 @@ const archiveDate = date(snapshot.observedAt);
     </span>
     <span>{t('contributions.archiveDate', { date: archiveDate })}</span>
   </div>
-  <div class="archive-controls">
+  <div class="archive-controls" data-sky-text>
     <div
       class="category-filters"
       role="group"
@@ -107,7 +109,7 @@ const archiveDate = date(snapshot.observedAt);
       ))}
     </div>
   </div>
-  <div class="archive-status">
+  <div class="archive-status" data-no-sky data-sky-text>
     <p id="results-status" role="status">
       {t(showingAll, { total: number(total), repositories: number(repositoryCount) })}
     </p>
@@ -115,7 +117,7 @@ const archiveDate = date(snapshot.observedAt);
       {t('contributions.clearFilters')}
     </button>
   </div>
-  <div class="ledger" id="contribution-ledger">
+  <div class="ledger" id="contribution-ledger" data-no-sky>
     {repositories.map((repo, index) => (
       <section
         class="repo-group reveal"
@@ -196,7 +198,7 @@ const archiveDate = date(snapshot.observedAt);
       <p>{t('contributions.emptyDescription')}</p>
     </div>
   </div>
-  <p class="archive-note">
+  <p class="archive-note" data-no-sky data-sky-text>
     {t('contributions.scopeNote', { author, stars: number(minimumStars - 1) })}
   </p>
   <div class="archive-bottom">

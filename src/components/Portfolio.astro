@@ -16,6 +16,7 @@ import Hero from './Hero.astro';
 import Lightbox from '@/projects/Lightbox.astro';
 import NightLayer from '@/sky/NightLayer.astro';
 import Projects from '@/projects/Projects.astro';
+import StarNursery from '@/sky/StarNursery.astro';
 import { projects } from '@/projects/catalog';
 import { loadSnapshot } from '@/contributions/load';
 import { minimumStars, summarize } from '@/contributions/model';
@@ -65,7 +66,11 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
       <Header />
       <main id="main">
         <Hero total={total} />
-        <div class="hero-proof shell" aria-label={t('home.overviewLabel')}>
+        <div
+          class="hero-proof shell"
+          data-sky-text
+          aria-label={t('home.overviewLabel')}
+        >
           <a class="proof-item" href="#projects">
             <strong>{number(projects.length)}</strong>
             <span>
@@ -105,6 +110,7 @@ const { total, repositoryCount } = summarize(snapshot.repositories);
     <Lightbox />
     <Evidence />
     <Desk />
+    <StarNursery />
     <script>
       import '@/browser/start';
     </script>

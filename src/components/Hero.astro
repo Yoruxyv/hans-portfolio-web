@@ -1,7 +1,8 @@
 ---
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
-import { painting, paintingSrcset } from '@/sky/artwork';
+import { nurseryWindow, painting, paintingSrcset } from '@/sky/artwork';
+import VillageWindow from '@/sky/VillageWindow.astro';
 import { media } from '@/shared/media';
 interface Props {
   total: number;
@@ -20,60 +21,71 @@ const profile = localizedProfile(locale);
   id="top"
   aria-labelledby="hero-title"
   data-art-motion="playing"
+  data-no-sky
 >
   <div class="painted-scene" aria-hidden="true">
-    <div class="painting-parallax">
-      <div class="painting-surface">
-        <picture>
-          <source
-            type={`image/${painting.delivery.format}`}
-            sizes={painting.delivery.sizes}
-            srcset={paintingSrcset}
-          />
-          <img
-            class="night-painting"
-            src={media(painting.file)}
-            width={painting.pixelDimensions[0]}
-            height={painting.pixelDimensions[1]}
-            alt=""
-            fetchpriority="high"
-            draggable="false"
-          />
-        </picture>
-      </div>
+    <div class="painting-surface">
+      <picture>
+        <source
+          type={`image/${painting.delivery.format}`}
+          sizes={painting.delivery.sizes}
+          srcset={paintingSrcset}
+        />
+        <img
+          class="night-painting"
+          src={media(painting.file)}
+          width={painting.pixelDimensions[0]}
+          height={painting.pixelDimensions[1]}
+          alt=""
+          fetchpriority="high"
+          draggable="false"
+        />
+      </picture>
     </div>
   </div>
-  <button
-    class="sky-discovery sky-discovery-moon"
-    id="moon-discovery"
-    type="button"
-    aria-label={t('home.stirMoonlight')}
-  >
-    <span class="moon-wake" aria-hidden="true"></span>
-    <span class="moon-wake" aria-hidden="true"></span>
-    <span class="moon-wake" aria-hidden="true"></span>
-    <span class="discovery-label">{t('home.stirMoonlight')}</span>
-  </button>
-  <button
-    class="sky-discovery sky-discovery-window"
-    id="window-discovery"
-    type="button"
-    data-open-desk
-    aria-label={t('home.windowLabel', { name: profile.name.given })}
-  >
-    <span class="sky-window-light" aria-hidden="true"></span>
-    <span class="discovery-label">{t('home.windowHint')}</span>
-  </button>
+  <div class="painting-map" hidden>
+    <button
+      class="sky-discovery sky-discovery-moon"
+      id="moon-discovery"
+      type="button"
+      aria-label={t('home.stirMoonlight')}
+    >
+      <span class="moon-wake" aria-hidden="true"></span>
+      <span class="moon-wake" aria-hidden="true"></span>
+      <span class="moon-wake" aria-hidden="true"></span>
+      <span class="discovery-label">{t('home.stirMoonlight')}</span>
+    </button>
+    <button
+      class="sky-discovery sky-discovery-window"
+      id="window-discovery"
+      type="button"
+      data-open-desk
+      aria-controls="desk-dialog"
+      aria-haspopup="dialog"
+      aria-label={t('home.windowLabel', { name: profile.name.given })}
+    >
+      <span class="sky-window-light" aria-hidden="true"></span>
+      <span class="discovery-label">{t('home.windowHint')}</span>
+    </button>
+    <VillageWindow
+      dialog="nursery-dialog"
+      x={nurseryWindow.x / 1879}
+      y={nurseryWindow.y / 1500}
+      label={t('home.nurseryWindow')}
+    />
+  </div>
   <div class="hero-layout shell">
     <div class="hero-copy">
-      <p class="eyebrow hero-eyebrow">
+      <p class="eyebrow hero-eyebrow" data-sky-text>
         {profile.role} · {profile.location}
       </p>
-      <h1 id="hero-title">
+      <h1 id="hero-title" data-sky-text>
         {profile.name.given} <em>{profile.name.family}.</em>
       </h1>
-      <p class="hero-description">{profile.introduction}</p>
-      <div class="hero-actions">
+      <p class="hero-description" data-sky-text>
+        {profile.introduction}
+      </p>
+      <div class="hero-actions" data-sky-text>
         <a class="button button-primary" href="#projects">
           {t('home.exploreWork')}
         </a>

@@ -39,18 +39,20 @@ function bindTabs(content: HTMLElement, signal: AbortSignal) {
   content.addEventListener(
     'keydown',
     (event) => {
+      const key = ['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(event.key);
+      if (key < 0) return;
       const tabList = content.querySelector('[role="tablist"]');
       const tabs = [...(tabList?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
       const position = tabs.findIndex((tab) => tab === document.activeElement);
       if (position < 0) return;
-      const destinations = {
-        ArrowRight: (position + 1) % tabs.length,
-        ArrowLeft: (position - 1 + tabs.length) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1,
-      };
-      const next = Object.entries(destinations).find(([key]) => event.key === key)?.[1];
-      const id = next === undefined ? undefined : tabs[next]?.dataset.studioTab;
+      const last = tabs.length - 1;
+      const next =
+        key === 3
+          ? last
+          : key === 2
+            ? 0
+            : (position + tabs.length + (key === 0 ? 1 : -1)) % tabs.length;
+      const id = tabs[next]?.dataset.studioTab;
       if (id === undefined) return;
       event.preventDefault();
       selectTab(content, id, true);

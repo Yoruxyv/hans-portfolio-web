@@ -1,47 +1,21 @@
-import { bindDialog } from '@/browser/dialogs';
+import { bindVillageWindows } from './village';
+import type { LaunchCreation } from './nursery-formation';
 
 export function mountDiscovery(
   stir: (x: number, y: number) => void,
+  launch: LaunchCreation,
   signal: AbortSignal,
 ) {
-  const hero = document.getElementById('top');
-  const surface = document.querySelector('.painting-surface');
+  const map = document.querySelector<HTMLElement>('.painting-map');
   const moon = document.getElementById('moon-discovery');
-  const windowButton = document.getElementById('window-discovery');
   const desk = document.getElementById('desk-dialog');
-  const close = document.getElementById('desk-close');
-  if (
-    !hero ||
-    !surface ||
-    !moon ||
-    !windowButton ||
-    !(desk instanceof HTMLDialogElement) ||
-    !close
-  )
-    return;
+  if (!map || !moon || !(desk instanceof HTMLDialogElement)) return;
 
-  function position(button: HTMLElement, x: number, y: number) {
-    const outer = hero?.getBoundingClientRect();
-    const paint = surface?.getBoundingClientRect();
-    if (!outer || !paint) return;
-    button.style.left = `${paint.left - outer.left + paint.width * x}px`;
-    button.style.top = `${paint.top - outer.top + paint.height * y}px`;
-    button.dataset.positioned = 'true';
-  }
-  const align = () => {
-    position(moon, 0.895, 0.19);
-    position(windowButton, 0.68, 0.84);
-  };
-  let observer: ResizeObserver | undefined;
-  try {
-    observer = new ResizeObserver(align);
-    observer.observe(hero);
-    observer.observe(surface);
-  } catch {
-    observer?.disconnect();
-  }
-  window.addEventListener('resize', align, { passive: true, signal });
-  align();
+  const villageWindows = map.querySelectorAll<HTMLButtonElement>(
+    'button[aria-controls]',
+  );
+  bindVillageWindows(villageWindows, launch, signal);
+  map.hidden = false;
   let timeout = 0;
   let frame = 0;
   moon.addEventListener(
@@ -58,20 +32,6 @@ export function mountDiscovery(
       timeout = window.setTimeout(() => {
         moon.classList.remove('awake');
       }, 2400);
-    },
-    { signal },
-  );
-
-  const open = bindDialog(desk, close, signal);
-  windowButton.addEventListener(
-    'click',
-    (event) => {
-      windowButton.dataset.found = 'true';
-      desk.toggleAttribute('data-window-flight', event.detail > 0);
-      const { x, y, width, height } = windowButton.getBoundingClientRect();
-      desk.style.setProperty('--desk-star-x', `${x + width / 2}px`);
-      desk.style.setProperty('--desk-star-y', `${y + height / 2}px`);
-      open(windowButton);
     },
     { signal },
   );
@@ -105,7 +65,6 @@ export function mountDiscovery(
   signal.addEventListener(
     'abort',
     () => {
-      observer?.disconnect();
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
     },

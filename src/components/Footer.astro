@@ -13,7 +13,7 @@ import LocalizedText from './LocalizedText.astro';
 const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 ---
 
-<footer class="site-footer shell">
+<footer class="site-footer shell" data-no-sky data-sky-text>
   <div class="footer-identity">
     <span class="footer-copyright">© 2026 {profile.displayName}</span>
     <div class="footer-legal">
@@ -23,7 +23,7 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
   </div>
   <button
     type="button"
-    class="sky-send sky-footer-play"
+    class="sky-send"
     data-send-star="night"
     data-star-ready={t('home.starReady')}
     data-star-reduced={t('home.starReduced')}

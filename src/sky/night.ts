@@ -1,13 +1,13 @@
+import { observeSize } from '@/shared/observe-size';
+import { makeSprite, colors, sequence, sizeCanvas, context2D } from './starlight';
 type Point = { x: number; y: number };
 type Arc = { start: Point; control: Point; end: Point };
 type SpritePair = { normal: HTMLCanvasElement; bright: HTMLCanvasElement };
 type Starlight = Point & { near: number };
-type Ripple = Point & { born: number };
 type Shot = {
-  points: Point[];
+  path: Arc;
+  ripple: boolean;
   born: number;
-  duration: number;
-  life: number;
   color: number;
 };
 const wrap = (value: number, size: number) => ((value % size) + size) % size;
@@ -19,29 +19,19 @@ const meteorInterval = () => 7 + Math.random() * 5;
  * Owns the lower starfield frame loop and canvas resources.
  * The page controller coordinates motion and calls dispose on a real teardown.
  */
-export function mountNight(reduce: MediaQueryList) {
+export function mountNight(playing: boolean) {
   const layer = document.getElementById('portfolio-night');
   const canvas = document.getElementById('portfolio-night-canvas');
   if (!layer || !(canvas instanceof HTMLCanvasElement)) return;
-  return createEngine(layer, canvas, reduce);
+  return createEngine(layer, canvas, playing);
 }
 
-function createEngine(
-  layer: HTMLElement,
-  canvas: HTMLCanvasElement,
-  reduce: MediaQueryList,
-) {
+function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: boolean) {
   const lifetime = new AbortController();
   const { signal } = lifetime;
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  let context: CanvasRenderingContext2D | null = null;
-  try {
-    context = canvas.getContext('2d');
-  } catch {
-    context = null;
-  }
-  let enabled = !reduce.matches;
-  let dead = false;
+  let context = context2D(canvas);
+  let enabled = playing;
   let width = 1,
     height = 1,
     dpr = 1;
@@ -55,17 +45,16 @@ function createEngine(
     elapsed = 0;
   let launchCount = 0,
     lastLaunch = -1000;
-  let shots: Shot[] = [];
+  const shots: Shot[] = [];
   let pressed: (Point & { time: number; scrolled: boolean }) | null = null;
   let stars: (typeof masterStars)[number][] = [];
   const sprites: SpritePair[] = [];
   const renderedStars: Starlight[] = [];
   const datasets = [layer.dataset, canvas.dataset];
+  const passive = { passive: true, signal };
   let scrollOffset = 0,
     scrollTarget = 0,
-    scrollImpulse = 0,
-    scrollYLast = scrollY;
-  let ripples: Ripple[] = [];
+    scrollImpulse = 0;
   let nextMeteor = meteorInterval();
   const pointer = {
     x: 0,
@@ -76,22 +65,12 @@ function createEngine(
     targetX: 0,
     targetY: 0,
   };
-  const colors = ['239,212,139', '192,216,255', '244,241,220'];
-  const text = document.querySelectorAll(
-    '.story-shelf,.experiment-invitation,.hero-copy h1,.hero-copy p,.hero-actions,.hero-proof,.section-heading h2,.section-heading>p,.project-copy,.contribution-intro h2,.contribution-description,.contribution-total,.archive-controls,.archive-status,.archive-note,.about-copy,.profile-name,.profile-handle,.profile-location,.closing-quote,.closing-attribution,.collaboration-note,.site-footer',
-  );
+  const text = document.querySelectorAll('[data-sky-text]');
   const paintedScene = document.querySelector('.painted-scene');
   const heroSection = document.getElementById('top');
   const controlSelector =
-    'a,button,input,select,textarea,label,summary,details,dialog,[role="button"],[role="link"],[contenteditable=""],[contenteditable="true"],[data-no-sky],#top,.project,.about-copy,.ledger,.section-heading,.contribution-intro,.scope-line,.archive-note,.archive-status,.site-header,.site-footer,p,h1,h2,h3,h4,li,dt,dd,time';
-  let seed = 147203;
-  function random() {
-    seed += 0x6d2b79f5;
-    let value = seed;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  }
+    'a,button,input,select,textarea,label,summary,details,dialog,[role=button],[role=link],[contenteditable],[data-no-sky],p,h1,h2,h3,h4,li,dt,dd,time';
+  const random = sequence(147203);
   const masterStars = Array.from({ length: 250 }, (_, index) => {
     const bright = index % 29 === 0;
     const depth = bright ? 2 : index % 3;
@@ -115,44 +94,17 @@ function createEngine(
       bright,
     };
   });
-  const constellations =
-    layer.dataset.constellations
-      ?.split(';')
-      .map((path) =>
-        path.split(',').flatMap((index) => masterStars[Number(index)] ?? []),
-      ) ?? [];
+  // Nearby stars on one depth plane, all within the minimum viewport count.
+  const constellations = [
+    [6, 51, 36, 33, 63, 18],
+    [32, 74, 2, 71, 65],
+    [37, 16, 1, 64],
+    [48, 66, 69, 60, 54],
+  ].map((path) => path.flatMap((index) => masterStars[index] ?? []));
   function data(name: string, value: string | boolean | number) {
     const string = String(value);
     for (const dataset of datasets)
       if (dataset[name] !== string) dataset[name] = string;
-  }
-  function makeSprite(color: string, glint: boolean) {
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = 64;
-    const paint = sprite.getContext('2d');
-    if (!paint) return null;
-    const glow = paint.createRadialGradient(32, 32, 0, 32, 32, 30);
-    glow.addColorStop(0, 'rgba(' + color + ',.65)');
-    glow.addColorStop(0.15, 'rgba(' + color + ',.34)');
-    glow.addColorStop(0.4, 'rgba(' + color + ',.07)');
-    glow.addColorStop(1, 'rgba(' + color + ',0)');
-    paint.fillStyle = glow;
-    paint.fillRect(0, 0, 64, 64);
-    if (glint) {
-      paint.strokeStyle = 'rgba(' + color + ',.38)';
-      paint.lineWidth = 1.1;
-      paint.beginPath();
-      paint.moveTo(32, 9);
-      paint.lineTo(32, 55);
-      paint.moveTo(13, 32);
-      paint.lineTo(51, 32);
-      paint.stroke();
-    }
-    paint.fillStyle = 'rgba(' + color + ',1)';
-    paint.beginPath();
-    paint.arc(32, 32, 3.7, 0, Math.PI * 2);
-    paint.fill();
-    return sprite;
   }
   if (context) {
     for (const color of colors) {
@@ -165,15 +117,11 @@ function createEngine(
       sprites.push({ normal, bright });
     }
   }
-  function canAnimate() {
-    return pauseReason() === 'none';
-  }
   function pauseReason() {
-    if (dead) return 'disposed';
+    if (signal.aborted) return 'disposed';
     if (!context) return 'fallback';
     if (document.hidden) return 'hidden';
     if (!enabled) return 'motion-off';
-    if (reduce.matches) return 'reduced-motion';
     if (heroBottom >= height - 12) return 'hero';
     return 'none';
   }
@@ -184,7 +132,7 @@ function createEngine(
   }
   function schedule() {
     if (frame) return;
-    if (!dead && !document.hidden) frame = requestAnimationFrame(tick);
+    if (!signal.aborted && !document.hidden) frame = requestAnimationFrame(tick);
   }
   function sync() {
     const reason = pauseReason();
@@ -199,25 +147,20 @@ function createEngine(
     width = Math.max(1, Math.round(bounds.width || innerWidth));
     height = Math.max(1, Math.round(bounds.height || innerHeight));
     dpr = Math.min(devicePixelRatio || 1, width < 700 ? 1.35 : 1.5);
-    if (context) {
-      const bufferWidth = Math.round(width * dpr);
-      const bufferHeight = Math.round(height * dpr);
-      if (canvas.width !== bufferWidth) canvas.width = bufferWidth;
-      if (canvas.height !== bufferHeight) canvas.height = bufferHeight;
-    }
+    if (context) sizeCanvas(canvas, width, height, dpr);
     const count =
       width < 700
         ? Math.min(96, Math.max(76, Math.round((width * height) / 4400)))
         : Math.min(250, Math.max(175, Math.round((width * height) / 8500)));
     stars = masterStars.slice(0, count);
-    scrollTarget = scrollOffset = scrollYLast = scrollY;
+    scrollTarget = scrollOffset = scrollY;
     scrollImpulse = 0;
     data('starCount', count);
     data('pixelRatio', dpr);
     resizeDirty = false;
   }
   function updateGeometry() {
-    if (dead) return;
+    if (signal.aborted) return;
     if (resizeDirty) resizeViewport();
     hero = width <= 800 ? paintedScene : heroSection;
     const bottom = clamp(hero?.getBoundingClientRect().bottom ?? 0, 0, height + 120);
@@ -266,8 +209,10 @@ function createEngine(
   }
   function rippleIntensity(position: Point) {
     let pulse = 0;
-    for (const wave of ripples) {
-      const age = elapsed - wave.born;
+    for (const shot of shots) {
+      if (!shot.ripple) continue;
+      const wave = shot.path.start;
+      const age = elapsed - shot.born;
       const distance = Math.hypot(position.x - wave.x, position.y - wave.y);
       pulse = Math.max(
         pulse,
@@ -280,19 +225,11 @@ function createEngine(
 
   function paintStars(context: CanvasRenderingContext2D) {
     renderedStars.length = 0;
-    const responsive =
-      enabled && !reduce.matches && finePointer.matches && pointer.inside;
-    const reach = width < 700 ? 125 : 205;
     const hiddenAbove = Math.max(0, heroBottom - 30) - 1;
     const scrollGlow = Math.abs(scrollImpulse) * 0.055;
     for (const star of stars) {
       const position = starPosition(star);
-      let near = 0;
-      if (responsive) {
-        const distance = Math.hypot(position.x - pointer.x, position.y - pointer.y);
-        near = Math.max(0, 1 - distance / reach);
-        near *= near;
-      }
+      const near = position.near;
       const size = star.radius * 16 * (1 + near * 0.45);
       // Keep the whole sprite, including its glow, around the mask boundary.
       if (position.y + size / 2 <= hiddenAbove) continue;
@@ -315,7 +252,6 @@ function createEngine(
         size,
       );
       if (near > 0.12 && revealAt(position.y) > 0.65) {
-        position.near = near;
         renderedStars.push(position);
       }
     }
@@ -324,7 +260,7 @@ function createEngine(
   function paintConstellation(context: CanvasRenderingContext2D) {
     const phase = ((elapsed % 13) - 2.5) / 7;
     const fade = Math.min(1, phase * 5, (1 - phase) * 4, (nextMeteor - elapsed) * 1.8);
-    if (fade <= 0 || !canAnimate()) return;
+    if (fade <= 0 || pauseReason() !== 'none') return;
     const path = constellations[Math.floor(elapsed / 13) % constellations.length];
     if (!path) return;
     const span = Math.min(width * 0.45, height * 0.29);
@@ -355,7 +291,7 @@ function createEngine(
     context.globalAlpha = 1;
   }
   function paintPointerArcs(context: CanvasRenderingContext2D) {
-    if (!enabled || reduce.matches || !pointer.inside || !finePointer.matches) return;
+    if (!enabled || !pointer.inside || !finePointer.matches) return;
     renderedStars.sort((a, b) => b.near - a.near);
     const count = Math.min(6, renderedStars.length);
     let traced = 0;
@@ -439,27 +375,20 @@ function createEngine(
     return makePath(startX, startY, startX > width * 0.5 ? -1 : 1, 1);
   }
   function launchStar(x?: number, y?: number) {
-    if (dead || !enabled || reduce.matches || document.hidden || !context) return false;
-    if (layoutDirty || resizeDirty) updateGeometry();
+    if (signal.aborted || !enabled || document.hidden || !context) return false;
+    if (layoutDirty) updateGeometry();
     const now = performance.now();
     if (now - lastLaunch < 180) return false;
     const path = choosePath(x, y);
     if (!path) return false;
     lastLaunch = now;
-    const samples = Array.from({ length: 101 }, (_, index) =>
-      bezier(path, index / 100),
-    );
     shots.push({
-      points: samples,
+      path,
+      ripple: x !== undefined,
       born: elapsed,
-      duration: 1.25,
-      life: 1.8,
       color: launchCount % 3,
     });
-    if (x !== undefined && y !== undefined) {
-      ripples.push({ x, y, born: elapsed });
-      if (ripples.length > 4) ripples.shift();
-    }
+
     if (shots.length > (width < 700 ? 3 : 4)) shots.shift();
     launchCount++;
     data('launchCount', launchCount);
@@ -470,73 +399,51 @@ function createEngine(
   }
   function paintShots(context: CanvasRenderingContext2D) {
     const count = shots.length;
-    while (shots[0] && elapsed - shots[0].born >= shots[0].life) shots.shift();
+    while (shots[0] && elapsed - shots[0].born >= 1.8) shots.shift();
     if (shots.length !== count) data('activeShotCount', shots.length);
     for (const shot of shots) paintShot(context, shot);
   }
-  function paintTail(
-    context: CanvasRenderingContext2D,
-    shot: Shot,
-    headIndex: number,
-    fade: number,
-  ) {
-    const color = colors[shot.color];
-    if (!color) return;
-    const start = Math.max(0, headIndex - 27);
-    for (let i = start + 1; i <= headIndex; i++) {
-      const a = shot.points[i - 1];
-      const b = shot.points[i];
-      if (!a || !b) continue;
-      const strength = (i - start) / (headIndex - start);
-      const readable = Math.max(0.48, readability(b.x, b.y));
-      context.strokeStyle =
-        'rgba(' + color + ',' + (strength * 0.85 * fade * readable).toFixed(3) + ')';
-      context.lineWidth = 0.7 + strength * 0.9;
-      context.beginPath();
-      context.moveTo(a.x, a.y);
-      context.lineTo(b.x, b.y);
-      context.stroke();
-    }
-  }
-  function paintTrace(
-    context: CanvasRenderingContext2D,
-    shot: Shot,
-    headIndex: number,
-    fade: number,
-  ) {
-    const color = colors[shot.color];
-    const first = shot.points[0];
-    if (!color || !first) return;
-    // A dim complete trace makes the gesture readable; the moving tail stays brighter.
-    context.lineWidth = 0.75;
-    context.strokeStyle = 'rgba(' + color + ',' + (0.13 * fade).toFixed(3) + ')';
-    context.beginPath();
-    context.moveTo(first.x, first.y);
-    for (let index = 1; index <= headIndex; index++) {
-      const point = shot.points[index];
-      if (point) context.lineTo(point.x, point.y);
-    }
-    context.stroke();
-  }
   function paintShot(context: CanvasRenderingContext2D, shot: Shot) {
     const age = elapsed - shot.born;
-    const headIndex = clamp(Math.floor((age / shot.duration) * 100), 1, 100);
-    const fade = Math.max(
-      0,
-      1 - Math.max(0, age - shot.duration) / (shot.life - shot.duration),
-    );
+    const end = clamp(age / 1.25, 0.01, 1);
+    const start = Math.max(0, end - 0.27);
+    const fade = Math.min(1, (1.8 - age) / 0.55);
     const sprite = sprites[shot.color];
-    const head = shot.points[headIndex];
-    if (!sprite || !head) return;
-    paintTrace(context, shot, headIndex, fade);
-    paintTail(context, shot, headIndex, fade);
+    const color = colors[shot.color];
+    if (!color || !sprite) return;
+    const tail = bezier(shot.path, start);
+    const head = bezier(shot.path, end);
+    // A quadratic's midpoint fixes the control point for any subarc. Draw
+    // the exact curve and avoid allocating 101 samples on every launch.
+    const traceShot = (from: Point, t: number) => {
+      const mid = bezier(shot.path, (t + end) / 2);
+      context.beginPath();
+      context.moveTo(from.x, from.y);
+      context.quadraticCurveTo(
+        2 * mid.x - (from.x + head.x) / 2,
+        2 * mid.y - (from.y + head.y) / 2,
+        head.x,
+        head.y,
+      );
+      context.stroke();
+    };
+    const alpha = fade * Math.max(0.48, readability(head.x, head.y));
+    context.strokeStyle = `rgba(${color},${0.13 * fade})`;
+    context.lineWidth = 0.75;
+    traceShot(shot.path.start, 0);
+    const glow = context.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    glow.addColorStop(0, 'transparent');
+    glow.addColorStop(1, `rgba(${color},${alpha * 0.85})`);
+    context.strokeStyle = glow;
+    context.lineWidth = 1.5;
+    traceShot(tail, start);
     const size = width < 700 ? 35 : 42;
-    context.globalAlpha = fade * Math.max(0.55, readability(head.x, head.y));
+    context.globalAlpha = alpha;
     context.drawImage(sprite.bright, head.x - size / 2, head.y - size / 2, size, size);
     context.globalAlpha = 1;
   }
   function paint() {
-    if (!context || dead) return;
+    if (!context || signal.aborted) return;
     try {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
@@ -558,13 +465,15 @@ function createEngine(
       const pos = interactive && starPosition(star);
       let tx = 0,
         ty = 0;
+      star.position.near = 0;
       if (pos && revealAt(pos.y) > 0.5) {
         const dx = pointer.x - pos.x,
           dy = pointer.y - pos.y,
           d = Math.hypot(dx, dy),
           r = 205;
         if (d > 1 && d < r) {
-          const force = Math.pow(1 - d / r, 2) * (10 + star.depth * 8);
+          pos.near = Math.max(0, 1 - d / (width < 700 ? 125 : r)) ** 2;
+          const force = (1 - d / r) ** 2 * (10 + star.depth * 8);
           tx = (dx / d) * force;
           ty = (dy / d) * force;
         }
@@ -588,7 +497,6 @@ function createEngine(
     pointer.offsetY += (pointer.targetY - pointer.offsetY) * smooth;
     scrollOffset += (scrollTarget - scrollOffset) * smooth;
     scrollImpulse *= Math.exp(-dt * 4.5);
-    while (ripples[0] && elapsed - ripples[0].born >= 1.65) ripples.shift();
     moveStars(dt);
     if (elapsed >= nextMeteor && !shots.length) {
       nextMeteor = elapsed + meteorInterval();
@@ -598,8 +506,8 @@ function createEngine(
   function tick(timestamp: number) {
     frame = 0;
     if (document.hidden) return;
-    if (layoutDirty || resizeDirty) updateGeometry();
-    if (!canAnimate()) {
+    if (layoutDirty) updateGeometry();
+    if (pauseReason() !== 'none') {
       paint();
       sync();
       return;
@@ -608,17 +516,16 @@ function createEngine(
       advanceSky(timestamp);
       paint();
     }
-    if (canAnimate()) schedule();
+    schedule();
   }
   function scrollChanged() {
     const y = scrollY;
-    if (enabled && !reduce.matches) {
-      scrollImpulse = clamp(scrollImpulse + (y - scrollYLast) * 0.006, -2.2, 2.2);
+    if (enabled) {
+      scrollImpulse = clamp(scrollImpulse + (y - scrollTarget) * 0.006, -2.2, 2.2);
       scrollTarget = y;
     } else {
       scrollImpulse = 0;
     }
-    scrollYLast = y;
     layoutDirty = true;
     if (pressed) pressed.scrolled = true;
     schedule();
@@ -628,13 +535,7 @@ function createEngine(
     schedule();
   }
   function pointerMoved(event: PointerEvent) {
-    if (
-      !enabled ||
-      reduce.matches ||
-      !finePointer.matches ||
-      event.pointerType === 'touch'
-    )
-      return;
+    if (!enabled || !finePointer.matches || event.pointerType === 'touch') return;
     if (event.target instanceof Node && hero?.contains(event.target)) {
       pointerLeft();
       return;
@@ -686,64 +587,43 @@ function createEngine(
       schedule();
     }
   }
-  function preferenceChanged() {
-    if (reduce.matches) {
-      shots = [];
-      data('activeShotCount', 0);
-      pointerLeft();
-    }
-    sync();
-    schedule();
-  }
   function motion(value: boolean) {
     if (enabled === value) return;
     enabled = value;
     if (!enabled) {
-      shots = [];
-      ripples = [];
+      shots.length = 0;
       data('activeShotCount', 0);
       pointerLeft();
       pointer.offsetX = pointer.offsetY = 0;
       scrollImpulse = 0;
       scrollTarget = scrollOffset;
       for (const star of masterStars) {
-        star.ox = star.oy = star.ux = star.uy = 0;
+        star.position.near = star.ox = star.oy = star.ux = star.uy = 0;
       }
     }
     if (enabled) scrollTarget = scrollY;
     data('lastInteraction', enabled ? 'motion-resumed' : 'motion-paused');
-    if (layoutDirty || resizeDirty) updateGeometry();
+    if (layoutDirty) updateGeometry();
     paint();
     sync();
   }
   function bind() {
-    window.addEventListener('scroll', scrollChanged, { passive: true, signal });
-    window.addEventListener('resize', sizeChanged, { passive: true, signal });
-    document.addEventListener('pointermove', pointerMoved, { passive: true, signal });
-    document.documentElement.addEventListener('pointerleave', pointerLeft, {
-      passive: true,
-      signal,
-    });
-    document.addEventListener('pointerdown', pointerDown, { passive: true, signal });
-    document.addEventListener('click', clicked, { passive: true, signal });
+    window.addEventListener('scroll', scrollChanged, passive);
+    window.addEventListener('resize', sizeChanged, passive);
+    document.addEventListener('pointermove', pointerMoved, passive);
+    document.documentElement.addEventListener('pointerleave', pointerLeft, passive);
+    document.addEventListener('pointerdown', pointerDown, passive);
+    document.addEventListener('click', clicked, passive);
     document.addEventListener('visibilitychange', visibilityChanged, { signal });
-    reduce.addEventListener('change', preferenceChanged, { signal });
     finePointer.addEventListener('change', pointerLeft, { signal });
-    const resizeObserver = new ResizeObserver(() => {
-      layoutDirty = true;
-      schedule();
-    });
-    signal.addEventListener(
-      'abort',
+    observeSize(
+      document.querySelector('.site') ?? document.body,
       () => {
-        resizeObserver.disconnect();
+        layoutDirty = true;
+        schedule();
       },
-      { once: true },
+      signal,
     );
-    resizeObserver.observe(document.querySelector('.site') ?? document.body);
-    updateGeometry();
-    paint();
-    sync();
     data('activeShotCount', 0);
     data('launchCount', 0);
     data('lastInteraction', 'ready');
@@ -752,12 +632,11 @@ function createEngine(
     setMotion: motion,
     launchStar,
     dispose() {
-      if (dead) return;
-      dead = true;
-      stop();
-      shots = [];
-      data('activeShotCount', 0);
+      if (signal.aborted) return;
       lifetime.abort();
+      stop();
+      shots.length = 0;
+      data('activeShotCount', 0);
       context = null;
       sprites.length = 0;
       canvas.width = canvas.height = 1;

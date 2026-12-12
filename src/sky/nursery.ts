@@ -1,0 +1,258 @@
+import { formFrom, guideTrace, startTrace } from './nursery-formation';
+import type { LaunchCreation, Point, Trace } from './nursery-formation';
+import { dustCount, fieldPainter, makeDust, moveDust, weave } from './nursery-light';
+import { reducedMotionQuery } from './preference';
+import { pose, selectShape } from './celestial-shape';
+import { context2D, sizeCanvas } from './starlight';
+
+const middle = { x: 0.5, y: 0.5 };
+const clamp = (n: number) => Math.max(0.07, Math.min(0.93, n));
+
+export function visitNursery(
+  dialog: HTMLDialogElement,
+  opener: HTMLButtonElement,
+  launch: LaunchCreation,
+  lifetime: AbortSignal,
+) {
+  const scene = dialog.querySelector<HTMLElement>('[data-nursery]');
+  const field = dialog.querySelector<HTMLButtonElement>('.nursery-field');
+  const release = dialog.querySelector<HTMLButtonElement>('.nursery-release');
+  const canvas = field?.querySelector('canvas');
+  const shape = field?.querySelector('svg');
+  const status = dialog.querySelector<HTMLElement>('[data-gold]');
+  const reward = document.querySelector<HTMLElement>('[data-nursery-sky]');
+  if (!scene || !field || !release || !canvas || !shape || !status || !reward) return;
+
+  const visit = new AbortController();
+  const signal = AbortSignal.any([visit.signal, lifetime]);
+  const ctx = context2D(canvas);
+  const dust = makeDust();
+  let width = 1,
+    height = 1,
+    frame = 0,
+    previous = 0;
+  let pointer: number | undefined;
+  let cursor: Point | undefined;
+  let seed: Point | undefined;
+  let trace: Trace | undefined;
+  let form: ReturnType<typeof formFrom>;
+  const draw = ctx && fieldPainter(ctx, dust);
+  const still = () => document.body.classList.contains('motion-off');
+  let age = 0;
+  const paint = () =>
+    draw?.(width, height, age, trace?.points, form ? undefined : seed, cursor);
+  const place = (path?: Point[]) => {
+    if (!form) return;
+    const scale =
+      Math.min(1.3, Math.min(width, height) / 270) * (0.8 + form.variation * 0.32);
+    // Allow for the tilted belt's widest envelope and the turning spiral.
+    // Even the largest variation leaves 2 × 118 × 1.12 < 270 units.
+    const margin = 118 * scale;
+    const fit = (position: number, size: number) =>
+      Math.min(size - margin, Math.max(margin, position * size));
+    const x = fit(form.center.x, width),
+      y = fit(form.center.y, height);
+    // Once paired, the seed is the attractor of the whole formation.
+    seed = { x: x / width, y: y / height };
+    shape.style.cssText = pose(x, y, form.angle, scale);
+    selectShape(shape, form.kind, form.variation);
+    if (path && ctx && !still()) weave(dust, form, path, scale, width, height);
+  };
+  const tick = (now: number) => {
+    if (!dialog.open || document.hidden || still()) return;
+    frame = requestAnimationFrame(tick);
+    // The orbit and the core stay fluid. Only the distant dust drops to 20 Hz.
+    const delta = now - (previous || now);
+    if (age >= 3 && previous && delta < 49) return;
+    previous = now;
+    if (form) {
+      age += delta / 1000;
+      if (age >= 3) dust.length = dustCount;
+    }
+    moveDust(
+      dust,
+      Math.min(1.5, delta * (age && age < 1.06 ? 0.017 : 0.055)),
+      width / height,
+      trace?.points.at(-1) ?? seed,
+      form?.turn,
+      age,
+    );
+    paint();
+  };
+  const cancel = () => {
+    const id = pointer;
+    pointer = trace = undefined;
+    if (id !== undefined) {
+      cursor = undefined;
+      if (field.hasPointerCapture(id)) field.releasePointerCapture(id);
+    }
+    delete scene.dataset.gathering;
+  };
+  const sync = () => {
+    cancelAnimationFrame(frame);
+    previous = 0;
+    dialog.toggleAttribute('data-paused', document.hidden);
+    if (!dialog.open || document.hidden) return;
+    if (still()) {
+      dust.length = dustCount;
+      paint();
+    } else if (ctx) frame = requestAnimationFrame(tick);
+  };
+  const resize = () => {
+    width = Math.max(1, field.clientWidth);
+    height = Math.max(1, field.clientHeight);
+    const scale = Math.min(devicePixelRatio, 1000 / width, 640 / height);
+    if (ctx) {
+      sizeCanvas(canvas, width, height, scale);
+      ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    }
+    dust.length = dustCount;
+    cancel();
+    place();
+    paint();
+  };
+
+  const start = (point: Point) => {
+    trace = startTrace(point, width / height);
+    scene.dataset.gathering = '';
+    paint();
+  };
+  const move = (point: Point) => {
+    cursor = point;
+    if (trace) guideTrace(trace, point);
+    if (still()) paint();
+  };
+  const finish = () => {
+    if (!trace) return;
+    form = formFrom(trace, seed);
+    const path = trace.points;
+    cancel();
+    if (form) {
+      scene.dataset.creation = form.kind;
+      if (seed && path.length === 1) path.unshift(seed);
+      cursor = undefined;
+      place(path);
+      status.textContent = status.dataset[form.kind] ?? '';
+      release.hidden = false;
+      if (field.matches(':focus-visible')) release.focus();
+    } else {
+      seed = path.at(-1);
+      status.textContent = status.dataset.seed ?? '';
+    }
+    paint();
+  };
+
+  const locate = (event: PointerEvent) => {
+    const box = field.getBoundingClientRect();
+    return {
+      x: clamp((event.clientX - box.left) / box.width),
+      y: clamp((event.clientY - box.top) / box.height),
+    };
+  };
+  field.onpointerdown = (event) => {
+    if (form || pointer !== undefined || event.button) return;
+    cancel();
+    pointer = event.pointerId;
+    field.setPointerCapture(pointer);
+    start(locate(event));
+  };
+  field.onpointermove = field.onpointerup = (event) => {
+    if (pointer !== event.pointerId) return;
+    move(locate(event));
+    if (event.type === 'pointerup') finish();
+  };
+  field.onlostpointercapture = (event) => {
+    if (pointer === event.pointerId) cancel();
+  };
+  field.onkeydown = (event) => {
+    if (form || pointer !== undefined) return;
+    const key = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(event.key);
+    if (key < 0) {
+      if (event.repeat && event.key === 'Enter') event.preventDefault();
+      return;
+    }
+    event.preventDefault();
+    const { x, y } = cursor ?? middle;
+    const step = Math.min(width, height) * (key % 2 ? 0.11 : -0.11);
+    move({
+      x: clamp(x + (key < 2 ? step : 0) / width),
+      y: clamp(y + (key >= 2 ? step : 0) / height),
+    });
+  };
+  field.onclick = (event) => {
+    if (event.detail || form || pointer !== undefined) return;
+    if (trace) finish();
+    else start(cursor ?? middle);
+  };
+
+  const send = () => {
+    if (!dialog.open || !form) return;
+    const { kind } = form;
+    const { x, y, width, height } = shape.getBoundingClientRect();
+    const orbit = shape.querySelector('use')?.getAnimations()[0];
+    if (orbit) shape.style.setProperty('--phase', `${-Number(orbit.currentTime)}ms`);
+    const appearance = shape.style.cssText;
+    dialog.close();
+    queueMicrotask(() => {
+      if (dialog.open || lifetime.aborted) return;
+      if (!launch(x + width / 2, y + height / 2, kind, appearance))
+        opener.dataset.starlight = reward.dataset[kind + 'Icon'] ?? '✦';
+      reward.textContent = reward.dataset[kind] ?? '';
+    });
+  };
+  release.addEventListener('click', send, { signal });
+  // Touch browsers can suppress the synthetic click after a captured drag.
+  release.addEventListener(
+    'pointerup',
+    (event) => {
+      if (
+        event.isPrimary &&
+        event.pointerType === 'touch' &&
+        release.contains(document.elementFromPoint(event.clientX, event.clientY))
+      )
+        send();
+    },
+    { signal },
+  );
+
+  dialog.addEventListener(
+    'close',
+    () => {
+      visit.abort();
+    },
+    { signal, once: true },
+  );
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) cancel();
+      sync();
+    },
+    { signal },
+  );
+  matchMedia(reducedMotionQuery).addEventListener('change', sync, { signal });
+  window.addEventListener('resize', resize, { signal });
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(frame);
+      field.onclick =
+        field.onkeydown =
+        field.onpointerdown =
+        field.onpointermove =
+        field.onpointerup =
+        field.onlostpointercapture =
+          null;
+      cancel();
+      canvas.width = canvas.height = 1;
+    },
+    { once: true },
+  );
+
+  delete scene.dataset.creation;
+  delete opener.dataset.starlight;
+  status.textContent = reward.textContent = '';
+  release.hidden = true;
+  resize();
+  sync();
+}

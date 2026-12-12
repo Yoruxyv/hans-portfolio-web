@@ -1,23 +1,15 @@
+import { observeSize } from '@/shared/observe-size';
+
 export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   const language = document.querySelector<HTMLDetailsElement>('#language-selector');
   const summary = language?.querySelector('summary');
   if (language && summary) {
-    document.addEventListener(
-      'click',
-      (event) => {
-        if (event.target instanceof Node && !language.contains(event.target))
-          language.open = false;
-      },
-      { signal },
-    );
-    document.addEventListener(
-      'focusin',
-      (event) => {
-        if (event.target instanceof Node && !language.contains(event.target))
-          language.open = false;
-      },
-      { signal },
-    );
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !language.contains(event.target))
+        language.open = false;
+    };
+    document.addEventListener('click', closeOutside, { signal });
+    document.addEventListener('focusin', closeOutside, { signal });
     language.addEventListener(
       'keydown',
       (event) => {
@@ -39,7 +31,7 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   );
   let active: HTMLAnchorElement | undefined;
   let frame = 0;
-  let lastY = scrollY;
+  let lastY = 0;
   let upward = false;
 
   function updateLocation() {
@@ -83,18 +75,10 @@ export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
     },
     { once: true },
   );
+  // The first size notification arrives after layout, including hash navigation.
   if ('ResizeObserver' in window) {
-    const layout = new ResizeObserver(schedule);
-    layout.observe(document.querySelector('main') ?? document.body);
-    signal.addEventListener(
-      'abort',
-      () => {
-        layout.disconnect();
-      },
-      { once: true },
-    );
-  }
-  update();
+    observeSize(document.querySelector('main') ?? document.body, schedule, signal);
+  } else schedule();
   if (!('IntersectionObserver' in window)) return;
 
   // The wider reset zone absorbs the animated travel and small scroll reversals.

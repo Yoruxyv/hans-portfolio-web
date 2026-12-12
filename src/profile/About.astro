@@ -35,9 +35,13 @@ const studying = profile.education.status === 'student';
           loading="lazy"
         />
       </div>
-      <h3 class="profile-name">{profile.displayName}</h3>
-      <p class="profile-handle">@{githubAccount.login}</p>
-      <p class="profile-location">
+      <h3 class="profile-name" data-sky-text>
+        {profile.displayName}
+      </h3>
+      <p class="profile-handle" data-sky-text>
+        @{githubAccount.login}
+      </p>
+      <p class="profile-location" data-sky-text>
         {locale === 'en'
           ? profile.profileLocation
           : t(
@@ -108,7 +112,7 @@ const studying = profile.education.status === 'student';
         </a>
       </nav>
     </div>
-    <div class="about-copy reveal">
+    <div class="about-copy reveal" data-no-sky data-sky-text>
       <p class="eyebrow">{t('experience.aboutEyebrow')}</p>
       <h2 id="about-title">
         <LocalizedText
@@ -165,6 +169,7 @@ const studying = profile.education.status === 'student';
     </section>
     <aside
       class="collaboration-note reveal"
+      data-sky-text
       id="contact"
       aria-labelledby="collaboration-title"
     >

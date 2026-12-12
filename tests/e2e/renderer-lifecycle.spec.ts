@@ -80,7 +80,7 @@ test('lower sky draws temporary constellations with different paths', async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.clock.install({ time: new Date(0) });
-  await page.clock.pauseAt(new Date(100));
+  await page.clock.pauseAt(new Date(60_000));
   await page.addInitScript(() => {
     Math.random = () => 0.98;
     const context = CanvasRenderingContext2D.prototype;
@@ -128,7 +128,7 @@ test('automatic and footer shooting stars use varied lower-sky origins', async (
 }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.clock.install({ time: new Date(0) });
-  await page.clock.pauseAt(new Date(100));
+  await page.clock.pauseAt(new Date(60_000));
   await page.addInitScript(() => {
     let seed = 43;
     Math.random = () => {
@@ -481,6 +481,10 @@ test('page teardown cancels painting boot before the first frame', async ({ page
   await expect(page.locator('#portfolio-night')).toHaveAttribute(
     'data-pause-reason',
     'disposed',
+  );
+  // A teardown before the first resize must leave the lower sky unmeasured.
+  await expect(page.locator('#portfolio-night-canvas')).not.toHaveAttribute(
+    'data-star-count',
   );
   await expect(page.locator('#living-painting')).toHaveCount(0);
   await expect(page.locator('.painted-scene')).toHaveAttribute(

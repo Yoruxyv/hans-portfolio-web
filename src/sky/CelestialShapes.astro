@@ -1,0 +1,357 @@
+---
+import { filament } from './artwork';
+// A small, fixed set of dust lanes. Bake their coordinates into one path per
+// lane, so the browser never needs a particle loop for the settled artwork.
+const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+function lane(count: number, point: typeof coronaPoint) {
+  return Array.from({ length: count }, (_, i) => {
+    const [x = 0, y = 0] = point((i + 0.5) / count, i * goldenAngle);
+    return `M${Math.round(x)} ${Math.round(y)}h.1`;
+  }).join('');
+}
+function coronaPoint(u: number, a: number) {
+  const r = 18 + u * 36;
+  return [r * Math.cos(a), r * Math.sin(a)];
+}
+const corona = lane(40, coronaPoint);
+const wake = lane(46, (u, a) => [-u * 96, 21 * u * (u + Math.sin(a) * 0.56) - 4]);
+const belt = lane(42, (u, a) => {
+  const r = 58 + 12 * u;
+  return [r * Math.cos(a), r * Math.sin(a)];
+});
+const spiral = lane(105, (u, a) => {
+  const r = 7 + 70 * u;
+  const phase = 4.8 * u + 0.24 * Math.sin(a) + Math.round(a / goldenAngle) * Math.PI;
+  return [r * Math.cos(phase), 0.85 * r * Math.sin(phase)];
+});
+---
+
+<svg class="celestial-definitions" width="0" height="0" aria-hidden="true">
+  <defs>
+    <radialGradient id="warm-aura">
+      <stop stop-color="#fff4ce" stop-opacity=".86" />
+      <stop offset=".24" stop-color="#efbd76" stop-opacity=".45" />
+      <stop offset="1" stop-color="#c7854a" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="cool-aura">
+      <stop stop-color="#e3f4fb" stop-opacity=".76" />
+      <stop offset=".26" stop-color="#a0c5f1" stop-opacity=".44" />
+      <stop offset="1" stop-color="#6587c4" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="violet-aura">
+      <stop stop-color="#fce4da" stop-opacity=".72" />
+      <stop offset=".48" stop-color="#ac91cf" stop-opacity=".36" />
+      <stop offset="1" stop-color="#8c75be" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="meteor-wake">
+      <stop stop-color="#8cbbe3" stop-opacity="0" />
+      <stop offset=".64" stop-color="#b2d1ef" stop-opacity=".5" />
+      <stop offset="1" stop-color="#fff3cb" />
+    </linearGradient>
+
+    <path id="celestial-core" d="M-16 0Q-2-2 0-24Q2-2 16 0Q2 2 0 24Q-2 2-16 0Z" />
+    <path id="celestial-motes" d={corona} stroke-linecap="round" />
+    <g id="creation-gold">
+      <polyline
+        id="thread-gold"
+        stroke-linejoin="round"
+        points={filament(
+          [-41, -10],
+          [
+            [-7, -3],
+            [-27, -31],
+          ],
+          [
+            [-3, -8],
+            [0, -53],
+          ],
+          [
+            [4, -5],
+            [30, -30],
+          ],
+          [
+            [6, -3],
+            [41, 3],
+          ],
+          [
+            [7, 3],
+            [25, 29],
+          ],
+          [
+            [3, 7],
+            [0, 53],
+          ],
+          [
+            [-3, 7],
+            [-29, 26],
+          ],
+          [
+            [-8, 3],
+            [-41, -10],
+          ],
+        )}
+        fill="none"
+        stroke="#ffce83"
+        stroke-opacity=".35"
+        pathLength="1"
+        stroke-dasharray="1"
+      />
+      <use href="#celestial-motes" stroke="#ffda94" stroke-width="1.6" />
+      <path d="M-28-29 20 22M-17 16 26-26" stroke="#ffe4ad" opacity=".82" />
+    </g>
+    <g id="creation-gold-core">
+      <circle r="59" fill="url(#warm-aura)" />
+      <use href="#celestial-core" fill="#ffd27f" transform="scale(1.5 1.8)" />
+      <use href="#celestial-core" fill="#fff9da" transform="scale(1.18)" />
+      <circle r="6" fill="#fffef0" />
+    </g>
+    <g id="creation-blue">
+      <g transform="rotate(32)" stroke="#9ccafc" fill="none">
+        <path d="M0-34 0 34M-26 0H26" />
+        <path d="M-2-42h4M-2 42h4" stroke-width="2" />
+      </g>
+      <polyline
+        id="thread-blue"
+        stroke-linejoin="round"
+        points={filament(
+          [0, -68],
+          [
+            [-2, -7],
+            [-30, 0],
+          ],
+          [
+            [-4, 6],
+            [0, 68],
+          ],
+          [
+            [1, 6],
+            [29, 0],
+          ],
+          [
+            [4, -8],
+            [0, -68],
+          ],
+        )}
+        fill="none"
+        stroke="#acf0ff"
+        stroke-opacity=".56"
+        pathLength="1"
+        stroke-dasharray="1"
+      />
+      <use
+        href="#celestial-motes"
+        stroke="#abd8ff"
+        stroke-width="1.5"
+        transform="scale(.7 1.28)"
+      />
+    </g>
+    <g id="creation-blue-core">
+      <ellipse rx="43" ry="71" fill="url(#cool-aura)" />
+      <use href="#celestial-core" fill="#86caff" transform="scale(1.46 2.4)" />
+      <use href="#celestial-core" fill="#f2fdff" transform="scale(.89 1.52)" />
+    </g>
+    <g id="creation-comet">
+      <path d="M-99 24Q-55 19-7-7Q5-11 8 0Q8 11-99 24Z" fill="url(#meteor-wake)" />
+      <polyline
+        id="thread-comet"
+        stroke-linejoin="round"
+        points={filament(
+          [-99, 32],
+          [
+            [-44, 22],
+            [-1, 1],
+          ],
+          [
+            [-12, -15],
+            [-96, 2],
+          ],
+        )}
+        fill="none"
+        stroke="#bee9ff"
+        opacity=".69"
+        pathLength="1"
+        stroke-dasharray="1"
+      />
+      <path
+        d="M-86 14Q-40 9-5-4M-79 29Q-36 24-4 2M-91-4Q-43-13-11-9"
+        fill="none"
+        stroke="url(#meteor-wake)"
+      />
+      <path d={wake} stroke="#b7dcf6" stroke-width="1.6" stroke-linecap="round" />
+    </g>
+    <g id="creation-comet-core">
+      <ellipse rx="29" ry="27" fill="url(#cool-aura)" />
+      <path d="M-24 3Q-2-12 5-5C17 8-5 8-24 3" fill="#c4e5fe" />
+      <circle r="6" fill="#fff6d9" />
+      <use href="#celestial-core" transform="scale(.68 .65)" fill="#fffdeb" />
+    </g>
+    <g id="creation-twin">
+      <polyline
+        id="thread-twin"
+        stroke-linejoin="round"
+        points={filament(
+          [-38, 0],
+          [
+            [-38, -47],
+            [39, -14],
+            [39, 0],
+          ],
+          [
+            [39, 14],
+            [-36, 45],
+            [-38, 0],
+          ],
+        )}
+        fill="none"
+        stroke="#c0daf9"
+        stroke-opacity=".48"
+        pathLength="1"
+        stroke-dasharray="1"
+      />
+      <path
+        d="M-39 0C-45 29 0 36 24 14M39 0C40-24-12-29-29-12"
+        fill="none"
+        stroke="#f7d4a1"
+        opacity=".7"
+        stroke-dasharray="1 5 2 3"
+      />
+      <circle cx="-38" r="35" fill="url(#warm-aura)" />
+      <circle cx="38" r="33" fill="url(#cool-aura)" />
+      <use
+        href="#celestial-core"
+        fill="#fff2c5"
+        transform="translate(-38) scale(.93)"
+      />
+      <use href="#celestial-core" fill="#dbf6ff" transform="translate(38) scale(.72)" />
+    </g>
+    <g id="creation-twin-core">
+      <path
+        d={corona}
+        stroke="#b6d6fc"
+        stroke-opacity=".65"
+        stroke-linecap="round"
+        stroke-width="1.3"
+        transform="scale(1.45 1.1)"
+      />
+    </g>
+    <g id="creation-ring">
+      <path d={belt} stroke="#ffe5b1" stroke-width="2.7" stroke-linecap="round" />
+      <ellipse cx="62" rx="3.2" ry="7.5" fill="#fff4bd" />
+      <ellipse cx="-42" cy="40" rx="2.5" ry="5" fill="#c5e1ff" />
+    </g>
+    <g id="creation-ring-core">
+      <circle r="49" fill="url(#warm-aura)" />
+      <polyline
+        id="thread-ring"
+        stroke-linejoin="round"
+        points={filament(
+          [57, -20],
+          [
+            [61, -10],
+            [39, 8],
+            [7, 19],
+          ],
+          [
+            [-24, 30],
+            [-53, 31],
+            [-57, 20],
+          ],
+          [
+            [-61, 10],
+            [-39, -8],
+            [-7, -19],
+          ],
+          [
+            [24, -30],
+            [53, -31],
+            [57, -20],
+          ],
+        )}
+        stroke="#ffdc98"
+        stroke-width="1.6"
+        fill="none"
+        pathLength="1"
+        stroke-dasharray="1"
+      />
+      <g transform="rotate(-20)" fill="none">
+        <ellipse
+          rx="70"
+          ry="25"
+          stroke="#b4c9ec"
+          opacity=".79"
+          stroke-dasharray="1 5 1 3"
+        />
+        <path d="M-64 1A64 21 0 0 0 64 1M-45-12A55 19 0 0 1 28-16" stroke="#e2c185" />
+      </g>
+      <use href="#celestial-core" fill="#fff7dc" transform="scale(.87 1.19)" />
+    </g>
+    <g id="creation-nebula">
+      <g transform="scale(1 1.48)">
+        <polyline
+          id="thread-nebula"
+          stroke-linejoin="round"
+          points={filament(
+            [-76, 1],
+            [
+              [-54, 54],
+              [45, 45],
+              [46, 3],
+            ],
+            [
+              [47, -39],
+              [-29, -21],
+              [-17, 3],
+            ],
+            [
+              [-10, 14],
+              [0, 0],
+            ],
+            [
+              [10, -14],
+              [17, -3],
+            ],
+            [
+              [29, 21],
+              [-45, 45],
+              [-46, -3],
+            ],
+            [
+              [-47, -51],
+              [54, -54],
+              [76, -1],
+            ],
+          )}
+          fill="none"
+          stroke="#ecc6ee"
+          stroke-opacity=".74"
+          pathLength="1"
+          stroke-dasharray="1"
+        />
+        <path
+          d="M-74-3C-65 33 33 43 40 3S-33-16-14 3C-32-30 67-25 39 19C17 55-68 35-74-3M74 3C65-33-33-43-40-3S33 16 14-3C32 30-67 25-39-19C-17-55 68-35 74 3"
+          fill="#c1a3e4"
+          opacity=".46"
+        />
+      </g>
+      <path d={spiral} stroke="#efc7e1" stroke-width="1.65" stroke-linecap="round" />
+    </g>
+    <g id="creation-nebula-core">
+      <ellipse rx="80" ry="49" fill="url(#violet-aura)" />
+      <use
+        href="#celestial-motes"
+        stroke="#95c9ff"
+        stroke-width="1.4"
+        transform="scale(1.45 .93)"
+      />
+      <circle r="26" fill="url(#warm-aura)" />
+      <use href="#celestial-core" transform="scale(.65 .49)" fill="#fff5de" />
+    </g>
+    <g id="creation-meteor">
+      <path d="M-101 0Q-13-2 0-1Q3 0 0 1Q-13 2-101 0Z" fill="url(#meteor-wake)" />
+    </g>
+    <g id="creation-meteor-core">
+      <circle r="13" fill="url(#warm-aura)" />
+      <circle r="2.4" fill="#fff4ca" />
+    </g>
+  </defs>
+</svg>

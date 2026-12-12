@@ -29,12 +29,12 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
     <h2 id="closing-title" class="eyebrow">
       {t('home.closingHeading')}
     </h2>
-    <blockquote class="closing-quote" data-no-sky>
+    <blockquote class="closing-quote" data-no-sky data-sky-text>
       <p>
         <LocalizedText message="home.closingQuote" />
       </p>
     </blockquote>
-    <figcaption class="closing-attribution">
+    <figcaption class="closing-attribution" data-sky-text>
       <span class="quote-author">Friedrich Nietzsche</span>
       <cite>{t('home.closingSource')}</cite>
       <span class="quote-context">{t('home.closingContext')}</span>
