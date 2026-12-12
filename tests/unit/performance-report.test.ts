@@ -207,6 +207,19 @@ it('rejects unsolicited, wrong-locale and stale requests even after a long idle 
   ]);
 });
 
+it('ignores stale closes and rejects reused generations even after closing', () => {
+  const first = { kind: 'select', owner: 'scene', generation: 1 } as const;
+  const close = { kind: 'close', generation: 1 } as const;
+  const second = { ...first, generation: 2 };
+  const request = { kind: 'request', path: 'scene.js', generation: 2 } as const;
+  expect(
+    requestIssues(ownership, 'index.html', [first, second, close, request]),
+  ).toEqual([]);
+  expect(requestIssues(ownership, 'index.html', [first, close, first])).toEqual([
+    'Invalid selection generation',
+  ]);
+});
+
 it.each([
   [
     '<script type="module" src="/elsewhere.js"></script>',

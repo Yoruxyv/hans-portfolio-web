@@ -176,6 +176,22 @@ function requestIssue(
   return undefined;
 }
 
+type Selection = { owner?: string; generation: number };
+
+function nextSelection(
+  previous: Selection,
+  event: Exclude<SessionEvent, { kind: 'request' }>,
+  issues: string[],
+): Selection {
+  const { generation } = event;
+  // Closing an old visit must not revoke the current selection.
+  if (event.kind === 'close')
+    return generation === previous.generation ? { generation } : previous;
+  if (!Number.isSafeInteger(generation) || generation <= previous.generation)
+    issues.push('Invalid selection generation');
+  return { owner: event.owner, generation };
+}
+
 // Keep automatic work observable until the last request, even after an idle window.
 // Selections come from the interaction harness, never from a downloaded resource.
 export function requestIssues(
@@ -184,30 +200,21 @@ export function requestIssues(
   events: SessionEvent[],
 ) {
   const issues: string[] = [];
-  let current: string | undefined;
-  let generation = 0;
-  function observe(event: SessionEvent) {
-    if (event.kind === 'select') {
-      if (!Number.isSafeInteger(event.generation) || event.generation <= generation)
-        issues.push('Invalid selection generation');
-      current = event.owner;
-      generation = event.generation;
-      return;
-    }
-    if (event.kind === 'close') {
-      if (event.generation === generation) current = undefined;
-      return;
+  let selection: Selection = { generation: 0 };
+  for (const event of events) {
+    if (event.kind !== 'request') {
+      selection = nextSelection(selection, event, issues);
+      continue;
     }
     const issue = requestIssue(
       review.files.get(event.path),
       route,
-      current,
+      selection.owner,
       event.generation,
-      generation,
+      selection.generation,
     );
     if (issue) issues.push(issue + event.path);
   }
-  for (const event of events) observe(event);
   return issues;
 }
 
