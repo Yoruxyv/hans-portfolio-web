@@ -317,19 +317,34 @@ test('the window remains on the original painting anchor at responsive sizes wit
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 960 });
     await expect
-      .poll(async () => {
-        const hit = await page.locator(opener).boundingBox();
-        const painting = await page.locator('.painting-surface').boundingBox();
-        if (!hit || !painting) return Infinity;
-        return Math.max(
-          Math.abs(
-            hit.x + hit.width / 2 - (painting.x + (painting.width * 917) / 1879),
-          ),
-          Math.abs(
-            hit.y + hit.height / 2 - (painting.y + (painting.height * 1262) / 1500),
-          ),
-        );
-      })
+      .poll(() =>
+        page.locator(opener).evaluate((button) => {
+          if (!(button instanceof HTMLButtonElement)) throw Error('Missing button');
+          const painting = document
+            .querySelector('.painting-surface')
+            ?.getBoundingClientRect();
+          if (!painting) throw Error('Missing painting');
+          const hit = button.getBoundingClientRect();
+          const pane = getComputedStyle(button, '::before');
+          const x = painting.left + (painting.width * 917) / 1879;
+          const y = painting.top + (painting.height * 1262) / 1500;
+          if (
+            hit.width < 44 ||
+            hit.height < 44 ||
+            document.elementFromPoint(x, y) !== button
+          )
+            return Infinity;
+          // Only the touch target shifts down on compact screens, never the pigment.
+          const scale = hit.height / button.offsetHeight;
+          const offset = innerWidth <= 800 ? 9 * scale : 0;
+          return Math.max(
+            Math.abs(hit.left + hit.width / 2 - x),
+            Math.abs(hit.top + hit.height / 2 - y - offset),
+            Math.abs(hit.left + parseFloat(pane.left) * scale - x),
+            Math.abs(hit.top + parseFloat(pane.top) * scale - y),
+          );
+        }),
+      )
       .toBeLessThan(1);
   }
 });

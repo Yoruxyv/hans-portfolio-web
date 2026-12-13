@@ -233,19 +233,29 @@ test('tower stays clear of the windows and fixed actions in every locale', async
         const surface = document
           .querySelector('.painting-map')
           ?.getBoundingClientRect();
-        if (!surface) throw Error('missing map');
+        const village = document.querySelector('#village')?.getBoundingClientRect();
+        if (!surface || !village) throw Error('missing map or village');
+        // Reserve the entire parallax range from rest, independent of the current frame.
+        const dx = village.left - surface.left;
+        const dy = village.top - surface.top;
+        const travelX = surface.width * 0.0064;
+        const travelY = surface.height * 0.00263;
+        if (Math.abs(dx) > travelX || Math.abs(dy) > travelY)
+          throw Error('Village moved outside its parallax range');
         return panes.flatMap((node, i) => {
           const r = node.getBoundingClientRect();
           if (!node.matches('.sky-discovery-village')) return [];
           return panes.slice(i + 1).flatMap((other) => {
             const b = other.getBoundingClientRect();
             const fixed = !other.matches('.sky-discovery-village');
-            const x = fixed ? surface.width * 0.0064 : 0,
-              y = fixed ? surface.height * 0.00263 : 0;
-            return r.left - x < b.right &&
-              r.right + x > b.left &&
-              r.top - y < b.bottom &&
-              r.bottom + y > b.top
+            const x = fixed ? travelX : 0;
+            const y = fixed ? travelY : 0;
+            const left = fixed ? r.left - dx : r.left;
+            const top = fixed ? r.top - dy : r.top;
+            return left - x < b.right &&
+              left + r.width + x > b.left &&
+              top - y < b.bottom &&
+              top + r.height + y > b.top
               ? [
                   (node.getAttribute('aria-controls') ?? '') +
                     ' / ' +
