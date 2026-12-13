@@ -70,10 +70,7 @@ test('the belfry star stays on its dark opening with motion reduced', async ({
   const star = button.locator('svg');
   await expect(button).toHaveAccessibleName('Celestial Atlas');
   await expect(star).toHaveAttribute('aria-hidden', 'true');
-  await expect(star.locator('path:last-child')).toHaveCSS(
-    'animation-play-state',
-    'paused',
-  );
+  await expect(star.locator('path')).toHaveCSS('animation-play-state', 'paused');
   for (const width of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const position = await button.evaluate((el) => {
@@ -89,11 +86,14 @@ test('the belfry star stays on its dark opening with motion reduced', async ({
           Math.abs(x - hit.left - parseFloat(pane.left)),
           Math.abs(y - hit.top - parseFloat(pane.top)),
         ),
+        size: mark.width,
         dark: pane.backgroundImage === 'none' && pane.boxShadow === 'none',
         clickable:
           document.elementFromPoint(x, y) === el && hit.width >= 44 && hit.height >= 44,
       };
     });
+    expect(position.size).toBeGreaterThanOrEqual(12);
+    expect(position.size).toBeLessThanOrEqual(21);
     expect(position.error).toBeLessThan(1);
     expect(position.dark && position.clickable).toBe(true);
   }
@@ -108,10 +108,15 @@ test('the first belfry glint waits for the village and settles into an unread st
   await page.goto('./');
   const light = page.locator(tower);
   const star = light.locator('svg');
-  const rays = star.locator('path:last-child');
-  await expect(rays).toHaveCSS('animation-iteration-count', 'infinite');
-  await expect(rays).toHaveCSS('animation-play-state', 'running');
-  const restingWidth = await star.evaluate((el) => el.getBoundingClientRect().width);
+  const glint = star.locator('path');
+  await expect(glint).toHaveCSS('animation-iteration-count', 'infinite');
+  await expect(glint).toHaveCSS('animation-play-state', 'running');
+  const appearance = () =>
+    star.evaluate((el) => ({
+      width: el.getBoundingClientRect().width,
+      opacity: Number(getComputedStyle(el).opacity),
+    }));
+  const resting = await appearance();
   const reflection = () =>
     star.evaluate((el) => {
       const css = getComputedStyle(el);
@@ -120,15 +125,16 @@ test('the first belfry glint waits for the village and settles into an unread st
   await enter(page, 'wind');
   await page.locator('.wind-field button').first().press('w');
   await expect(light).toHaveAttribute('data-unread', '');
-  await expect(rays).toHaveCSS('animation-play-state', 'paused');
+  await expect(glint).toHaveCSS('animation-play-state', 'paused');
   expect(await reflection()).toEqual(['belfry-glint', 'paused', '1']);
   await exit(page);
   await expect.poll(reflection).toEqual(['belfry-glint', 'running', '1']);
   await expect.poll(() => star.evaluate((el) => el.getAnimations().length)).toBe(0);
-  await expect(rays).toHaveCSS('animation-play-state', 'running');
-  expect(await star.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(
-    restingWidth,
-  );
+  await expect(glint).toHaveCSS('animation-play-state', 'running');
+  const unread = await appearance();
+  expect(unread.width).toBe(resting.width);
+  expect(unread.opacity).toBeGreaterThan(resting.opacity);
+  expect(unread.opacity).toBeLessThan(1);
   await expect(light).toHaveAttribute('data-unread', '');
   await enter(page);
   await exit(page);

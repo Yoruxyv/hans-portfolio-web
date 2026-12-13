@@ -37,31 +37,21 @@ const atlas = dialog === 'atlas-dialog';
   {atlas ? (
     <svg
       viewBox="-16 -16 32 32"
-      color="#f2c36c"
+      opacity=".75"
       aria-hidden="true"
       focusable="false"
-      style="position:absolute;width:clamp(17px,1.85cqw,30px);pointer-events:none;overflow:visible;animation:var(--flash,none) 1.65s 350ms linear(0,1 45%,0) var(--glint,running)"
+      style="position:absolute;width:clamp(12px,1.3cqw,21px);pointer-events:none;animation:var(--flash,none) 1.65s 350ms linear(0,1 45%,0) var(--glint,running)"
     >
+      <radialGradient id="belfry-gold">
+        <stop stop-color="#ffedb6" />
+        <stop offset=".45" stop-color="#e9bf75" />
+        <stop offset="1" stop-color="#d6a763" stop-opacity=".35" />
+      </radialGradient>
       <path
-        fill="#dcaa5d"
-        stroke="#162033"
-        stroke-width="1.2"
-        d="M-9-9 0-3 9-9 3 0 9 9 0 3-9 9-3 0Z"
-      />
-      <path
-        fill="currentColor"
-        stroke="#182236"
-        stroke-width="1.2"
-        d="M0-16 3-3 14 0 3 3 0 16-3 3-14 0-3-3Z"
-      />
-      <path fill="#ac672d" d="M0-13V0L-3-3ZM11 0H0L3-3ZM0 13V0L3 3ZM-11 0H0L-3 3Z" />
-      <circle r="2.4" fill="#fff6cf" />
-      <!-- The fine rays catch light for two seconds, then rest for twelve. -->
-      <path
-        fill="#fff9dc"
-        opacity="0"
-        style="transform-origin:center;animation:belfry-glint 14s 5s linear(0,1 7%,0 15%,0) infinite var(--glint,running)"
-        d="M0-19 1.7-2 17 0 1.7 2 0 19-1.7 2-17 0-1.7-2Z"
+        fill="url(#belfry-gold)"
+        opacity=".8"
+        style="animation:belfry-glint 16s 5s linear(0,.15 2%,.85 6%,1 8%,.85 10%,.15 14%,0 16%,0) infinite var(--glint,running)"
+        d="M0-16C1.6-3.5 2-1.5 14 0 2 1.5 1.6 3.5 0 16-1.6 3.5-2 1.5-14 0-2-1.5-1.6-3.5 0-16Z"
       />
     </svg>
   ) : (
