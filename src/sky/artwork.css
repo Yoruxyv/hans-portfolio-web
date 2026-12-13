@@ -582,25 +582,22 @@
       desk-backdrop-reveal 540ms ease-out;
   }
   body:not(.motion-off)
-    .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible))
-    > :is(h2, p, .desk-links) {
-    animation: night-open 195ms calc(350ms + var(--desk-reveal-offset, 0ms)) ease-out
-      backwards;
+    #desk-dialog[open][data-window-flight]:not(:has(a:focus-visible)) {
+    animation: letter-open 480ms ease-out;
+
+    .desk-flap {
+      animation: unfold 560ms ease-out;
+    }
   }
-  .desk-dialog > p:nth-child(3) {
-    --desk-reveal-offset: 45ms;
+  @keyframes letter-open {
+    from {
+      transform: translateY(12px) rotate(-1.5deg);
+    }
   }
-  .desk-dialog > p:nth-child(4) {
-    --desk-reveal-offset: 90ms;
-  }
-  .desk-dialog > p:nth-child(5) {
-    --desk-reveal-offset: 135ms;
-  }
-  .desk-dialog > .desk-links {
-    --desk-reveal-offset: 180ms;
-  }
-  .desk-dialog > .desk-signoff {
-    --desk-reveal-offset: 225ms;
+  @keyframes unfold {
+    from {
+      transform: perspective(600px) rotateX(158deg);
+    }
   }
   @supports (overlay: auto) {
     body:not(.motion-off) .desk-dialog,
@@ -628,10 +625,6 @@
   place-items: center;
   flex-shrink: 0;
 }
-.desk-close svg {
-  width: 20px;
-  height: 20px;
-}
 .desk-close:hover {
   background: #b3c6ee15;
   color: white;
@@ -646,20 +639,7 @@
   padding: 32px;
   box-shadow: 0 25px 110px #030817bd;
 }
-.desk-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  align-items: center;
-  margin-bottom: 25px;
-}
-.desk-kicker {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: #d5c18c;
-  text-transform: uppercase;
-}
-.desk-dialog h2 {
+[data-scene] h2 {
   font-family: var(--serif);
   font-weight: 400;
   font-style: italic;
@@ -668,29 +648,95 @@
   letter-spacing: -0.03em;
   color: #efe2c2;
 }
-.desk-dialog p:not(.desk-kicker) {
+.desk-dialog[data-scene] p {
   font-size: 16px;
   color: #b8c8e0;
   line-height: 1.9;
   margin-top: 18px;
 }
-.desk-dialog .desk-links {
+#desk-dialog::backdrop {
+  background-color: #03091b99;
+  backdrop-filter: blur(5px);
+}
+#desk-dialog {
+  width: min(580px, 100vw - 24px);
+  padding: 0;
+  border-radius: 3px;
+  color: #24334a;
+  background: #f4e4c1;
+}
+.letter {
+  position: relative;
+  padding: 98px clamp(24px, 7vw, 58px) 26px;
+  background:
+    repeating-linear-gradient(
+      179.8deg,
+      transparent 3% 30%,
+      #8c5d291c 31%,
+      #fff7dc 31.3%,
+      transparent 38%
+    ),
+    radial-gradient(ellipse, #fff6de, #f4e4c1 70%, #e3c595);
+  outline: 1px solid #a976365c;
+  outline-offset: -11px;
+  font: clamp(17px, 3vw, 19px)/1.55 var(--serif);
+
+  :focus-visible {
+    outline-color: currentColor;
+  }
+}
+#desk-close {
+  top: 14px;
+  right: 14px;
+  color: inherit;
+  border: none;
+}
+#desk-close:hover {
+  background: #91571d21;
+}
+.desk-kicker {
+  color: #81532c;
+  text-align: center;
+  font:
+    650 11px Manrope,
+    sans-serif;
+  letter-spacing: 0.19em;
+}
+#desk-title,
+.desk-signoff {
+  font:
+    italic clamp(26px, 6vw, 35px)/1.4 'Segoe Script',
+    'Snell Roundhand',
+    var(--serif);
+}
+#desk-title {
+  margin: 18px 0 10px;
+}
+.letter p + p {
+  margin-top: 14px;
+}
+.desk-signoff,
+.desk-links {
   display: flex;
-  gap: 21px;
+  align-items: center;
+  justify-content: space-between;
+}
+.desk-links {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #a9763666;
   flex-wrap: wrap;
-  margin-top: 26px;
+  gap: 0 12px;
+  font:
+    650 14px/2.6 Manrope,
+    sans-serif;
 }
 .desk-links a {
-  color: #e6d5a7;
-  font-size: 14px;
-  border-bottom: 1px solid #e6d5a744;
-  padding: 5px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.desk-signoff {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 21px !important;
-  color: #ddc99b !important;
+.desk-links a:hover {
+  color: #8c2920;
 }
 @media (max-width: 800px) {
   .sky-discovery-village {
@@ -736,10 +782,10 @@
   .desk-dialog {
     padding: 24px;
   }
-  .desk-dialog h2 {
+  [data-scene] h2 {
     font-size: 31px;
   }
-  .desk-dialog p:not(.desk-kicker) {
+  .desk-dialog[data-scene] p {
     font-size: 15px;
   }
   .sky-discovery-moon .discovery-label {

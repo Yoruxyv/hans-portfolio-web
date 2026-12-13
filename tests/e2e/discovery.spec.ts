@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '@/i18n/locales/en/home.json' with { type: 'json' };
 import id from '@/i18n/locales/id/home.json' with { type: 'json' };
 import zh from '@/i18n/locales/zh/home.json' with { type: 'json' };
+import profile from '@/content/profile.json' with { type: 'json' };
 
 test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
@@ -64,6 +65,41 @@ for (const [path, copy] of [
   ['./id/', id],
   ['./zh/', zh],
 ] as const) {
+  test(
+    'the letter fits a narrow screen and reopens at the greeting at ' + path,
+    async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 450 });
+      await page.goto(path);
+      const opener = page.locator('#window-discovery');
+      const letter = page.locator('#desk-dialog');
+      await opener.tap();
+      await expect(letter).toHaveAccessibleName(copy['profile.windowNote.heading']);
+      await expect(letter.locator('p')).toHaveText([
+        copy['profile.windowNote.kicker'],
+        copy['profile.windowNote.paragraphs.0'],
+        copy['profile.windowNote.paragraphs.1'],
+        copy['profile.windowNote.paragraphs.2'],
+        profile.name.given + '.',
+      ]);
+      await expect(letter.getByRole('link')).toHaveText([
+        copy.exploreWork,
+        copy['profile.windowNote.contributionsLabel'],
+      ]);
+      const jump = letter.locator('a[href="#contributions"]');
+      await jump.scrollIntoViewIfNeeded();
+      await expect(jump).toBeInViewport({ ratio: 1 });
+      expect(await letter.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
+      expect(await letter.evaluate((d) => d.scrollTop)).toBeGreaterThan(0);
+      await page.keyboard.press('Escape');
+      await expect(opener).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(letter.getByRole('button')).toBeFocused();
+      await expect(letter).toHaveJSProperty('scrollTop', 0);
+      await jump.tap();
+      await expect(page.locator('#contributions h2').first()).toBeFocused();
+    },
+  );
+
   test(
     'header motion follows manual and system preferences at ' + path,
     async ({ page }) => {
