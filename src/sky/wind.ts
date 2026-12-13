@@ -4,20 +4,21 @@ import atlas from '@/shared/wind.webp?url&no-inline';
 import type { Visit } from './experience';
 import { verified } from './verified';
 import { windArt } from './wind-art';
-import { windSound } from './wind-sound';
+import type { soundControl } from './sound';
 
 let cached: Blob | undefined;
 export async function prepare(signal: AbortSignal) {
   signal.throwIfAborted();
-  const blob =
+  const [{ soundControl }, blob] = await Promise.all([
+    import('./sound'),
     cached ??
-    (await (
-      await verified(
+      verified(
         atlas,
         'sha256-FfxVdTRvNIxrj+7MqIvBMfEEwApZKY6BpPILWrX/Wl0=',
         signal,
-      )
-    ).blob());
+      ).then((r) => r.blob()),
+  ]);
+  signal.throwIfAborted();
   const ink = await createImageBitmap(blob);
   if (signal.aborted) {
     ink.close();
@@ -27,9 +28,13 @@ export async function prepare(signal: AbortSignal) {
   onAbort(signal, () => {
     ink.close();
   });
-  return { mount: (visit: Visit) => mount(visit, ink) };
+  return { mount: (visit: Visit) => mount(visit, ink, soundControl) };
 }
-function mount({ signal, scene, dialog, still }: Visit, ink: ImageBitmap) {
+function mount(
+  { signal, scene, dialog, still }: Visit,
+  ink: ImageBitmap,
+  control: typeof soundControl,
+) {
   function need<T extends Element>(el: T | null): T {
     if (!el) throw Error('Incomplete scene');
     return el;
@@ -51,7 +56,14 @@ function mount({ signal, scene, dialog, still }: Visit, ink: ImageBitmap) {
   const story = find('.wind-story'),
     motion = need(scene.querySelector<HTMLButtonElement>('.wind-motion'));
   const memories = [...scene.querySelectorAll<HTMLElement>('[data-memory]')];
-  const sound = windSound(signal, find('.wind-sound'), find('.wind-hear'), find('i'));
+  const sound = control(
+    () => import('./wind-audio'),
+    -1,
+    signal,
+    find('.wind-sound'),
+    find('.wind-hear'),
+    find('i'),
+  );
   let active = -1,
     paused = false,
     hidden = true,

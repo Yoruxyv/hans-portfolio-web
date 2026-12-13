@@ -23,9 +23,22 @@ async function tap(page: Page, target: Locator) {
     const x = left + width / 2,
       y = top + height / 2;
     const offsets = [-20, 0, 20];
-    const clear = offsets.every((dx) =>
-      offsets.every((dy) => button.contains(document.elementFromPoint(x + dx, y + dy))),
-    );
+    const pigment = getComputedStyle(button, '::before');
+    const registered =
+      !button.matches('.sky-discovery-village') ||
+      button.contains(
+        document.elementFromPoint(
+          left + parseFloat(pigment.left),
+          top + parseFloat(pigment.top),
+        ),
+      );
+    const clear =
+      registered &&
+      offsets.every((dx) =>
+        offsets.every((dy) =>
+          button.contains(document.elementFromPoint(x + dx, y + dy)),
+        ),
+      );
     return { x, y, width, height, clear };
   });
   expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
@@ -34,7 +47,7 @@ async function tap(page: Page, target: Locator) {
 }
 
 async function visitWindows(page: Page) {
-  for (const name of ['desk', 'nursery', 'visitor', 'moonkeeper', 'wind']) {
+  for (const name of ['desk', 'nursery', 'visitor', 'moonkeeper', 'wind', 'train']) {
     const opener = page.locator(`[aria-controls="${name}-dialog"]`);
     const dialog = page.locator(`#${name}-dialog`);
     await tap(page, opener);
@@ -101,7 +114,11 @@ for (const [path, copy] of [
       await page.setViewportSize({ width, height });
       const requests: string[] = [];
       page.on('request', (request) => {
-        if (/\/(?:visitor|nursery|moonkeeper|wind|experience)\./.test(request.url()))
+        if (
+          /\/(?:visitor|nursery|moonkeeper|wind|train|sound|environment|experience)\./.test(
+            request.url(),
+          )
+        )
           requests.push(request.url());
       });
       await page.goto(path);
@@ -145,3 +162,23 @@ for (const [path, copy] of [
     });
   }
 }
+
+test('each village entrance reveals its name on hover and keyboard focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('./');
+  const entries = page.locator('.sky-discovery-village');
+  await expect(entries).toHaveCount(6);
+  for (const entry of await entries.all()) {
+    const label = entry.locator('.discovery-label');
+    await entry.hover();
+    await expect(label).toHaveCSS('opacity', '1');
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    await entry.focus();
+    await expect(entry).toHaveCSS('outline-style', 'solid');
+    await expect(label).toHaveCSS('opacity', '1');
+    await expect(label).not.toHaveText('');
+  }
+});

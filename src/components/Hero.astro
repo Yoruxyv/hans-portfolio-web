@@ -7,6 +7,7 @@ import {
   nurseryWindow,
   painting,
   paintingSrcset,
+  trainWindow,
   visitorWindow,
   windWindow,
 } from '@/sky/artwork';
@@ -83,6 +84,11 @@ const profile = localizedProfile(locale);
       dialog="wind-dialog"
       position={windWindow}
       label={t('home.windWindow')}
+    />
+    <VillageWindow
+      dialog="train-dialog"
+      position={trainWindow}
+      label={t('home.trainWindow')}
     />
     <VillageWindow
       dialog="moonkeeper-dialog"

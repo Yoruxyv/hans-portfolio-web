@@ -50,8 +50,13 @@ const pageModules = [
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
   (name) => 'src/sky/' + name + '.ts',
 );
-const sounds = ['grove', 'bird', 'rain', 'bugs', 'summer', 'festival', 'dry'];
+const recordings = new Map([
+  ['wind-audio', ['grove', 'rain', 'summer', 'festival', 'dry']],
+  ['train-audio', ['rail', 'pane', 'tide', 'surf']],
+  ['environment', ['bird', 'bugs']],
+]);
 const markers = new Map([
+  ['train', 'class="train-field"'],
   ['wind', 'class="wind-field"'],
   ['nursery', 'data-passages'],
   ['visitor', 'id="mv-kitten"'],
@@ -60,13 +65,37 @@ const markers = new Map([
 const experiences = [...markers.keys()];
 const modules = new Map<string, string>([
   ['src/shared/wind.webp', 'wind'],
-  ...['wind', 'wind-art', 'wind-sound'].map(
-    (name) => ['src/sky/' + name + '.ts', 'wind'] as const,
+  ['src/sky/sound.ts', 'sound'],
+  ['src/sky/environment.ts', 'environment'],
+  ...[
+    'train',
+    'train-paint',
+    'train-art',
+    'train-carriage',
+    'train-stroke',
+    'train-motion',
+    'train-coast',
+  ].map((name) => ['src/sky/' + name + '.ts', 'train'] as const),
+  ...['train-audio', 'train-recordings'].map(
+    (name) => ['src/sky/' + name + '.ts', 'train-audio'] as const,
   ),
+  ...['wind', 'wind-art'].map((name) => ['src/sky/' + name + '.ts', 'wind'] as const),
   ...['wind-audio', 'wind-recordings'].map(
     (name) => ['src/sky/' + name + '.ts', 'wind-audio'] as const,
   ),
-  ...sounds.map((name) => ['src/shared/wind/' + name + '.mp3', 'wind-audio'] as const),
+  ...[...recordings].flatMap(([owner, names]) =>
+    names.map(
+      (name) =>
+        [
+          'src/shared/' +
+            (owner === 'train-audio' ? 'train' : 'wind') +
+            '/' +
+            name +
+            '.mp3',
+          owner,
+        ] as const,
+    ),
+  ),
   ['src/sky/experience.ts', 'experience'],
   ['src/shared/moonkeeper.webp', 'moonkeeper'],
   ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
@@ -146,11 +175,12 @@ export function budgetIssues(routes: Route[], owner: Distribution) {
     check(r.file + ' decoded JS', r.javascript.raw, 34816);
     check(r.file + ' decoded CSS', r.stylesheets.raw, 81920);
   }
-  const wind = owner.owner === 'wind';
+  const wind = owner.owner === 'wind',
+    train = owner.owner === 'train';
   if (wind) check('Wind texture', owner.total.binary, windTextureLimit);
   for (const r of owner.routes) {
-    check(r.file + ' activation JS', r.js, 5120);
-    check(r.file + ' decoded activation JS', r.decodedJs, 16384);
+    check(r.file + ' activation JS', r.js, train ? 11 * 1024 : 5120);
+    check(r.file + ' decoded activation JS', r.decodedJs, train ? 26 * 1024 : 16384);
     check(r.file + ' activation CSS', r.css, 3072);
     check(r.file + ' localized data', r.data, 8192);
     check(r.file + ' activation text', r.text, 16384);
@@ -163,17 +193,20 @@ export function budgetIssues(routes: Route[], owner: Distribution) {
 export function audioIssues(
   total: Pick<Distribution['total'], 'binary' | 'js' | 'decodedJs'>,
   lengths: number[],
+  tide?: number,
 ) {
+  const train = tide !== undefined;
   const valid = (n: number, max: number) =>
     Number.isSafeInteger(n) && n > 0 && n <= max;
   if (
-    lengths.length !== sounds.length ||
+    lengths.length !== (train ? 5 : 7) ||
+    (train && !valid(tide, 164 * 1024)) ||
     lengths.some((n) => !valid(n, 160 * 1024)) ||
-    !valid(total.binary, 840 * 1024) ||
+    !valid(total.binary, (train ? 744 : 840) * 1024) ||
     !valid(total.js, 3584) ||
     !valid(total.decodedJs, 8192)
   )
-    return ['Deferred Wind audio exceeds budget'];
+    return ['Deferred ' + (train ? 'Train' : 'Wind') + ' audio exceeds budget'];
   return [];
 }
 function one(paths: string[], rule: RegExp) {
@@ -202,27 +235,42 @@ function validateRoute(route: Route) {
     throw new Error('Unexpected entry or preload for ' + route.file);
 }
 
-function checkImports(
-  report: Report,
-  scripts: Set<string>,
-  sound: string,
-  wind: string,
-) {
-  let expectedSound = true;
+function checkImports(report: Report, scripts: Set<string>, files: Ownership['files']) {
+  const delayed = new Set([
+    'train:sound',
+    'wind:sound',
+    'train:train-audio',
+    'wind:wind-audio',
+    'sound:environment',
+  ]);
   const isEntry = (path: string) => report.routes.every((r) => r.entry.includes(path));
   for (const module of report.modules) {
     for (const to of module.dynamic) {
-      if (module.path === wind && to === sound && expectedSound) {
-        expectedSound = false;
-        continue;
-      }
-      if (!isEntry(module.path) || !scripts.delete(to))
-        throw new Error('Unexpected dynamic import ' + to);
+      const from = files.get(module.path)?.owner ?? '',
+        target = files.get(to)?.owner ?? '';
+      const valid = isEntry(module.path)
+        ? scripts.delete(to)
+        : delayed.delete(from + ':' + target);
+      if (!valid) throw new Error('Unexpected dynamic import ' + to);
     }
     if (module.eager.some((path) => !isEntry(path)))
       throw new Error('Unexpected static dependency ' + module.path);
   }
-  if (scripts.size || expectedSound) throw new Error('Missing activation module');
+  if (scripts.size || delayed.size) throw new Error('Missing activation module');
+}
+const sharedOwners = new Map([
+  ['experience', experiences],
+  ['sound', ['wind', 'train']],
+  ['environment', ['wind-audio', 'train-audio']],
+]);
+
+function assignAudio(paths: string[], assign: (path: string, owner: string) => void) {
+  assign(one(paths, /^_astro\/sound\.[\w-]{8}\.js$/), 'sound');
+  for (const [owner, names] of recordings) {
+    assign(one(paths, new RegExp('^_astro/' + owner + '\\.[\\w-]{8}\\.js$')), owner);
+    for (const name of names)
+      assign(one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.mp3$')), owner);
+  }
 }
 
 function ownership(
@@ -240,10 +288,11 @@ function ownership(
     const sha256 = digests.get(path);
     if (!sha256 || files.has(path))
       throw new Error('Missing or repeated asset assignment ' + path);
+    const consumers = sharedOwners.get(owner);
     files.set(path, {
       owner,
       sha256,
-      ...(owner === 'experience' ? { consumers: experiences } : {}),
+      ...(consumers ? { consumers } : {}),
       ...(route ? { route } : {}),
     });
   };
@@ -287,15 +336,8 @@ function ownership(
     }
   }
   assign(one(paths, /^_astro\/wind\.[\w-]{8}\.webp$/), 'wind');
-  const audio = one(paths, /^_astro\/wind-audio\.[\w-]{8}\.js$/);
-  assign(audio, 'wind-audio');
-  sounds.forEach((name) => {
-    assign(
-      one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.mp3$')),
-      'wind-audio',
-    );
-  });
-  checkImports(report, scripts, audio, one(paths, /^_astro\/wind\.[\w-]{8}\.js$/));
+  assignAudio(paths, assign);
+  checkImports(report, scripts, files);
   return {
     files,
     modules,
@@ -346,7 +388,7 @@ function checkTexture(
   const media = report.modules.find((m) => m.path === path)?.media ?? [];
   if (
     new Set(media).size !== media.length ||
-    media.length !== (owner === 'wind-audio' ? sounds.length : 1)
+    media.length !== (recordings.get(owner)?.length ?? 1)
   )
     throw new Error('Missing ' + owner + ' media');
   for (const url of media) {
@@ -360,6 +402,11 @@ function checkTexture(
 }
 
 function checkSceneOwnership(body: string, path: string, owner: string) {
+  if (
+    owner !== 'train' &&
+    /data-train[ =>]|train-(?:card|field|motion|story|ticket)/.test(body)
+  )
+    throw new Error('Train content leaked into ' + path);
   if (owner !== 'wind' && /data-wind[ =>]|wind-(?:card|field|motion|story)/.test(body))
     throw new Error('Wind content leaked into ' + path);
   if (
@@ -395,7 +442,7 @@ function checkSources(
     const body = readFileSync(join(directory, path), 'utf8');
     checkSceneOwnership(body, path, asset.owner);
     if (
-      ['wind', 'wind-audio', 'moonkeeper'].includes(asset.owner) &&
+      (['wind', 'moonkeeper'].includes(asset.owner) || recordings.has(asset.owner)) &&
       path.endsWith('.js')
     )
       checkTexture(report, review, path, body, asset.owner);
@@ -414,14 +461,26 @@ export function checkPerformance(
   const report = performanceReport(directory, base);
   const review = ownership(report, new Map(built.files), base, fixture);
   const { issues, distribution } = performanceAccounting(report, built.graph, review);
-  const audio = distribution.find((item) => item.owner === 'wind-audio');
-  if (!audio) throw new Error('Missing Wind audio');
-  issues.push(
-    ...audioIssues(
-      audio.total,
-      report.files.filter((item) => item.path.endsWith('.mp3')).map((item) => item.raw),
-    ),
-  );
+  function audioCost(owner: string) {
+    const audio = distribution.find((item) => item.owner === owner);
+    if (!audio) throw new Error('Missing ' + owner);
+    const files = report.files.filter(
+      (f) =>
+        f.path.endsWith('.mp3') &&
+        [owner, 'environment'].includes(review.files.get(f.path)?.owner ?? ''),
+    );
+    const tide = files.find((f) => f.path.startsWith('_astro/tide.'));
+    issues.push(
+      ...audioIssues(
+        audio.total,
+        files.filter((f) => f !== tide).map((f) => f.raw),
+        tide?.raw,
+      ),
+    );
+    return audio.total;
+  }
+  const audio = audioCost('wind-audio'),
+    trainAudio = audioCost('train-audio');
   const activations = experiences.map((name) => {
     const owner = distribution.find((item) => item.owner === name);
     if (!owner) throw new Error('Missing ' + name + ' distribution');
@@ -430,5 +489,5 @@ export function checkPerformance(
   });
   if (issues.length) throw new Error(issues.join('\n'));
   checkSources(directory, report, review, base);
-  return { report, activations, review, audio: audio.total };
+  return { report, activations, review, audio, trainAudio };
 }

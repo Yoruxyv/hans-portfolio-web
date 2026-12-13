@@ -1,7 +1,17 @@
 import { listeners, onAbort } from '@/shared/listen';
-import type { mix } from './wind-audio';
+import { verified } from './verified';
+import type { environment } from './environment';
+interface Mix {
+  stop: () => void;
+  play: (id: number, bell: number) => void;
+}
+type Load = () => Promise<{
+  mix: (ctx: AudioContext, create: typeof environment, verify: typeof verified) => Mix;
+}>;
 
-export function windSound(
+export function soundControl(
+  load: Load,
+  initial: number,
   signal: AbortSignal,
   toggle: HTMLElement,
   hear: HTMLElement,
@@ -10,10 +20,10 @@ export function windSound(
   const on = listeners(signal),
     preference = 'midnight-frequencies.environment.v1';
   let enabled = true,
-    scene = -1,
+    scene = initial,
     latest = -1,
     context: AudioContext | undefined;
-  let sound: ReturnType<typeof mix> | undefined,
+  let sound: Mix | undefined,
     frame = 0,
     timer = 0;
   try {
@@ -34,7 +44,10 @@ export function windSound(
     cancelStart();
     sound?.stop();
     sound = undefined;
-    context?.close().catch(() => {});
+    if (context) {
+      context.onstatechange = null;
+      context.close().catch(() => {});
+    }
     context = undefined;
     update();
   }
@@ -48,7 +61,11 @@ export function windSound(
     latest = bell;
     if (!enabled || document.hidden || signal.aborted) return;
     if (context) {
-      sound?.play(id, bell);
+      try {
+        sound?.play(id, bell);
+      } catch {
+        fail();
+      }
       return;
     }
     // Opening the system audio device can block the main thread on a cold
@@ -65,20 +82,28 @@ export function windSound(
   }
   function start() {
     frame = 0;
-    if (!enabled || document.hidden || signal.aborted) return;
+    if (context || document.hidden) return;
     try {
       const ctx = (context = new AudioContext({ sampleRate: 44100 }));
       const failed = () => {
         if (ctx === context) fail();
       };
+      ctx.onstatechange = () => {
+        if (
+          context === ctx &&
+          ctx.state !== 'running' &&
+          (sound || ctx.state !== 'suspended')
+        )
+          stop();
+      };
       timer = window.setTimeout(failed, 5000);
       update();
       status.textContent = '';
-      Promise.all([ctx.resume(), import('./wind-audio')])
-        .then(([, module]) => {
+      Promise.all([ctx.resume(), load(), import('./environment')])
+        .then(([, module, shared]) => {
           if (context !== ctx) return;
           clearTimeout(timer);
-          sound = module.mix(ctx);
+          sound = module.mix(ctx, shared.environment, verified);
           sound.play(scene, latest);
         })
         .catch(failed);
@@ -86,9 +111,8 @@ export function windSound(
       fail();
     }
   }
-  function choose(value: boolean) {
-    enabled = value;
-    update();
+  function choose() {
+    enabled = !enabled;
     try {
       localStorage.setItem(preference, enabled ? 'on' : 'off');
     } catch {
@@ -97,9 +121,7 @@ export function windSound(
     if (enabled) play(scene);
     else stop();
   }
-  on(toggle, 'click', () => {
-    choose(!enabled);
-  });
+  on(toggle, 'click', choose);
   on(hear, 'click', () => {
     play(scene);
     toggle.focus();
@@ -113,5 +135,12 @@ export function windSound(
   on(window, 'blur', stop);
   onAbort(signal, stop);
   update();
-  return { stop, play };
+  return {
+    stop,
+    play,
+    change(id: number) {
+      scene = id;
+      if (context) play(id);
+    },
+  };
 }

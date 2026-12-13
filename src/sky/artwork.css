@@ -6,6 +6,7 @@
   overflow: hidden;
 }
 .painting-map {
+  container-type: inline-size;
   z-index: 3;
   pointer-events: none;
 }
@@ -88,7 +89,7 @@
   .painting-map,
   .painting-surface {
     height: auto;
-    /* At 320px this keeps the two nearest panes at least 45px apart. */
+    /* Keep the painted panes reachable even at 320px. */
     width: max(100% + 28px, 382px);
     top: -14px;
     right: min(-10px, -2.8vw);
@@ -345,29 +346,65 @@
   border-style: dashed;
   inset: -9px;
 }
+/* Keep the pigment registered to the painting. Only the invisible hit
+   boxes move apart where two panes are closer than a fingertip. */
 .sky-discovery-village {
-  left: var(--window-x);
-  top: var(--window-y);
+  --dx: 0px;
+  --dy: 0px;
+  --pane-width: 1.15cqw;
+  --pane-height: 1.42cqw;
+  left: calc(var(--window-x) + var(--dx));
+  top: calc(var(--window-y) + var(--dy));
 }
 .sky-discovery-village::before {
-  inset: 6px;
-  border-color: #ffe091aa;
+  inset: calc(50% - var(--dy)) auto auto calc(50% - var(--dx));
+  translate: -50% -50%;
+  width: max(4px, var(--pane-width));
+  height: max(5px, var(--pane-height));
+  border: 0;
+  border-radius: var(--arch, 28% 45% 21% 15%);
+  rotate: var(--lean, -5deg);
+  background:
+    radial-gradient(
+      ellipse at 37% 44%,
+      #fffeda 13%,
+      #ffedadd6 47%,
+      #ffcc7352 77%,
+      transparent
+    ),
+    linear-gradient(105deg, #ffcc6266, transparent 56%, #ffb45077);
   box-shadow:
-    inset 0 0 12px #ffc14a3b,
-    0 0 15px #efad3026;
+    0 0 4px #ffcf60b3,
+    0 0 9px 2px #ffb04161;
+  opacity: 0.9;
 }
-.sky-discovery-village::after {
-  content: '';
-  position: absolute;
-  inset: 17px 18px;
-  border-radius: 1px;
-  background: #ffdf88;
-  box-shadow:
-    0 0 4px 1px #ffbd52,
-    0 0 14px 3px #ffad42b0;
+.sky-discovery-village:is(:hover, :focus-visible)::before {
+  opacity: 1;
+  filter: brightness(1.2);
 }
-.sky-discovery-village:is(:hover, :focus-visible)::after {
-  background: #fffad6;
+.sky-discovery-village:focus-visible {
+  outline: 2px solid #fff5bc;
+  outline-offset: -3px;
+}
+[aria-controls='train-dialog'] {
+  --arch: 50% 50% 8% 12% / 40% 47% 6% 9%;
+  --pane-width: 0.88cqw;
+  --pane-height: 2cqw;
+}
+[aria-controls='wind-dialog'] {
+  --pane-width: 0.72cqw;
+  --pane-height: 1.08cqw;
+  --dx: max(0px, 45px - 3.08cqw);
+  --dy: -19px;
+}
+[aria-controls='visitor-dialog'] {
+  --pane-width: 1.25cqw;
+  --pane-height: 0.78cqw;
+  --lean: 8deg;
+}
+[aria-controls='moonkeeper-dialog'] {
+  --pane-height: 1.65cqw;
+  --lean: 3deg;
 }
 .discovery-label {
   position: absolute;
@@ -644,20 +681,32 @@
 }
 @media (max-width: 800px) {
   .sky-discovery-village {
-    left: var(--compact-x, var(--window-x));
-    top: var(--compact-y, var(--window-y));
+    left: calc(var(--compact-x, var(--window-x)) + var(--dx));
+    top: calc(var(--compact-y, var(--window-y)) + var(--dy));
   }
-  [aria-controls='wind-dialog']:is(:hover, :focus-visible) .discovery-label {
-    left: -22px;
-    transform: none;
+  [aria-controls='train-dialog'] {
+    --dx: max(0px, 45px - 8.83cqw);
+    --dy: min(0px, 3.85cqw - 30px);
+  }
+  [aria-controls='moonkeeper-dialog'] {
+    --dy: max(0px, 15px - 1.94cqw);
+  }
+  [aria-controls='visitor-dialog'] {
+    --dy: calc(1.88cqw - 22.5px);
+  }
+  [aria-controls='wind-dialog'] {
+    --dx: 0px;
+    --dy: calc(22.5px - 1.88cqw);
   }
   .sky-discovery-village::before {
-    opacity: 0.92;
+    opacity: 0.98;
   }
-  .sky-discovery-village::after {
-    inset: 18px 19px;
-  }
-  :is(#window-discovery, [aria-controls='visitor-dialog']) .discovery-label {
+  :is(
+      #window-discovery,
+      [aria-controls='visitor-dialog'],
+      [aria-controls='wind-dialog']
+    )
+    .discovery-label {
     left: auto;
     right: 0;
     transform: none;

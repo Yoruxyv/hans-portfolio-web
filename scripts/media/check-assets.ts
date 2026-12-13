@@ -177,8 +177,9 @@ for (const font of provenance.typography) {
     throw new Error('Font license integrity failure.');
 }
 
-const { report, activations, audio } = checkPerformance();
+const { report, activations, audio, trainAudio } = checkPerformance();
 console.log('Deferred Wind audio', audio);
+console.log('Deferred Train audio', trainAudio);
 console.log('Aggregate gzip bytes', {
   javascript: report.javascript.gzip,
   stylesheets: report.stylesheets.gzip,
