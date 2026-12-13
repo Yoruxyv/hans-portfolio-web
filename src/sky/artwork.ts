@@ -30,14 +30,24 @@ export const trainWindow = {
     '--pane-height': '2cqw',
   },
 };
-// A reflection on the right jamb of the painted belfry. Only the hit area moves.
+// Register the pinprick and both soft rays on the right edge of the opening.
+const glintCentre = 'at 62% 59%';
 export const atlasWindow = {
   x: 1069,
   y: 1175,
   pane: {
-    '--pane-width': '1.25cqw',
-    '--reflection':
-      'radial-gradient(ellipse 24% 37% at 78% 67%, #ffe4a8bf, #efbb653d 55%, transparent)',
+    '--pane-width': 'clamp(26px, 2.8cqw, 46px)',
+    '--pane-height': 'var(--pane-width)',
+    '--lean': '-12deg',
+    '--arch': '0',
+    '--ambient': 'belfry-catch 24s 8s infinite',
+    '--unread': 'belfry-glint 16s 16s infinite',
+    '--reflection': [
+      `radial-gradient(circle 2px ${glintCentre}, #fffdea 28%, #ffe9ad 52%, transparent)`,
+      `radial-gradient(31% 3% ${glintCentre}, #fff4ca, #ffe4a585 43%, transparent)`,
+      `radial-gradient(3% 38% ${glintCentre}, #fff4ca, #ffe4a585 43%, transparent)`,
+      `radial-gradient(circle 6px ${glintCentre}, #ffd27b66, transparent)`,
+    ].join(','),
   },
 };
 export const painting = provenance.artwork;

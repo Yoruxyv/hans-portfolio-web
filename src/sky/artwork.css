@@ -385,15 +385,17 @@
   --dy: min(0px, 4cqw - 45px);
 }
 #belfry::before {
+  pointer-events: none;
   background: var(--reflection);
   box-shadow: none;
   opacity: 0;
   transform: none;
   transition: none;
+  animation: var(--ambient);
 }
-/* Leave the original opening untouched between short reflections. */
+/* A separate animation starts a fresh glint on the first return to the village. */
 #belfry[data-unread]::before {
-  animation: belfry-glint 16s 16s infinite;
+  animation: var(--unread);
 }
 #belfry.first::before {
   animation-delay: 350ms;
@@ -402,12 +404,19 @@
   animation-play-state: paused;
   visibility: hidden;
 }
+@keyframes belfry-catch {
+  2% {
+    opacity: 0.82;
+  }
+  4.5% {
+    opacity: 0;
+  }
+}
 @keyframes belfry-glint {
-  5% {
+  3% {
     opacity: 1;
   }
-  10%,
-  to {
+  6% {
     opacity: 0;
   }
 }

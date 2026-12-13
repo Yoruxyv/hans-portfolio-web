@@ -98,7 +98,7 @@ test('the unmarked belfry retains its touch target and keyboard focus', async ({
   await expect(button).toHaveCSS('outline-style', 'solid');
 });
 
-test('the belfry reflects light only briefly while memories are unread', async ({
+test('the belfry catches light briefly before discovery and while unread', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -113,10 +113,32 @@ test('the belfry reflects light only briefly while memories are unread', async (
         state: css.animationPlayState,
         opacity: css.opacity,
         visibility: css.visibility,
+        pointerEvents: css.pointerEvents,
       };
     });
+  // Seek the actual pseudo-element animation to inspect the dark gaps without waiting.
+  const sample = (times: number[]) =>
+    button.evaluate((el, times) => {
+      const pulse = el
+        .getAnimations({ subtree: true })
+        .find(
+          (a) => a instanceof CSSAnimation && a.animationName.startsWith('belfry-'),
+        );
+      if (!pulse) throw Error('Missing belfry sparkle');
+      return times.map((time) => {
+        pulse.currentTime = time;
+        return Number(getComputedStyle(el, '::before').opacity);
+      });
+    }, times);
   await button.hover();
-  expect(await reflection()).toMatchObject({ name: 'none', opacity: '0' });
+  expect(await reflection()).toMatchObject({
+    name: 'belfry-catch',
+    opacity: '0',
+    pointerEvents: 'none',
+  });
+  expect(await sample([8000, 8480, 9080, 20000, 32480, 33080])).toEqual([
+    0, 0.82, 0, 0, 0.82, 0,
+  ]);
   await enter(page, 'wind');
   await page.locator('.wind-field button').first().press('w');
   await expect(button).toHaveAttribute('data-unread', '');
@@ -137,17 +159,7 @@ test('the belfry reflects light only briefly while memories are unread', async (
   await exit(page);
   await expect(button).toHaveAttribute('data-unread', '');
   await expect.poll(reflection).toMatchObject({ state: 'running', delay: '16s' });
-  // Sample two reflections and the long dark interval without waiting half a minute.
-  const samples = await button.evaluate((el) => {
-    const pulse = el
-      .getAnimations({ subtree: true })
-      .find((a) => a instanceof CSSAnimation && a.animationName === 'belfry-glint');
-    if (!pulse) throw Error('Missing unread reflection');
-    return [0, 16000, 16800, 17600, 24000, 32800, 33600].map((time) => {
-      pulse.currentTime = time;
-      return Number(getComputedStyle(el, '::before').opacity);
-    });
-  });
+  const samples = await sample([0, 16000, 16480, 16960, 24000, 32480, 32960]);
   expect(samples).toEqual([0, 0, 1, 0, 0, 1, 0]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect
@@ -162,7 +174,7 @@ test('the belfry reflects light only briefly while memories are unread', async (
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect
     .poll(reflection)
-    .toMatchObject({ name: 'none', opacity: '0', visibility: 'visible' });
+    .toMatchObject({ name: 'belfry-catch', opacity: '0', visibility: 'visible' });
 });
 
 test('tower stays clear of the windows and fixed actions in every locale', async ({
