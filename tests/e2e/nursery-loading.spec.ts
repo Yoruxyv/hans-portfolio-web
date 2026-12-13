@@ -39,7 +39,11 @@ for (const [route, title, loading] of [
     });
     await page.goto(route, { waitUntil: 'networkidle' });
     const button = page.locator(trigger);
-    await button.hover();
+    // The village moves continuously, so hover its current center.
+    const hit = await button.boundingBox();
+    if (!hit) throw Error('Missing Nursery window');
+    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+    await expect(page.locator(trigger + ':hover')).toBeVisible();
     await button.focus();
     await expect(page.locator('#creation-meteor')).toHaveCount(1);
     await expect(

@@ -41,7 +41,6 @@
   z-index: 4;
   right: clamp(38px, 6vw, 90px);
   bottom: 27px;
-  display: block;
   font-size: 12px;
   line-height: 1.7;
   color: #bcc7dd;
@@ -78,6 +77,22 @@
       #00000091 35%,
       #000 53%
     );
+  }
+  /* Keep the localized links clear of the full village parallax range. */
+  :lang(zh).painting-credit {
+    right: 5.5vw;
+  }
+  :lang(id).hero-actions {
+    gap: 6px;
+  }
+  :lang(id).belfry {
+    --dx: 19px;
+  }
+  :lang(id)[aria-controls='nursery-dialog'] {
+    --dy: 3px;
+  }
+  :lang(id)[aria-controls='train-dialog'] {
+    --dy: 9px;
   }
 }
 @media (max-width: 800px) {
@@ -432,18 +447,6 @@
 [aria-controls='wind-dialog'] {
   --dx: max(0px, 45px - 3.08cqw);
   --dy: -20px;
-}
-/* Allow for full parallax travel beside the wrapped Indonesian actions. */
-@media (min-width: 801px) and (max-width: 1100px) {
-  :lang(id).belfry {
-    --dx: 19px;
-  }
-  :lang(id)[aria-controls='nursery-dialog'] {
-    --dy: 3px;
-  }
-  :lang(id)[aria-controls='train-dialog'] {
-    --dy: 9px;
-  }
 }
 .discovery-label {
   position: absolute;
