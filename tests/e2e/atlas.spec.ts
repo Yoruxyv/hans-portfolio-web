@@ -62,26 +62,73 @@ test('the centered folio fits the cover and spread and restores the village', as
   expect(await page.evaluate(() => scrollY)).toBe(offset);
 });
 
-test('the first belfry glint waits for the village and settles into unread light', async ({
+test('the belfry star stays on its dark opening with motion reduced', async ({
+  page,
+}) => {
+  await page.goto('./');
+  const button = page.locator(tower);
+  const star = button.locator('svg');
+  await expect(button).toHaveAccessibleName('Celestial Atlas');
+  await expect(star).toHaveAttribute('aria-hidden', 'true');
+  await expect(star.locator('path:last-child')).toHaveCSS(
+    'animation-play-state',
+    'paused',
+  );
+  for (const width of [1440, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const position = await button.evaluate((el) => {
+      const hit = el.getBoundingClientRect();
+      const svg = el.querySelector('svg');
+      if (!svg) throw Error('Missing belfry star');
+      const mark = svg.getBoundingClientRect();
+      const pane = getComputedStyle(el, '::before');
+      const x = mark.x + mark.width / 2;
+      const y = mark.y + mark.height / 2;
+      return {
+        error: Math.max(
+          Math.abs(x - hit.left - parseFloat(pane.left)),
+          Math.abs(y - hit.top - parseFloat(pane.top)),
+        ),
+        dark: pane.backgroundImage === 'none' && pane.boxShadow === 'none',
+        clickable:
+          document.elementFromPoint(x, y) === el && hit.width >= 44 && hit.height >= 44,
+      };
+    });
+    expect(position.error).toBeLessThan(1);
+    expect(position.dark && position.clickable).toBe(true);
+  }
+  await button.tap();
+  await expect(page.locator('.fa-open')).toBeFocused();
+});
+
+test('the first belfry glint waits for the village and settles into an unread star', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
   const light = page.locator(tower);
+  const star = light.locator('svg');
+  const rays = star.locator('path:last-child');
+  await expect(rays).toHaveCSS('animation-iteration-count', 'infinite');
+  await expect(rays).toHaveCSS('animation-play-state', 'running');
+  const restingWidth = await star.evaluate((el) => el.getBoundingClientRect().width);
   const reflection = () =>
-    light.evaluate((el) => {
-      const css = getComputedStyle(el, '::before');
+    star.evaluate((el) => {
+      const css = getComputedStyle(el);
       return [css.animationName, css.animationPlayState, css.animationIterationCount];
     });
   await enter(page, 'wind');
   await page.locator('.wind-field button').first().press('w');
   await expect(light).toHaveAttribute('data-unread', '');
+  await expect(rays).toHaveCSS('animation-play-state', 'paused');
   expect(await reflection()).toEqual(['belfry-glint', 'paused', '1']);
   await exit(page);
   await expect.poll(reflection).toEqual(['belfry-glint', 'running', '1']);
-  await expect
-    .poll(() => light.evaluate((el) => el.getAnimations({ subtree: true }).length))
-    .toBe(0);
+  await expect.poll(() => star.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await expect(rays).toHaveCSS('animation-play-state', 'running');
+  expect(await star.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(
+    restingWidth,
+  );
   await expect(light).toHaveAttribute('data-unread', '');
   await enter(page);
   await exit(page);
