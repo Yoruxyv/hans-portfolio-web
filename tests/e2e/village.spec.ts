@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { clickVillageWindow } from './village-window';
 
 const opener = '[aria-controls="nursery-dialog"]';
 const scene = '[data-nursery]';
@@ -49,7 +50,7 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
   };
   const dialog = page.getByRole('dialog', { name: 'The Star Nursery' });
   for (const [kind, gestures] of Object.entries(paths)) {
-    await page.locator(opener).click();
+    await clickVillageWindow(page.locator(opener));
     await expect(dialog).toHaveCSS('animation-name', 'night-open');
     await expect(dialog).toHaveCSS('opacity', '1');
     await expect(page.locator(field)).toBeEnabled();
