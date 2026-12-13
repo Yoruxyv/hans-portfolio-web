@@ -64,37 +64,39 @@ const profile = localizedProfile(locale);
       <span class="moon-wake" aria-hidden="true"></span>
       <span class="discovery-label">{t('home.stirMoonlight')}</span>
     </button>
-    <VillageWindow
-      dialog="desk-dialog"
-      position={deskWindow}
-      label={t('home.windowLabel', { name: profile.name.given })}
-      hint={t('home.windowHint')}
-    />
-    <VillageWindow
-      dialog="nursery-dialog"
-      position={nurseryWindow}
-      label={t('home.nurseryWindow')}
-    />
-    <VillageWindow
-      dialog="visitor-dialog"
-      position={visitorWindow}
-      label={t('home.visitorWindow')}
-    />
-    <VillageWindow
-      dialog="wind-dialog"
-      position={windWindow}
-      label={t('home.windWindow')}
-    />
-    <VillageWindow
-      dialog="train-dialog"
-      position={trainWindow}
-      label={t('home.trainWindow')}
-    />
-    <VillageWindow
-      dialog="moonkeeper-dialog"
-      position={moonkeeperWindow}
-      label={t('home.moonkeeperWindow')}
-    />
+    <div id="village">
+      <VillageWindow
+        dialog="desk-dialog"
+        position={deskWindow}
+        label={t('home.windowLabel', { name: profile.name.given })}
+        hint={t('home.windowHint')}
+      />
+      <VillageWindow
+        dialog="nursery-dialog"
+        position={nurseryWindow}
+        label={t('home.nurseryWindow')}
+      />
+      <VillageWindow
+        dialog="visitor-dialog"
+        position={visitorWindow}
+        label={t('home.visitorWindow')}
+      />
+      <VillageWindow
+        dialog="wind-dialog"
+        position={windWindow}
+        label={t('home.windWindow')}
+      />
+      <VillageWindow
+        dialog="train-dialog"
+        position={trainWindow}
+        label={t('home.trainWindow')}
+      />
+      <VillageWindow
+        dialog="moonkeeper-dialog"
+        position={moonkeeperWindow}
+        label={t('home.moonkeeperWindow')}
+      />
+    </div>
   </div>
   <div class="hero-layout shell">
     <div class="hero-copy">

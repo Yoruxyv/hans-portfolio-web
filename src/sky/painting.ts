@@ -27,10 +27,7 @@ type Patch = {
   phase: number;
   image: HTMLCanvasElement;
 };
-type Uniforms = Record<
-  'time' | 'pointer' | 'pulse' | 'motion' | 'texel',
-  WebGLUniformLocation
->;
+type Uniforms = Record<'frame' | 'pointer' | 'pulse' | 'texel', WebGLUniformLocation>;
 
 function paintingCanvas() {
   const canvas = document.createElement('canvas');
@@ -39,7 +36,7 @@ function paintingCanvas() {
   return canvas;
 }
 
-async function loadFragment(mask: HTMLImageElement, signal: AbortSignal) {
+async function loadShader(mask: HTMLImageElement, signal: AbortSignal) {
   const request = new AbortController();
   try {
     const source = fetch(media('painting-shader.glsl'), {
@@ -48,8 +45,8 @@ async function loadFragment(mask: HTMLImageElement, signal: AbortSignal) {
       if (!response.ok) throw new Error('Painting shader unavailable');
       return response.text();
     });
-    const [fragment] = await Promise.all([source, mask.decode()]);
-    return fragment;
+    const [shaderSource] = await Promise.all([source, mask.decode()]);
+    return shaderSource;
   } finally {
     request.abort();
   }
@@ -110,6 +107,7 @@ function createPainting(
   canvas.dataset.interactions = '0';
   canvas.dataset.renderedFrames = '0';
 
+  const village = byId('village');
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
   let enabled = !reduced.matches;
   let visible = !('IntersectionObserver' in window);
@@ -138,14 +136,6 @@ function createPainting(
   // The hero owns both conventional meteors and Nursery flights.
   const shots = new Set<() => void>();
 
-  const vertex = `
-  attribute vec2 a_position;
-  varying vec2 v_uv;
-  void main(){
-   v_uv = .5 + a_position * vec2(.5,-.5);
-   gl_Position = vec4(a_position, 0.0, 1.0);
-  }`;
-
   function active() {
     return (
       !signal.aborted && enabled && !reduced.matches && visible && !document.hidden
@@ -171,13 +161,29 @@ function createPainting(
     sizeCanvas(canvas, width, height, ratio);
     gl?.viewport(0, 0, canvas.width, canvas.height);
   }
+  function steer(distance: number, limit: number) {
+    return pointer.active * Math.max(-limit, Math.min(limit, distance));
+  }
+  function updateParallax(context: WebGLRenderingContext, frame: WebGLUniformLocation) {
+    const motion = reduced.matches ? 0 : 1;
+    const scale = motion * (fine.matches ? 1.05 : 0.68);
+    const x =
+      scale * (Math.sin(time * 0.46) * 0.007 + steer((pointer.x - 0.5) * 0.03, 0.012));
+    const y =
+      scale *
+      (Math.cos(time * 0.34) * 0.0018 + steer((pointer.y - 0.36) * 0.023, 0.006));
+    context.uniform4f(frame, x, y, motion, time);
+    // The shader samples UV + offset. All entrances share the flat village
+    // contour, so their screen positions move by the inverse offset.
+    const shift = (0.24 - 143 / 255) * 100;
+    if (village) village.style.translate = `${x * shift}% ${y * shift}%`;
+  }
   function draw() {
     if (!ready || document.hidden) return;
     if (gl && uniforms) {
-      gl.uniform1f(uniforms.time, time);
       gl.uniform3f(uniforms.pointer, pointer.x, pointer.y, pointer.active);
       gl.uniform4f(uniforms.pulse, pulse.x, pulse.y, pulse.started, pulse.lunar);
-      gl.uniform1f(uniforms.motion, reduced.matches ? 0 : 1);
+      updateParallax(gl, uniforms.frame);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     } else if (context2d) {
       const w = canvas.width,
@@ -249,9 +255,7 @@ function createPainting(
       started = false;
       return;
     }
-    boot().catch(() => {
-      if (!signal.aborted) boot2d();
-    });
+    boot().catch(staticFallback);
   }
 
   function motionState(running: boolean) {
@@ -262,10 +266,13 @@ function createPainting(
     return running ? 'running' : 'paused';
   }
 
-  function pause() {
+  function stopFrames() {
     cancelAnimationFrame(raf);
     raf = 0;
     lastFrame = 0;
+  }
+  function pause() {
+    stopFrames();
     clearPointer();
     stopMeteors();
     if (reduced.matches) draw();
@@ -291,8 +298,7 @@ function createPainting(
     canvas.hidden = true;
     scene.dataset.paintingRenderer = 'static';
     canvas.dataset.motion = 'fallback';
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    stopFrames();
   }
   function present(renderer: 'webgl' | 'canvas2d') {
     ready = true;
@@ -336,6 +342,7 @@ function createPainting(
     return { x, y, rx, ry, angle, speed, phase, image: tile };
   }
   function releaseWebGL() {
+    village?.style.removeProperty('translate');
     if (gl) {
       gl.useProgram(null);
       gl.deleteTexture(texture);
@@ -356,9 +363,7 @@ function createPainting(
   }
   function boot2d() {
     releaseWebGL();
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    lastFrame = 0;
+    stopFrames();
     ready = false;
     try {
       context2d = canvas.getContext('2d', { alpha: false });
@@ -440,7 +445,7 @@ function createPainting(
     linked: WebGLProgram,
     mask: HTMLImageElement,
   ) {
-    context.pixelStorei(context.UNPACK_FLIP_Y_WEBGL, false);
+    // This canvas owns a fresh WebGL context. Its default unpack origin is top-left.
     depthTexture = requireResource(context.createTexture(), 'depth texture');
     bindTexture(context, context.TEXTURE1, depthTexture);
     uploadTexture(context, context.LUMINANCE, mask);
@@ -452,10 +457,9 @@ function createPainting(
     context.uniform1i(uniform('u_image'), 0);
     context.uniform1i(uniform('u_depth'), 1);
     uniforms = {
-      time: uniform('u_time'),
+      frame: uniform('u_frame'),
       pointer: uniform('u_pointer'),
       pulse: uniform('u_pulse'),
-      motion: uniform('u_motion'),
       texel: uniform('u_texel'),
     };
     updateTexel();
@@ -468,13 +472,7 @@ function createPainting(
   function updateTexel() {
     if (!gl || !uniforms) return;
     const width = sourceWidth();
-    if (width)
-      gl.uniform3f(
-        uniforms.texel,
-        1 / width,
-        1879 / 1500 / width,
-        fine.matches ? 1.05 : 0.68,
-      );
+    if (width) gl.uniform2f(uniforms.texel, 1 / width, 1879 / 1500 / width);
   }
 
   function clearPointer() {
@@ -483,7 +481,6 @@ function createPainting(
   }
   function updatePointerCapability() {
     clearPointer();
-    updateTexel();
     if (gl) {
       updateRenderBudget(gl);
       resize();
@@ -540,14 +537,21 @@ function createPainting(
     }
   }
 
-  async function initializeProgram(context: WebGLRenderingContext, fragment: string) {
+  async function initializeProgram(
+    context: WebGLRenderingContext,
+    shaderSource: string,
+  ) {
     await nextBootTask(context);
-    const vs = compile(context, context.VERTEX_SHADER, vertex);
+    const vs = compile(
+      context,
+      context.VERTEX_SHADER,
+      '#define VERTEX\n' + shaderSource,
+    );
     let fs: WebGLShader | null = null;
     try {
       // Shader compilation can block on a software GPU. Yield between each stage.
       await nextBootTask(context);
-      fs = compile(context, context.FRAGMENT_SHADER, fragment);
+      fs = compile(context, context.FRAGMENT_SHADER, shaderSource);
       const linked = requireResource(context.createProgram(), 'program');
       program = linked;
       context.attachShader(linked, vs);
@@ -566,26 +570,23 @@ function createPainting(
   }
 
   async function boot() {
-    const context = canvas.getContext('webgl', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      powerPreference: 'low-power',
-    });
-    if (!context) {
-      boot2d();
-      return;
-    }
-    gl = context;
+    let context: WebGLRenderingContext | null = null;
     try {
-      if (updateRenderBudget(context) && !fine.matches) {
+      context = canvas.getContext('webgl', {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        powerPreference: 'low-power',
+      });
+      gl = context;
+      if (!context || (updateRenderBudget(context) && !fine.matches)) {
         boot2d();
         return;
       }
       const mask = new Image();
       mask.src = media(depthMaskFile);
-      const fragment = await loadFragment(mask, signal);
-      const linked = await initializeProgram(context, fragment);
+      const shaderSource = await loadShader(mask, signal);
+      const linked = await initializeProgram(context, shaderSource);
       configureVertices(context, linked);
       await nextBootTask(context);
       uploadPainting(context, linked, mask);

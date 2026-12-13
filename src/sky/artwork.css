@@ -346,6 +346,10 @@
   border-style: dashed;
   inset: -9px;
 }
+#village {
+  position: absolute;
+  inset: 0;
+}
 /* Keep the pigment registered to the painting. Only the invisible hit
    boxes move apart where two panes are closer than a fingertip. */
 .sky-discovery-village {
@@ -395,7 +399,7 @@
   --pane-width: 0.72cqw;
   --pane-height: 1.08cqw;
   --dx: max(0px, 45px - 3.08cqw);
-  --dy: -19px;
+  --dy: -20px;
 }
 [aria-controls='visitor-dialog'] {
   --pane-width: 1.25cqw;
@@ -405,6 +409,15 @@
 [aria-controls='moonkeeper-dialog'] {
   --pane-height: 1.65cqw;
   --lean: 3deg;
+}
+/* Allow for full parallax travel beside the wrapped Indonesian actions. */
+@media (min-width: 801px) and (max-width: 1100px) {
+  :lang(id)[aria-controls='nursery-dialog'] {
+    --dy: 3px;
+  }
+  :lang(id)[aria-controls='train-dialog'] {
+    --dy: 9px;
+  }
 }
 .discovery-label {
   position: absolute;

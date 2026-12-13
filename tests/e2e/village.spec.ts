@@ -296,9 +296,10 @@ test('keyboard steering makes a comet, and Escape restores focus and clears a vi
   await expect(page.getByRole('heading', { name: 'Oh, you found me.' })).toBeVisible();
 });
 
-test('the window remains on the painting anchor at responsive sizes', async ({
+test('the window remains on the original painting anchor at responsive sizes with reduced motion', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 960 });
