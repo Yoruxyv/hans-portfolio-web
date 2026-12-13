@@ -109,8 +109,7 @@ test('the first belfry glint waits for the village and settles into an unread st
   const light = page.locator(tower);
   const star = light.locator('svg');
   const glint = star.locator('path');
-  await expect(glint).toHaveCSS('animation-iteration-count', 'infinite');
-  await expect(glint).toHaveCSS('animation-play-state', 'running');
+  await expect(glint).toHaveCSS('animation-name', 'none');
   const appearance = () =>
     star.evaluate((el) => ({
       width: el.getBoundingClientRect().width,
@@ -125,6 +124,8 @@ test('the first belfry glint waits for the village and settles into an unread st
   await enter(page, 'wind');
   await page.locator('.wind-field button').first().press('w');
   await expect(light).toHaveAttribute('data-unread', '');
+  await expect(glint).toHaveCSS('animation-name', 'belfry-glint');
+  await expect(glint).toHaveCSS('animation-iteration-count', 'infinite');
   await expect(glint).toHaveCSS('animation-play-state', 'paused');
   expect(await reflection()).toEqual(['belfry-glint', 'paused', '1']);
   await exit(page);
@@ -140,6 +141,27 @@ test('the first belfry glint waits for the village and settles into an unread st
   await exit(page);
   await expect(light).toHaveAttribute('data-unread', '');
   expect((await reflection())[0]).toBe('none');
+  // Sample two cycles without waiting half a minute in the browser.
+  const samples = await glint.evaluate((el) => {
+    const pulse = el.getAnimations()[0];
+    if (!pulse) throw Error('Missing unread shimmer');
+    return [0, 16000, 16800, 17600, 24000, 32800, 33600].map((time) => {
+      pulse.currentTime = time;
+      return Number(getComputedStyle(el).opacity);
+    });
+  });
+  expect(samples).toEqual([0.8, 0.8, 1, 0.8, 0.8, 1, 0.8]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(glint).toHaveCSS('animation-play-state', 'paused');
+  await enter(page);
+  await page.locator('.fa-open').click();
+  await page.locator('.fa-next').click();
+  await page.locator('.fa-next').click();
+  await expect(light).not.toHaveAttribute('data-unread');
+  await exit(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(glint).toHaveCSS('animation-name', 'none');
+  expect(await appearance()).toEqual(resting);
 });
 
 test('tower stays clear of the windows and fixed actions in every locale', async ({

@@ -392,6 +392,7 @@
   box-shadow: none;
 }
 .belfry[data-unread] svg {
+  --shimmer: belfry-glint;
   opacity: 0.88;
 }
 @keyframes belfry-glint {

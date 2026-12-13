@@ -47,10 +47,11 @@ const atlas = dialog === 'atlas-dialog';
         <stop offset=".45" stop-color="#e9bf75" />
         <stop offset="1" stop-color="#d6a763" stop-opacity=".35" />
       </radialGradient>
+      <!-- Unread pages catch the light for 1.6 seconds every 16 seconds. -->
       <path
         fill="url(#belfry-gold)"
         opacity=".8"
-        style="animation:belfry-glint 16s 5s linear(0,.15 2%,.85 6%,1 8%,.85 10%,.15 14%,0 16%,0) infinite var(--glint,running)"
+        style="animation:var(--shimmer,none) 16s 16s linear(0,.15 1.25%,.85 3.75%,1 5%,.85 6.25%,.15 8.75%,0 10%,0) infinite var(--glint,running)"
         d="M0-16C1.6-3.5 2-1.5 14 0 2 1.5 1.6 3.5 0 16-1.6 3.5-2 1.5-14 0-2-1.5-1.6-3.5 0-16Z"
       />
     </svg>
