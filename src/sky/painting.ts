@@ -655,7 +655,10 @@ function createPainting(
     if (!flight) return false;
     const { stamp, body, parent, dispose } = flight;
     const point = uvAt(x, y);
-    if (shots.size >= 2) shots.values().next().value?.();
+    if (shots.size >= 2) {
+      const [oldest] = shots;
+      oldest?.();
+    }
     // A cancelled CSS animation may never dispatch animationend.
     const timer = window.setTimeout(remove, 7500);
     function remove(completed = false) {
