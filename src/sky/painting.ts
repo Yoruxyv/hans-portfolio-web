@@ -636,10 +636,22 @@ function createPainting(
     return { stamp, body: stamp, parent: hero, dispose: undefined };
   }
   function launchStar(x: number, y: number, prepare?: PrepareFlight) {
-    // A keyboard release may precede the first intersection or dialog observer.
-    if (prepare ? signal.aborted || document.hidden : !active()) return false;
-    if (!prepare && innerHeight < 250) return launchFromNight?.() ?? false;
-    const flight = prepare ? prepare(hero) : meteor(x, y);
+    if (prepare) {
+      // A keyboard release may precede the first intersection or dialog observer.
+      if (signal.aborted || document.hidden) return false;
+      return playFlight(x, y, prepare(hero));
+    }
+    if (!active()) return false;
+    if (innerHeight < 250) return launchFromNight?.() ?? false;
+    if (!playFlight(x, y, meteor(x, y))) return false;
+    recordInteraction('shooting-star');
+    return true;
+  }
+  function playFlight(
+    x: number,
+    y: number,
+    flight: ReturnType<PrepareFlight> | ReturnType<typeof meteor>,
+  ) {
     if (!flight) return false;
     const { stamp, body, parent, dispose } = flight;
     const point = uvAt(x, y);
@@ -660,7 +672,6 @@ function createPainting(
     shots.add(remove);
     parent.append(stamp);
     pulseAt(point.x, Math.min(0.65, point.y));
-    if (!prepare) recordInteraction('shooting-star');
     return true;
   }
 

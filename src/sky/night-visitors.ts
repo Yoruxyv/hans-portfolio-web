@@ -214,16 +214,19 @@ export function visitors(
       const discovery = travelers[live.i];
       if (discovery) complete(discovery);
     } else {
-      if (travelers[live.i] === 'letter-to-the-stars') record(9 /* Letter */);
-      if (still()) {
-        clear('met');
-        updateTargets();
-      } else {
-        live.leaving = live.age;
-        exposeActive();
-      }
+      finishVisit(live);
     }
     schedule();
+  }
+  function finishVisit(visitor: Encounter) {
+    if (travelers[visitor.i] === 'letter-to-the-stars') record(9 /* Letter */);
+    if (still()) {
+      clear('met');
+      updateTargets();
+    } else {
+      visitor.leaving = visitor.age;
+      exposeActive();
+    }
   }
   function hit(x: number, y: number) {
     if (

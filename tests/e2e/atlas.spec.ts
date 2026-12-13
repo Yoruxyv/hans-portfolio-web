@@ -142,13 +142,15 @@ test('the belfry glints after three seconds and follows the Atlas discovery stat
   expect(await sample([3000, 3480, 4080, 7000, 9480, 10080])).toEqual([
     0, 0.82, 0, 0, 0.82, 0,
   ]);
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
-  );
+  await page.evaluate(() => {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+  });
   await expect
     .poll(reflection)
     .toMatchObject({ state: 'paused', visibility: 'hidden' });
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
   await expect
     .poll(reflection)
     .toMatchObject({ state: 'running', visibility: 'visible' });
