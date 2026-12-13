@@ -255,7 +255,9 @@ function createPainting(
       started = false;
       return;
     }
-    boot().catch(staticFallback);
+    boot().catch(() => {
+      if (!signal.aborted) boot2d();
+    });
   }
 
   function motionState(running: boolean) {
@@ -570,16 +572,19 @@ function createPainting(
   }
 
   async function boot() {
-    let context: WebGLRenderingContext | null = null;
+    const context = canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      powerPreference: 'low-power',
+    });
+    if (!context) {
+      boot2d();
+      return;
+    }
+    gl = context;
     try {
-      context = canvas.getContext('webgl', {
-        alpha: false,
-        antialias: false,
-        depth: false,
-        powerPreference: 'low-power',
-      });
-      gl = context;
-      if (!context || (updateRenderBudget(context) && !fine.matches)) {
+      if (updateRenderBudget(context) && !fine.matches) {
         boot2d();
         return;
       }
