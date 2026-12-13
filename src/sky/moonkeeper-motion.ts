@@ -1,4 +1,5 @@
-const { abs, min, max, exp, sin, cos, hypot, atan2, PI } = Math;
+export const { abs, min, max, sin, cos, hypot, PI } = Math;
+const { exp, atan2 } = Math;
 export const clamp = (n: number, lo = 0, hi = 1) => min(hi, max(lo, n));
 export function smooth(a: number, b: number, n: number) {
   const u = clamp((n - a) / (b - a));
@@ -34,9 +35,9 @@ function swim(
 ) {
   const delta = heading - f.angle;
   const error = atan2(sin(delta), cos(delta));
-  f.speed +=
-    (speed * (1 - 0.59 * smooth(0.45, 2.2, abs(error))) - f.speed) * (1 - exp(-7 * dt));
-  f.angle += clamp(error * (1 - exp(-7 * dt)), -6 * dt, 6 * dt);
+  const response = 1 - exp(-7 * dt);
+  f.speed += (speed * (1 - 0.59 * smooth(0.45, 2.2, abs(error))) - f.speed) * response;
+  f.angle += clamp(error * response, -6 * dt, 6 * dt);
   const distance = f.speed * dt;
   f.x = clamp(f.x + distance * scale * cos(f.angle), -edge + 9, edge - 9);
   f.y = clamp(f.y + distance * scale * sin(f.angle), 18, 860);
@@ -50,7 +51,7 @@ function swim(
   }
 }
 
-export function keeper() {
+export function keeper(onCross?: () => void) {
   const light = { x: 0, y: 0 };
   const sky = {
     width: 0,
@@ -111,16 +112,20 @@ export function keeper() {
       ripple(light.x, light.y);
     }
   }
+  // A passive crossing has no completion callback.
+  let crossing: typeof onCross;
   function cross() {
     const f = hatch(-gate, !sky.fish?.blue);
     sky.fish = f;
     active = sky.time;
     sky.message = (gate > 0 ? 'lake' : 'sky') + (f.blue ? 'Blue' : 'Gold');
+    crossing?.();
     passes++;
     gate = 0;
     ripple(0, 802);
   }
-  function call(port = passes % 2 ? -1 : 1) {
+  function call(port = passes % 2 ? -1 : 1, requested = true) {
+    crossing = requested ? onCross : undefined;
     aim = lob = undefined;
     active = sky.time;
     gate = port;
@@ -157,7 +162,7 @@ export function keeper() {
       lob = undefined;
       if (wet) {
         ripple(light.x, 790);
-        if (abs(light.x) < sky.radius) call(-1);
+        if (abs(light.x) < sky.radius) call(-1, false);
       }
     }
   }
@@ -168,7 +173,7 @@ export function keeper() {
     }
     const { time, scale } = sky;
     const quiet = time - active;
-    if (!gate && !passes && quiet > 4.3) call(1);
+    if (!gate && !passes && quiet > 4.3) call(1, false);
     if (quiet > 5.6) aim = undefined;
     const alpha = 1 - exp(-dt * 15);
     const x = gate
@@ -183,7 +188,8 @@ export function keeper() {
     const dx = light.x - f.x,
       dy = light.y - f.y;
     const range = hypot(dx, dy) / sky.scale;
-    if (gate && ((range < 26 && sky.time - active > 0.3) || sky.time - active > 3.6)) {
+    const elapsed = sky.time - active;
+    if (gate && ((range < 26 && elapsed > 0.3) || elapsed > 3.6)) {
       cross();
       return;
     }

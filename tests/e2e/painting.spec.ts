@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
-// Put soft blue reference dots at the seven original openings (two desk positions).
+// Mark both responsive variants of the desk and the new belfry.
 // The production depth texture, shader, animation and DOM controls stay intact.
 const openings = {
   nursery: [917, 1262],
@@ -11,6 +11,7 @@ const openings = {
   moonkeeper: [1137, 1360],
   desk: [1278, 1260],
   compact: [1647, 1343],
+  atlas: [1069, 1175],
 } as const;
 
 async function projectedWindows(points: typeof openings) {
@@ -25,7 +26,7 @@ async function projectedWindows(points: typeof openings) {
       draw(...args);
       Reflect.deleteProperty(gl, 'drawArrays');
       const width = gl.drawingBufferWidth;
-      const rows = Math.ceil(gl.drawingBufferHeight * 0.23);
+      const rows = Math.ceil(gl.drawingBufferHeight * 0.26);
       const strip = new Uint8Array(width * rows * 4);
       gl.readPixels(0, 0, width, rows, gl.RGBA, gl.UNSIGNED_BYTE, strip);
       resolve(strip);
@@ -82,7 +83,7 @@ async function projectedWindows(points: typeof openings) {
   return measurements;
 }
 
-test('all six lights and targets follow the rendered openings through steering and resize', async ({
+test('all seven lights and targets follow the rendered openings through steering and resize', async ({
   page,
 }) => {
   const dots = Object.values(openings)
@@ -106,7 +107,7 @@ test('all six lights and targets follow the rendered openings through steering a
   );
   const check = async () => {
     const measurements = await page.evaluate(projectedWindows, openings);
-    expect(measurements).toHaveLength(6);
+    expect(measurements).toHaveLength(7);
     for (const point of measurements) {
       expect(point.error, point.name).toBeLessThan(1);
       expect(point.clickable, point.name).toBe(true);
@@ -147,7 +148,7 @@ test('all six lights and targets follow the rendered openings through steering a
   }
   await expect(train).toBeFocused();
   await expect(train).toHaveCSS('outline-style', 'solid');
-  for (const width of [1024, 768, 390, 320, 1440]) {
+  for (const width of [1024, 768, 700, 699, 390, 320, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await check();
   }

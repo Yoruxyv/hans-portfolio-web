@@ -17,7 +17,10 @@ const { x, y, compact } = position;
 <button
   id={dialog === 'desk-dialog' ? 'window-discovery' : undefined}
   data-open-desk={dialog === 'desk-dialog' || undefined}
-  class="sky-discovery sky-discovery-village"
+  class:list={[
+    'sky-discovery sky-discovery-village',
+    { belfry: dialog === 'atlas-dialog' },
+  ]}
   type="button"
   aria-label={label}
   aria-controls={dialog}
@@ -31,7 +34,9 @@ const { x, y, compact } = position;
     }),
   }}
 >
-  <span class="discovery-label" aria-hidden="true">
-    {hint}
-  </span>
+  {dialog !== 'atlas-dialog' && (
+    <span class="discovery-label" aria-hidden="true">
+      {hint}
+    </span>
+  )}
 </button>

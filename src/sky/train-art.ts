@@ -281,6 +281,7 @@ export function carriage(c: Brush, view: View, initial: Stop) {
       stamp(g, page, scene);
     },
     started: () => trail.length > 0,
+    revealed: () => !prev,
     finish() {
       prev = undefined;
       blend = 0;

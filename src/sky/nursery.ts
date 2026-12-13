@@ -6,12 +6,18 @@ import { dustCount, fieldPainter, makeDust, moveDust, weave } from './nursery-li
 
 import { passage, selectShape } from './passage';
 import { pose } from './celestial-shape';
+import { remember } from './memories';
 import { context2D, sizeCanvas } from './starlight';
 
+function released(spiral: boolean) {
+  remember(0 /* Star */);
+  if (spiral) remember(5 /* Nebula */);
+}
 // A released flight retains only its definitions, never the visit or canvas.
-function removeDefinitions(node: HTMLElement) {
-  return () => {
+function removeDefinitions(node: HTMLElement, spiral: boolean) {
+  return (completed: boolean) => {
     node.remove();
+    if (completed) released(spiral);
   };
 }
 
@@ -205,10 +211,15 @@ export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
       if (dialog.open || signal.aborted) return;
       const inFlight = launch(x + width / 2, y + height / 2, (hero) => {
         const flight = passage(hero, x + width / 2, y + height / 2, kind, appearance);
-        return flight && { ...flight, dispose: removeDefinitions(defs) };
+        return (
+          flight && { ...flight, dispose: removeDefinitions(defs, kind === 'nebula') }
+        );
       });
       if (inFlight) document.body.append(defs);
-      else opener.dataset.starlight = messages.dataset[kind + 'Icon'] ?? '✦';
+      else {
+        opener.dataset.starlight = messages.dataset[kind + 'Icon'] ?? '✦';
+        if (!document.hidden) released(kind === 'nebula');
+      }
       reward.textContent = messages.dataset[kind] ?? '';
     });
   };

@@ -138,6 +138,15 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
     expect(passage.climb).toBeGreaterThan(70);
     expect(passage.route).toContain('#ascent-' + kind);
     expect(passage.wake).toBe('#ascent-' + kind);
+    await flight.evaluate((node) => {
+      node.getAnimations()[0]?.finish();
+    });
+    await expect(flight).toHaveCount(0);
+    const memories = await page.evaluate(() =>
+      localStorage.getItem('hans-valerie:atlas:v1'),
+    );
+    expect(memories?.[0]).toBe('1');
+    expect(memories?.[5]).toBe(kind === 'nebula' ? '1' : '0');
     await expect(page.locator(field)).toHaveCount(0);
     expect(
       await mounted.evaluate(
@@ -245,6 +254,9 @@ test('an interrupted flight leaves the manual meteor independent', async ({ page
   await expect(page.locator('.passage')).toBeVisible();
   await page.locator(opener).press('Enter');
   await expect(page.locator('.sky-flight')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => localStorage.getItem('hans-valerie:atlas:v1')),
+  ).toBeNull();
   await page.keyboard.press('Escape');
   await expect(page.locator('#nursery-dialog')).toBeHidden();
   await page.locator('#top').evaluate((hero) => {

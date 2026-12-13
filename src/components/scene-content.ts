@@ -6,8 +6,10 @@ import WindScene from '@/sky/WindScene.astro';
 import MoonkeeperScene from '@/sky/MoonkeeperScene.astro';
 import NurseryScene from '@/sky/NurseryScene.astro';
 import VisitorScene from '@/sky/VisitorScene.astro';
+import AtlasScene from '@/sky/AtlasScene.astro';
 
 const scenes = {
+  atlas: AtlasScene,
   wind: WindScene,
   train: TrainScene,
   nursery: NurseryScene,
@@ -20,6 +22,7 @@ export const sceneNames = [
   'moonkeeper',
   'wind',
   'train',
+  'atlas',
 ] as const;
 
 // Generate the endpoint and its integrity attribute from the same localized markup.

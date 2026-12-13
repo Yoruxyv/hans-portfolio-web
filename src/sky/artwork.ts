@@ -10,6 +10,8 @@ export const moonkeeperWindow = { x: 1137, y: 1360 };
 // A single ochre pane below the long blue roof and the lancet under the spire.
 export const windWindow = { x: 1427, y: 1283 };
 export const trainWindow = { x: 1083, y: 1251 };
+// The ochre belfry. Only its invisible hit area moves on compact layouts.
+export const atlasWindow = { x: 1069, y: 1175 };
 export const painting = provenance.artwork;
 export const paintingSrcset = painting.delivery.renditions
   .map((asset) => `${media(asset.file)} ${asset.width}w`)

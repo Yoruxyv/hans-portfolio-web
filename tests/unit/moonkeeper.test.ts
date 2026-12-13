@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { keeper } from '@/sky/moonkeeper-motion';
 
-function lake(width = 1500) {
-  const model = keeper();
+function lake(width = 1500, onCross?: () => void) {
+  const model = keeper(onCross);
   model.resize(width);
   const { sky, step } = model;
   function until(done: () => boolean) {
@@ -89,8 +89,12 @@ it('submerges gradually and leaves a bounded wake after the koi is gone', () => 
 });
 
 it('finds the passage when idle and can catch a visitor’s light', () => {
-  const { sky, until, guide } = lake();
+  let crossings = 0;
+  const { sky, until, guide } = lake(1500, () => {
+    crossings++;
+  });
   until(() => sky.message === 'lakeBlue');
+  expect(crossings).toBe(0);
   until(() => sky.fish?.length === 256);
   const f = sky.fish;
   if (!f) throw new Error('Missing koi');

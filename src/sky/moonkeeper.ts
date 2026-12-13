@@ -3,7 +3,8 @@ import atlas from '@/shared/moonkeeper.webp?url&no-inline';
 import type { Visit } from './experience';
 import { context2D, pixelRatio, sizeCanvas } from './starlight';
 import { verified } from './verified';
-import { keeper } from './moonkeeper-motion';
+import { keeper, abs, min, hypot } from './moonkeeper-motion';
+import { remember } from './memories';
 import { painter } from './moonkeeper-art';
 
 let cached: Blob | undefined;
@@ -22,14 +23,15 @@ export async function prepare(signal: AbortSignal) {
     blob = await response.blob();
   }
   const art = await createImageBitmap(blob);
-  if (signal.aborted) {
+  const release = () => {
     art.close();
+  };
+  if (signal.aborted) {
+    release();
     signal.throwIfAborted();
   }
   cached = blob;
-  onAbort(signal, () => {
-    art.close();
-  });
+  onAbort(signal, release);
   return { mount: (visit: Visit) => mount(visit, art) };
 }
 
@@ -39,8 +41,10 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
   const status = scene.querySelector<HTMLElement>('[role=status]');
   const c = field && context2D(field);
   const mirror = context2D(document.createElement('canvas'));
-  if (!field || !c || !toggle || !status || !mirror) throw new Error('Invalid scene');
-  const model = keeper();
+  if (!field || !c || !toggle || !status || !mirror) throw new Error('Moonkeeper');
+  const model = keeper(() => {
+    remember(1 /* Koi */);
+  });
   const { sky } = model;
   const draw = painter(c, mirror, art, sky);
   const on = listeners(signal);
@@ -68,7 +72,7 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     const elapsed = last ? now - last : 0;
     if (!last || elapsed >= 15) {
       if (slow < 10) slow = elapsed > 40 ? slow + 1 : 0;
-      model.step(Math.min(0.055, elapsed / 1000));
+      model.step(min(0.055, elapsed / 1000));
       last = now;
       paint();
     }
@@ -108,9 +112,9 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     const x = ((e.clientX - r.left) / r.width - 0.5) * sky.width,
       y = ((e.clientY - r.top) * 900) / r.height;
     const zone =
-      Math.hypot(x, y - 318) < sky.radius * 1.08
+      hypot(x, y - 318) < sky.radius * 1.08
         ? 1
-        : Math.hypot(x, (y - 802) * 1.9) < sky.radius * 1.12
+        : hypot(x, (y - 802) * 1.9) < sky.radius * 1.12
           ? -1
           : 0;
     return { x, y, zone };
@@ -140,7 +144,7 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
       return;
     }
     const dx = x - press.x;
-    if (Math.abs(dx) > 8) press.drag = true;
+    if (abs(dx) > 8) press.drag = true;
     if (press.orbit && press.drag) model.align(press.start + dx / sky.radius);
     else if (!press.orbit && !zone) model.guide(x, y);
     action();
@@ -149,7 +153,7 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     if (press?.id !== e.pointerId) return;
     const { zone } = coords(e);
     if (zone && model.playing && !press.drag) model.call(zone);
-    else if (press.orbit && (!press.drag || Math.abs(sky.target) < 0.275))
+    else if (press.orbit && (!press.drag || abs(sky.target) < 0.275))
       model.align(0, true);
     cancel();
     action();
@@ -168,12 +172,13 @@ function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
     } else model.align(sky.target + (i < 2 ? d : -d) * (shift ? 0.085 : 0.2));
   };
   on(field, 'keydown', (e) => {
-    const i = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(e.key);
+    const { key } = e;
+    const i = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].indexOf(key);
     if (i >= 0) arrow(i, e.shiftKey);
-    else if (e.key === 'Home') model.align(0, true);
-    else if (e.key === 'Enter' || e.key === ' ') {
+    else if (key === 'Home') model.align(0, true);
+    else if (key === 'Enter' || key === ' ') {
       if (e.repeat) return;
-      if (e.key === 'Enter' && model.playing) model.call();
+      if (key === 'Enter' && model.playing) model.call();
       else model.toggle();
     } else return;
     e.preventDefault();

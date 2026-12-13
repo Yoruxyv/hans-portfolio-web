@@ -2,6 +2,7 @@ import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { bindDialog } from '@/browser/dialogs';
 import { bindExperience } from './experience-loader';
+import { refresh } from './memories';
 import type { LaunchStar } from './painting';
 
 export function bindVillageWindows(
@@ -10,6 +11,9 @@ export function bindVillageWindows(
   signal: AbortSignal,
 ) {
   const on = listeners(signal);
+  on(window, 'pageshow', refresh);
+  on(window, 'storage', refresh);
+  refresh();
   for (const button of windows) {
     const dialog = byId(button.getAttribute('aria-controls') ?? '');
     if (!(dialog instanceof HTMLDialogElement)) continue;

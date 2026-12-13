@@ -1,4 +1,5 @@
 import { bindDialog } from '@/browser/dialogs';
+import { remember } from './memories';
 import { listeners, onAbort } from '@/shared/listen';
 import atlas from '@/shared/wind.webp?url&no-inline';
 import type { Visit } from './experience';
@@ -115,6 +116,7 @@ function mount(
     link.hidden = false;
     find('b').textContent = m.title ?? '';
     art.strike(i, d, all);
+    if (all) remember(2 /* Bell */);
     if (!frame) draw();
     sound.play(active, i);
   }
