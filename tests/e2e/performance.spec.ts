@@ -43,6 +43,8 @@ async function allocation(page: Page) {
 }
 
 const orders = [
+  ['wind', 'visitor', 'moonkeeper', 'nursery'],
+  ['nursery', 'visitor', 'moonkeeper', 'wind'],
   ['visitor', 'nursery', 'moonkeeper'],
   ['visitor', 'moonkeeper', 'nursery'],
   ['moonkeeper', 'visitor', 'nursery'],
@@ -183,6 +185,11 @@ for (const [name, width, height, maximum] of [
       expect(await allocation(page)).toBeLessThanOrEqual(maximum);
       await page.keyboard.press('Escape');
       await expect(lake).toHaveCount(0);
+      await page.locator('[aria-controls="wind-dialog"]').press('Enter');
+      await expect(page.locator('.wind-field')).toBeVisible();
+      expect(await allocation(page)).toBeLessThanOrEqual(maximum);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.wind-field')).toHaveCount(0);
       await expect(page.locator('canvas')).toHaveCount(2);
     });
   });

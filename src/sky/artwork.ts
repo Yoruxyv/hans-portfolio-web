@@ -7,6 +7,9 @@ export const deskWindow = { x: 1278, y: 1260, compact: { x: 1647, y: 1343 } };
 export const nurseryWindow = { x: 917, y: 1262 };
 export const visitorWindow = { x: 1369, y: 1212 };
 export const moonkeeperWindow = { x: 1137, y: 1360 };
+// Under the red roof, moving to the cypress edge on narrow screens.
+// Leave the high pane by the steeple (1138, 1132) free for the next journey.
+export const windWindow = { x: 790, y: 1256, compact: { x: 694, y: 1238 } };
 export const painting = provenance.artwork;
 export const paintingSrcset = painting.delivery.renditions
   .map((asset) => `${media(asset.file)} ${asset.width}w`)

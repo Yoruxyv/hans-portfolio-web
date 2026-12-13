@@ -57,6 +57,11 @@ jobs:
         env:
           PORTFOLIO_ISOLATE_MICROSOFT_APT: '1'
         run: node scripts/quality/browser-runtime.ts
+      - name: Provide a virtual audio output for headless Firefox
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1 --load=module-null-sink
+          pulseaudio --check
       - run: npm run quality
       - name: Reconcile the rendered production artifact
         if: inputs.production

@@ -96,7 +96,10 @@ it('provisions all three headless browser engines and runs full static quality',
       .filter(({ env }) => env?.['PORTFOLIO_ISOLATE_MICROSOFT_APT'] === '1')
       .map(({ run }) => run),
   ).toEqual(['node scripts/quality/browser-runtime.ts']);
+  const audio = commands.findIndex((run) => run.includes('--load=module-null-sink'));
+  expect(audio).toBeGreaterThan(provision);
   expect(commands.indexOf('npm run quality')).toBeGreaterThan(provision);
+  expect(commands.indexOf('npm run quality')).toBeGreaterThan(audio);
 });
 
 it('audits the complete lockfile and still runs the pinned security scanners', async () => {

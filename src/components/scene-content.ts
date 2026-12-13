@@ -1,16 +1,18 @@
 import { createHash } from 'node:crypto';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { localePath, type Locale } from '@/i18n/locales';
+import WindScene from '@/sky/WindScene.astro';
 import MoonkeeperScene from '@/sky/MoonkeeperScene.astro';
 import NurseryScene from '@/sky/NurseryScene.astro';
 import VisitorScene from '@/sky/VisitorScene.astro';
 
 const scenes = {
+  wind: WindScene,
   nursery: NurseryScene,
   visitor: VisitorScene,
   moonkeeper: MoonkeeperScene,
 };
-export const sceneNames = ['nursery', 'visitor', 'moonkeeper'] as const;
+export const sceneNames = ['nursery', 'visitor', 'moonkeeper', 'wind'] as const;
 
 // Generate the endpoint and its integrity attribute from the same localized markup.
 export async function sceneContent(name: keyof typeof scenes, locale: Locale) {

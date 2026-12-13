@@ -2,12 +2,13 @@
 import { pageLanguage } from '@/i18n/index';
 import { sceneContent, sceneNames } from '@/components/scene-content';
 import Meteor from './Meteor.astro';
+import wind from './wind.css?url&no-inline';
 import moonkeeper from './moonkeeper.css?url&no-inline';
 import visitor from './visitor.css?url&no-inline';
 import nursery from './nursery.css?url&no-inline';
 
 const { locale, t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
-const styles = { nursery, visitor, moonkeeper };
+const styles = { nursery, visitor, moonkeeper, wind };
 const scenes = await Promise.all(
   sceneNames.map(async (name) => ({
     name,

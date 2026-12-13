@@ -8,6 +8,7 @@ type Module =
 const scenes = new Map<string, () => Promise<Module>>([
   ['nursery-dialog', () => import('./nursery')],
   ['visitor-dialog', () => import('./visitor')],
+  ['wind-dialog', () => import('./wind')],
   ['moonkeeper-dialog', () => import('./moonkeeper')],
 ]);
 

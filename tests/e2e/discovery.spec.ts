@@ -34,7 +34,7 @@ async function tap(page: Page, target: Locator) {
 }
 
 async function visitWindows(page: Page) {
-  for (const name of ['desk', 'nursery', 'visitor', 'moonkeeper']) {
+  for (const name of ['desk', 'nursery', 'visitor', 'moonkeeper', 'wind']) {
     const opener = page.locator(`[aria-controls="${name}-dialog"]`);
     const dialog = page.locator(`#${name}-dialog`);
     await tap(page, opener);
@@ -101,7 +101,7 @@ for (const [path, copy] of [
       await page.setViewportSize({ width, height });
       const requests: string[] = [];
       page.on('request', (request) => {
-        if (/\/(?:visitor|nursery|moonkeeper|experience)\./.test(request.url()))
+        if (/\/(?:visitor|nursery|moonkeeper|wind|experience)\./.test(request.url()))
           requests.push(request.url());
       });
       await page.goto(path);

@@ -1,0 +1,174 @@
+---
+import { pageLanguage } from '@/i18n/index';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const songs = [
+  {
+    title: 'Spring Thief',
+    jp: '春泥棒',
+    stamp: '03:44 – 03:46',
+    start: 224,
+    yt: 'https://www.youtube.com/watch?v=Sw1Flgub9s8',
+    apple: 'https://music.apple.com/id/song/1545098596',
+    spotify: 'https://open.spotify.com/track/1rr2DJOxV0sHXeUXCAz1yf',
+    ref: 'https://yorushika.com/lyrics/detail/43/',
+  },
+  {
+    title: 'Rain with Cappuccino',
+    jp: '雨とカプチーノ',
+    stamp: '00:20 – 00:29',
+    start: 20,
+    yt: 'https://www.youtube.com/watch?v=PWbRleMGagU',
+    apple: 'https://music.apple.com/id/song/1474062330',
+    spotify: 'https://open.spotify.com/track/7rX3Gw6nyUuMjiZqe5jyr5',
+    ref: 'https://yorushika.com/lyrics/detail/24/',
+  },
+  {
+    title: 'Fireworks Beneath My Shoes',
+    jp: '靴の花火',
+    stamp: '01:29 – 01:36',
+    start: 89,
+    yt: 'https://www.youtube.com/watch?v=BCt9lS_Uv_Y',
+    apple: 'https://music.apple.com/id/song/1648882337',
+    spotify: 'https://open.spotify.com/track/5mOOwyOGev9frlXm5NDEQy',
+    ref: 'https://yorushika.com/lyrics/detail/4/',
+  },
+  {
+    title: 'Eat the Wind',
+    jp: '風を食む',
+    stamp: '03:12 – 03:16',
+    start: 192,
+    yt: 'https://www.youtube.com/watch?v=GVrRXhS0mLs',
+    apple: 'https://music.apple.com/id/song/1533203274',
+    spotify: 'https://open.spotify.com/track/68OYaxreTGmAuD9cAztr2p',
+    ref: 'https://yorushika.com/lyrics/detail/44/',
+  },
+  {
+    title: 'Snow Country',
+    jp: '雪国',
+    stamp: '03:37 – 03:47',
+    start: 217,
+    yt: 'https://www.youtube.com/watch?v=5bpHW3ToFlQ',
+    apple: 'https://music.apple.com/id/song/6781645654',
+    spotify: 'https://open.spotify.com/track/0TMRobKDRZmWVeHVRrik1k',
+    ref: 'https://yorushika.com/lyrics/detail/50/',
+  },
+  {
+    title: 'Ghost In A Flower',
+    jp: '花に亡霊',
+    stamp: '03:01 – 03:08',
+    start: 181,
+    yt: 'https://www.youtube.com/watch?v=9lVPAWLWtWc',
+    apple: 'https://music.apple.com/id/song/1506849814',
+    spotify: 'https://open.spotify.com/track/3FUqp10RhCmMjyyB9extmo',
+    ref: 'https://yorushika.com/lyrics/detail/41/',
+  },
+];
+const memories = ['Spring', 'Rain', 'Festival', 'Leaves', 'Snow', 'Still'] as const;
+const labels = ['Cherry', 'Blue', 'Summer', 'Autumn', 'Winter'] as const;
+const links = ['Spotify', 'Apple Music', 'YouTube'];
+---
+
+<div data-wind>
+  <canvas aria-hidden="true"></canvas>
+  <div
+    class="wind-field"
+    role="group"
+    aria-label={t('home.windBells')}
+    aria-describedby="wind-guide"
+  >
+    {labels.map((name) => (
+      <button
+        type="button"
+        aria-label={t(`home.wind${name}`)}
+        aria-pressed="false"
+      ></button>
+    ))}
+  </div>
+  <div class="wind-heading">
+    <small lang="en">Midnight Frequencies</small>
+    <h2>{t('home.windTitle')}</h2>
+  </div>
+  <button
+    class="wind-sound"
+    type="button"
+    aria-label={t('home.windSound')}
+    aria-pressed="true"
+    data-error={t('home.windUnavailable')}
+    title={t('home.windSound')}
+  >
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      aria-hidden="true"
+    >
+      <path d="M3 9h4l5-5v16l-5-5H3Z" />
+      <path d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+      <path d="M3 3l18 18" />
+    </svg>
+  </button>
+  <button
+    class="wind-motion"
+    type="button"
+    aria-pressed="true"
+    aria-label={t('home.windMotion')}
+    title={t('home.windMotion')}
+  ></button>
+  <span class="sr-only" id="wind-guide">
+    {t('home.windGuide')}
+  </span>
+  <div
+    class="wind-story"
+    aria-live="polite"
+    aria-atomic="true"
+    data-sweep={t('home.windSweep')}
+    data-leave={t('home.windLeave')}
+  >
+    <em>{t('home.windIntro')}</em>
+    <button type="button" class="wind-song" aria-haspopup="dialog" hidden>
+      <small>{t('home.windListen')}</small> <b lang="en"></b> ›
+    </button>
+    <span>{t('home.windHint')}</span>
+    <button type="button" class="wind-hear">
+      {t('home.windHear')}
+    </button>
+    <i class="sr-only"></i>
+  </div>
+  <dialog class="wind-card" aria-labelledby="wind-track">
+    <button type="button" aria-label={t('home.windCardClose')}>
+      ×
+    </button>
+    <canvas aria-hidden="true" width="200" height="200"></canvas>
+    <small>
+      Yorushika · <span lang="ja">ヨルシカ</span>
+    </small>
+    <h3 lang="en" id="wind-track"></h3>
+    <div lang="ja"></div>
+    <a target="_blank" rel="noopener noreferrer"></a>
+    <a target="_blank" rel="noopener noreferrer">
+      {t('home.windCredit')} · n-buna
+    </a>
+    <aside>{t('home.windSongs')}</aside>
+    <div class="wind-links">
+      {links.map((label) => (
+        <a target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ))}
+    </div>
+  </dialog>
+  {memories.map((key, i) => (
+    <span
+      hidden
+      data-memory={t(`home.wind${key}`)}
+      data-again={t(`home.wind${key}2`)}
+      data-hint={t(`home.wind${key}Hint`)}
+      {...Object.fromEntries(
+        Object.entries(songs[i] ?? {}).map(([k, v]) => ['data-' + k, v]),
+      )}
+    ></span>
+  ))}
+</div>

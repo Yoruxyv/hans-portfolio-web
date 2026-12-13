@@ -49,15 +49,6 @@ export interface Package {
   template: HTMLTemplateElement;
   clear?: () => void;
 }
-async function parseScene(response: Response) {
-  if (!response.headers.get('content-type')?.startsWith('text/plain'))
-    throw new Error('Scene unavailable');
-  const template = document.createElement('template');
-  // Only verified Astro markup reaches this sink.
-  template.innerHTML = await response.text();
-  return template;
-}
-
 // A dialog can reopen before its previous transition ends. Keep a clean
 // template per locale and let the temporary clone go when the fade ends.
 export async function present(
@@ -68,8 +59,14 @@ export async function present(
   signal: AbortSignal,
   resource: Response | Package,
 ) {
-  const template =
-    resource instanceof Response ? await parseScene(resource) : resource.template;
+  let template: HTMLTemplateElement;
+  if (resource instanceof Response) {
+    if (!resource.headers.get('content-type')?.startsWith('text/plain'))
+      throw new Error('Invalid scene');
+    template = document.createElement('template');
+    // Only verified Astro markup reaches this sink.
+    template.innerHTML = await resource.text();
+  } else template = resource.template;
   if (signal.aborted || !dialog.open) return;
   const content = template.content.firstElementChild?.cloneNode(true);
   if (!(content instanceof HTMLElement)) throw new Error('Invalid scene');

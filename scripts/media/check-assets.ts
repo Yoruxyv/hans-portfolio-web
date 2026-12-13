@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
-import { checkPerformance } from '../quality/performance-contract';
+import { checkPerformance, windTextureLimit } from '../quality/performance-contract';
 import { gzipSync } from 'node:zlib';
 import provenance from '@/content/provenance.json';
 import { loadProfile } from '@/profile/load';
@@ -23,16 +23,22 @@ const budgets = {
   font: 74 * kib,
   hero: 770 * kib,
   lazyImages: lazyImageBudget,
+  windTexture: windTextureLimit,
 };
 
 const assets = await readdir('dist/_astro');
+// Only this exact fingerprinted texture has a separate allowance. The full
+// distribution inventory still owns and charges every file, including Wind.
+const wind = assets.find((file) => /^wind\.[\w-]{8}\.webp$/.test(file));
+if (!wind) throw new Error('Missing Wind texture.');
+const valley = await readFile(join('dist/_astro', wind));
 const artworkPaths = new Set(publicArtwork.map(({ file }) => 'media/' + file));
 const lazyImagePaths = (await readdir('dist', { recursive: true, withFileTypes: true }))
   .filter((entry) => entry.isFile() && imageExtension.test(entry.name))
   .map((entry) =>
     relative('dist', join(entry.parentPath, entry.name)).split(sep).join('/'),
   )
-  .filter((path) => !artworkPaths.has(path));
+  .filter((path) => !artworkPaths.has(path) && path !== '_astro/' + wind);
 async function total(
   directory: string,
   files: string[],
@@ -86,6 +92,7 @@ const measured = {
   hero:
     (await readFile(join('dist/media', provenance.artwork.file))).length +
     (await readFile('dist/media/painting-shader.glsl')).length,
+  windTexture: valley.length,
   lazyImages: await total('dist', lazyImagePaths, imageExtension),
 };
 for (const key of Object.keys(measured)) {
@@ -112,6 +119,15 @@ if (
   !texture.equals(await readFile('src/shared/moonkeeper.webp'))
 )
   throw new Error('Invalid Moonkeeper texture.');
+
+const facts = await sharp(valley).metadata();
+if (
+  facts.width !== 2240 ||
+  facts.height !== 2496 ||
+  !facts.hasAlpha ||
+  !valley.equals(await readFile('src/shared/wind.webp'))
+)
+  throw new Error('Invalid Wind texture.');
 
 const images = [
   provenance.artwork,
@@ -161,7 +177,8 @@ for (const font of provenance.typography) {
     throw new Error('Font license integrity failure.');
 }
 
-const { report, activations } = checkPerformance();
+const { report, activations, audio } = checkPerformance();
+console.log('Deferred Wind audio', audio);
 console.log('Aggregate gzip bytes', {
   javascript: report.javascript.gzip,
   stylesheets: report.stylesheets.gzip,
