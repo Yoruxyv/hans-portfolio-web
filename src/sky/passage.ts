@@ -17,7 +17,8 @@ export function passage(
   const template = document.querySelector<HTMLTemplateElement>('#release-' + kind);
   const stamp = template?.content.firstElementChild?.cloneNode(true);
   if (!(stamp instanceof SVGSVGElement)) return undefined;
-  const parent = hero.querySelector('.painting-map');
+  // The passage starts at the moving Nursery pane in painting coordinates.
+  const parent = hero.querySelector('#village');
   const body = stamp.querySelector<SVGGElement>('.painted-creation');
   if (!parent || !body) return undefined;
   const box = parent.getBoundingClientRect();

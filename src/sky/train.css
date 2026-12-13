@@ -1,0 +1,591 @@
+.desk-dialog.train-dialog {
+  width: min(1220px, 96vw);
+  height: min(860px, 92dvh, 205vw);
+  max-height: calc(100dvh - 12px);
+  overflow: hidden;
+  padding: 0;
+  border-radius: 21px;
+  color: #fff5de;
+  container-type: size;
+  background:
+    linear-gradient(110deg, #fff0c809, transparent 28% 72%, #0a111b55),
+    linear-gradient(
+      #1a2b31,
+      #0c161f 12%,
+      #182735 70%,
+      #263336 82%,
+      #111e25 89%,
+      #08161d
+    );
+}
+[data-train] {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(86px, 1fr) auto;
+  isolation: isolate;
+  padding: 0 max(15px, 2.4cqw);
+  user-select: none;
+  font:
+    normal 16px/1.25 Georgia,
+    'Times New Roman',
+    serif;
+}
+[data-train] button {
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+[data-train] :focus-visible {
+  outline: 2px dashed #ffe399;
+  outline-offset: 2px;
+}
+.train-heading,
+.train-story,
+.train-heading small,
+.train-heading span,
+.train-guide,
+.train-route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.train-heading {
+  height: clamp(66px, 10cqh, 113px);
+  position: relative;
+}
+.train-heading svg,
+.train-ticket svg {
+  width: 36px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  flex-shrink: 0;
+}
+[data-train] small,
+.train-route span,
+.train-heading span {
+  font:
+    600 clamp(10px, 1.36cqh, 16px)/1.25 'Courier New',
+    monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.train-heading small {
+  color: #f7d898;
+}
+.train-dialog h2 {
+  font:
+    normal clamp(21px, 3.65cqh, 33px)/1.12 Georgia,
+    serif;
+  letter-spacing: 0.02em;
+  margin: 0;
+  color: inherit;
+  border-left: 1px solid #ddcdb954;
+  padding-left: 16px;
+}
+.train-heading span {
+  color: #bad0ca;
+  font-size: clamp(11px, 1.7cqh, 18px);
+  margin-left: auto;
+  letter-spacing: 0.09em;
+}
+.train-heading time {
+  color: #ffd691;
+  font-weight: 400;
+}
+.train-heading span:before {
+  content: '';
+  background: #ffbc68;
+  box-shadow: 0 0 9px #ffc168b3;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.train-heading button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: absolute;
+  top: 8px;
+  right: calc(56px - max(15px, 2.4cqw));
+}
+.train-heading .train-sound {
+  right: calc(104px - max(15px, 2.4cqw));
+}
+.train-heading {
+  padding-right: calc(156px - max(15px, 2.4cqw));
+}
+.train-heading button:hover,
+.train-card button:hover {
+  background: #ffffff14;
+}
+.train-sound svg {
+  width: 20px;
+  height: 20px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.train-sound[aria-pressed='true'] .off,
+.train-sound[aria-pressed='false'] .on,
+.train-motion:disabled {
+  display: none;
+}
+.train-motion:before {
+  content: 'Ⅱ';
+  font: 18px system-ui;
+}
+.train-motion[aria-pressed='false']:before {
+  content: '▶';
+  font-size: 14px;
+}
+.train-pane {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  border-radius: clamp(27px, 5cqw, 92px);
+  background: #081729;
+  box-shadow:
+    0 0 0 4px #03090f,
+    0 -4px 0 6px #62706b,
+    0 3px 1px 6px #4a585c,
+    0 5px 1px 8px #0a1118,
+    0 9px 1px 7px #60635f,
+    0 15px 20px 4px #03090e8c;
+}
+.train-pane:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 5px 15px 2px #020816ad,
+    inset 0 -2px 2px #ffebb970,
+    inset 0 0 54px #02112161;
+}
+.train-field {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  border-radius: inherit;
+  cursor: crosshair;
+}
+
+.train-story {
+  min-height: clamp(113px, 17cqh, 170px);
+  padding: 21px 1cqw 10px;
+  gap: 4cqw;
+  justify-content: space-between;
+  text-wrap: balance;
+}
+.train-story em {
+  display: block;
+  font-size: clamp(18px, min(2.05cqw, 3.5cqh), 35px);
+  line-height: 1.18;
+}
+.train-guide {
+  flex-wrap: wrap;
+  row-gap: 0;
+  font:
+    400 clamp(13px, 1.73cqh, 18px)/1.34 system-ui,
+    sans-serif;
+  margin-top: 0.7cqh;
+  color: #c3d7d9;
+}
+.train-story .train-hear {
+  color: #ffe2a6;
+  font:
+    italic clamp(15px, 2cqh, 20px)/1.15 Georgia,
+    serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #ffdb925e;
+}
+.train-hear:before {
+  content: '';
+  display: inline-block;
+  width: 17px;
+  height: 11px;
+  background: currentColor;
+  margin-right: 6px;
+  clip-path: polygon(
+    0 38%,
+    8% 38%,
+    8% 63%,
+    0 63%,
+    0 38%,
+    23% 38%,
+    23% 15%,
+    31% 15%,
+    31% 85%,
+    23% 85%,
+    23% 38%,
+    46% 38%,
+    46% 0,
+    54% 0,
+    54% 100%,
+    46% 100%,
+    46% 38%,
+    69% 38%,
+    69% 20%,
+    77% 20%,
+    77% 80%,
+    69% 80%,
+    69% 38%,
+    92% 38%,
+    100% 38%,
+    100% 63%,
+    92% 63%,
+    92% 38%
+  );
+}
+[data-train] .train-ticket {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 15px;
+  transform: rotate(-1deg);
+  background: linear-gradient(109deg, #e8c598, #fff1c9 55%, #f1d2a2);
+  padding: 12px 24px 12px 15px;
+  border-radius: 5px;
+  color: #273339;
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, transparent 5px, #000 5.5px) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 5px, #000 5.5px) right / 51% 100%
+      no-repeat;
+  mask:
+    radial-gradient(circle at 0 50%, transparent 5px, #000 5.5px) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 5px, #000 5.5px) right / 51% 100%
+      no-repeat;
+  text-decoration: none;
+}
+.train-ticket svg {
+  width: 49px;
+  height: 47px;
+  stroke: #963d29;
+  stroke-width: 1.5;
+  fill: none;
+  transform: rotate(-13deg);
+}
+
+.train-ticket span {
+  border-left: 2px dashed #aa764e8f;
+  padding-left: 18px;
+  text-align: left;
+}
+.train-ticket small {
+  color: #87432b;
+  display: block;
+  letter-spacing: 0.1em;
+}
+.train-ticket b {
+  font-size: clamp(18px, 2.85cqh, 28px);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+[data-train] .train-ticket:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.train-ticket:enabled b:after {
+  content: ' ›';
+}
+.train-ticket:enabled:is(:hover, :focus-visible) b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.train-card {
+  --ink: #262e32;
+  --edge: #9963476b;
+  --accent: #953d24;
+  width: min(492px, 95vw);
+  max-width: none;
+  max-height: 96dvh;
+  margin: auto;
+  padding: 0 22px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  text-align: center;
+  color: var(--ink);
+  font:
+    normal 16px/1.4 Georgia,
+    serif;
+  background:
+    repeating-linear-gradient(123deg, transparent 0 2px, #87411b04 2px 3px),
+    linear-gradient(113deg, #eed7b4, #fff0cf 50%, #f1d8b4);
+  box-shadow:
+    0 18px 76px #01071594,
+    inset 0 0 0 5px #fff2d141,
+    inset 0 0 0 6px #8e532e52;
+}
+.train-card::backdrop {
+  background: #030a177a;
+  backdrop-filter: blur(2.4px);
+}
+.train-card :focus-visible {
+  outline-color: var(--accent);
+}
+.train-card button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font:
+    25px Arial,
+    sans-serif;
+}
+.train-route {
+  justify-content: center;
+  margin: 23px -22px 16px;
+  border-bottom: 1px dashed var(--edge);
+  padding-bottom: 16px;
+}
+.train-route canvas {
+  width: 84px;
+  height: 84px;
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.train-card small,
+.train-route span {
+  color: var(--accent);
+}
+.train-route span {
+  text-align: left;
+}
+.train-route time {
+  display: block;
+  font-size: 23px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.train-card h3 {
+  font:
+    normal clamp(27px, 6.7vw, 37px)/1.1 Georgia,
+    serif;
+  margin: 8px 0 6px;
+}
+.train-card [lang='ja'] {
+  letter-spacing: 0.16em;
+}
+.train-card a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--accent);
+  font:
+    600 14px/1.25 system-ui,
+    sans-serif;
+}
+.train-card > a {
+  margin: 4px 6px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.train-card > a:first-of-type {
+  font: bold 14px monospace;
+}
+.train-card > a:first-of-type:before {
+  content: '▷';
+  margin-right: 7px;
+}
+.train-card aside {
+  border-top: 1px solid var(--edge);
+  padding: 13px 0 9px;
+  font:
+    500 12px/1.3 system-ui,
+    sans-serif;
+  color: #495158;
+}
+.train-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.train-links a {
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+.train-links a:after {
+  content: '↗';
+  margin-left: 5px;
+}
+.train-card a:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+@container (max-width:990px) {
+  .train-heading small {
+    max-width: 145px;
+    font-size: 10px;
+  }
+  .train-heading strong {
+    display: none;
+  }
+  .train-dialog h2 {
+    font-size: 22px;
+  }
+  [data-train] .train-ticket {
+    padding: 9px 15px;
+    gap: 8px;
+  }
+  .train-ticket span {
+    padding-left: 12px;
+  }
+  .train-story {
+    gap: 15px;
+  }
+}
+@container (max-width:800px) {
+  .train-heading small svg,
+  .train-heading span:before {
+    display: none;
+  }
+  .train-heading small {
+    max-width: 103px;
+  }
+  .train-heading span {
+    font-size: 11px;
+  }
+  .train-dialog h2 {
+    font-size: 19px;
+    border: 0;
+    padding: 0;
+  }
+}
+@container (max-width:680px) and (min-height:450px) {
+  .train-heading {
+    height: 101px;
+    padding: 0;
+    display: block;
+  }
+  .train-heading small {
+    position: absolute;
+    top: 22px;
+    max-width: none;
+    font-size: 9px;
+  }
+  .train-heading h2 {
+    font-size: clamp(17px, 5.7cqw, 26px);
+    position: absolute;
+    bottom: 15px;
+  }
+  .train-heading span {
+    position: absolute;
+    right: 0;
+    bottom: 18px;
+  }
+  .train-story {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding: 20px 0 12px;
+    min-height: clamp(163px, 24cqh, 220px);
+  }
+  .train-story em {
+    font-size: clamp(17px, 2.4cqh, 23px);
+  }
+  .train-guide {
+    margin-top: 3px;
+    justify-content: center;
+    font-size: clamp(12px, 1.6cqh, 16px);
+  }
+  [data-train] .train-ticket {
+    padding: 7px 17px 7px 13px;
+    gap: 13px;
+  }
+  .train-ticket svg {
+    width: 42px;
+    height: 40px;
+  }
+}
+@container (max-height:449px) {
+  .train-heading {
+    height: 53px;
+  }
+  .train-heading small,
+  .train-ticket svg {
+    display: none;
+  }
+  .train-story {
+    min-height: 78px;
+    padding: 15px 0 4px;
+    gap: 9px;
+  }
+  .train-story em {
+    font-size: 16px;
+  }
+  .train-guide {
+    font-size: 12px;
+    margin: 0;
+  }
+  [data-train] .train-ticket {
+    padding: 6px 12px;
+  }
+  .train-ticket span {
+    border: 0;
+    padding: 0;
+  }
+  .train-ticket b {
+    font-size: 16px;
+  }
+}
+@container (max-width:350px) or ((max-width:530px) and (max-height:449px)) {
+  .train-heading span {
+    display: none;
+  }
+}
+@media (max-width: 410px), (max-height: 490px) {
+  .train-card {
+    padding: 0 12px 10px;
+  }
+  .train-route {
+    margin: 12px 0 8px;
+    padding-bottom: 8px;
+  }
+  .train-route canvas {
+    width: 54px;
+    height: 54px;
+  }
+  .train-links {
+    gap: 4px;
+  }
+  .train-links a {
+    font-size: 12px;
+  }
+  .train-links a:after {
+    display: none;
+  }
+  .train-card h3 {
+    font-size: 27px;
+    margin: 4px 0;
+  }
+  .train-card > a {
+    margin: 0 4px;
+    font-size: 12px;
+  }
+  .train-card aside {
+    padding: 5px 0;
+  }
+}
+@media (forced-colors: active) {
+  [data-train] button {
+    border: 1px solid ButtonText;
+  }
+}

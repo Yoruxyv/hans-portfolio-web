@@ -296,6 +296,7 @@ test('context loss switches to one canvas and releases it on teardown', async ({
     extension.loseContext();
   });
   await expect(scene).toHaveAttribute('data-painting-renderer', 'canvas2d');
+  await expect(page.locator('#village')).toHaveCSS('translate', 'none');
   await expect(canvas).toHaveCount(1);
   await expect(canvas).toHaveAttribute('data-motion', 'running');
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));

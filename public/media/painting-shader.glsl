@@ -1,28 +1,34 @@
-
+#ifdef VERTEX
+  attribute vec2 a_position;
+  varying vec2 v_uv;
+  void main(){
+   v_uv = .5 + a_position * vec2(.5,-.5);
+   gl_Position = vec4(a_position, 0.0, 1.0);
+  }
+#else
   precision mediump float;
   varying vec2 v_uv;
   uniform sampler2D u_image;
-  uniform float u_time;
+  // xy = parallax in source UV, z = motion enabled, w = elapsed seconds.
+  uniform vec4 u_frame;
+  #define u_time u_frame.w
+  #define u_motion u_frame.z
   uniform vec3 u_pointer;
   uniform vec4 u_pulse;
-  uniform float u_motion;
   uniform sampler2D u_depth;
-  uniform vec3 u_texel;
+  uniform vec2 u_texel;
   const vec3 luma = vec3(.2126, .7152, .0722);
   vec2 depthOffset(vec2 uv){
     vec2 rim = min(uv, 1.0 - uv);
     float safeRim = smoothstep(.018, .077, min(rim.x, rim.y));
     float disparity = texture2D(u_depth, uv).r - .24;
-    vec2 drift = vec2(sin(u_time * .46), cos(u_time * .34)) * vec2(.007, .0018);
-    vec2 steer = clamp((u_pointer.xy - vec2(.5, .36)) * vec2(.030, .023),
-      vec2(-.012, -.006), vec2(.012, .006));
-    return (drift + steer * u_pointer.z) * disparity * safeRim * u_texel.z * u_motion;
+    return u_frame.xy * disparity * safeRim;
   }
   vec3 surfaceLight(vec3 colour, vec2 uv){
     if (u_motion == 0.0) return colour;
     vec2 light = vec2(.84, -.54);
     light += vec2(sin(u_time * .21) * .24, (u_pointer.y - .35) * .5 * u_pointer.z);
-    vec2 offset = normalize(light) * u_texel.xy * 1.2;
+    vec2 offset = normalize(light) * u_texel * 1.2;
     float slope = dot(texture2D(u_image, uv + offset).rgb - texture2D(u_image, uv - offset).rgb, luma);
     float brush = slope * (1.0 - smoothstep(.10, .31, abs(slope)));
     vec2 rim = min(uv, 1.0 - uv);
@@ -121,3 +127,4 @@
    colour += vec3(.035,.026,.008) * ring * pulseLife * mask * (1.0 - u_pulse.w) * u_motion;
    gl_FragColor = vec4(colour, 1.0);
   }
+#endif

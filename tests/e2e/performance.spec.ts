@@ -43,8 +43,9 @@ async function allocation(page: Page) {
 }
 
 const orders = [
-  ['wind', 'visitor', 'moonkeeper', 'nursery'],
-  ['nursery', 'visitor', 'moonkeeper', 'wind'],
+  ['wind', 'train', 'visitor', 'moonkeeper', 'nursery'],
+  ['nursery', 'visitor', 'moonkeeper', 'wind', 'train'],
+  ['train', 'moonkeeper', 'wind', 'nursery', 'visitor'],
   ['visitor', 'nursery', 'moonkeeper'],
   ['visitor', 'moonkeeper', 'nursery'],
   ['moonkeeper', 'visitor', 'nursery'],
@@ -190,6 +191,30 @@ for (const [name, width, height, maximum] of [
       expect(await allocation(page)).toBeLessThanOrEqual(maximum);
       await page.keyboard.press('Escape');
       await expect(page.locator('.wind-field')).toHaveCount(0);
+      await page.locator('[aria-controls="train-dialog"]').press('Enter');
+      const glass = page.locator('.train-field');
+      await expect(glass).toBeVisible();
+      expect(await allocation(page)).toBeLessThanOrEqual(maximum);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect
+        .poll(() =>
+          glass.evaluate(
+            (node) => node instanceof HTMLCanvasElement && node.width <= 780,
+          ),
+        )
+        .toBe(true);
+      expect(await allocation(page)).toBeLessThanOrEqual(4000000);
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          glass.evaluate(
+            (node) => node instanceof HTMLCanvasElement && node.width > 780,
+          ),
+        )
+        .toBe(true);
+      expect(await allocation(page)).toBeLessThanOrEqual(maximum);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.train-field')).toHaveCount(0);
       await expect(page.locator('canvas')).toHaveCount(2);
     });
   });

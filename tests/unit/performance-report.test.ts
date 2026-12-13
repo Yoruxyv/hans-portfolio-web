@@ -407,3 +407,28 @@ it('caps separately activated field recordings and their decoder', () => {
   expect(audioIssues(limits, files.slice(1))).toHaveLength(1);
   expect(audioIssues(limits, [163841, ...files.slice(1)])).toHaveLength(1);
 });
+
+it('allows only Train its measured scripts and recording lengths', () => {
+  const { distribution } = performanceAccounting(approved, chunks, ownership);
+  const scene = distribution.find((row) => row.owner === 'scene');
+  const activation = scene?.routes[0];
+  if (!scene || !activation) throw Error('Missing scene');
+  const train = { ...scene, owner: 'train' };
+  Object.assign(activation, { js: 11264, decodedJs: 26624, text: 16384 });
+  expect(budgetIssues([], train)).toEqual([]);
+  expect(budgetIssues([], scene)).toHaveLength(2);
+  activation.js++;
+  activation.decodedJs++;
+  activation.text++;
+  expect(budgetIssues([], train)).toHaveLength(3);
+  const audio = { binary: 761856, js: 3584, decodedJs: 8192 };
+  const files = [163840, 110000, 110000, 110000, 100080];
+  expect(audioIssues(audio, files, 167936)).toEqual([]);
+  expect(audioIssues(audio, files, 167937)).toHaveLength(1);
+  expect(audioIssues(audio, files.slice(1), 167936)).toHaveLength(1);
+  expect(audioIssues(audio, [163841, ...files.slice(1)], 167936)).toHaveLength(1);
+  for (const key of ['binary', 'js', 'decodedJs'] as const)
+    expect(
+      audioIssues({ ...audio, [key]: audio[key] + 1 }, files, 167936),
+    ).toHaveLength(1);
+});

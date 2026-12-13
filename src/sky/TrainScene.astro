@@ -1,0 +1,185 @@
+---
+import { pageLanguage } from '@/i18n/index';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const songs = [
+  {
+    title: 'Sunny',
+    key: 'Sunny',
+    time: '12:16',
+    jp: '晴る',
+    stamp: '02:24 – 02:33',
+    start: 144,
+    yt: 'https://www.youtube.com/watch?v=CkvWJNt77mU',
+    apple: 'https://music.apple.com/id/song/1876728651',
+    spotify: 'https://open.spotify.com/track/4mgF7kJ4ge0EKeutYekAoI',
+    ref: 'https://yorushika.com/lyrics/detail/65/',
+  },
+  {
+    title: 'Setting Sun',
+    key: 'Sunset',
+    time: '18:32',
+    jp: '斜陽',
+    stamp: '01:01 – 01:07',
+    start: 61,
+    yt: 'https://www.youtube.com/watch?v=bqigIHMComE',
+    apple: 'https://music.apple.com/id/song/1684164654',
+    spotify: 'https://open.spotify.com/track/2U6mFmBDjaAu6oCCDRpRet',
+    ref: 'https://yorushika.com/lyrics/detail/64/',
+  },
+  {
+    title: 'Nautilus',
+    key: 'Nautilus',
+    time: '04:07',
+    jp: 'ノーチラス',
+    stamp: '00:43 – 00:51',
+    start: 43,
+    yt: 'https://www.youtube.com/watch?v=j83OVgv6woA',
+    apple: 'https://music.apple.com/id/song/1474062410',
+    spotify: 'https://open.spotify.com/track/6B8gUB7PhCUDbCO0OiesrB',
+    ref: 'https://yorushika.com/lyrics/detail/31/',
+  },
+  {
+    title: 'The First Night',
+    key: 'Night',
+    time: '00:01',
+    jp: '第一夜',
+    stamp: '00:09 – 00:20',
+    start: 9,
+    yt: 'https://www.youtube.com/watch?v=-R8UiY_44Y0',
+    apple: 'https://music.apple.com/id/song/6781645791',
+    spotify: 'https://open.spotify.com/track/77lx5eryFoUIzzXTbVV7gG',
+    ref: 'https://yorushika.com/lyrics/detail/61/',
+  },
+] as const;
+---
+
+<div data-train>
+  <div class="train-heading">
+    <small lang="en">
+      <svg viewBox="0 0 40 36" aria-hidden="true">
+        <rect x="7" y="3" width="25" height="24" rx="6" />
+        <path d="M7 10H32M7 19H32M19.5 10V19M13 27L7 33M26 27L32 33M11 30H28M16 6.5H23" />
+        <circle cx="12" cy="23" r="1" />
+        <circle cx="27" cy="23" r="1" />
+      </svg>
+      Midnight Frequencies
+    </small>
+    <h2>{t('home.trainTitle')}</h2>
+    <span>
+      <strong>{t('home.trainCoast')}</strong>
+      <time>23:54</time>
+    </span>
+    <button
+      class="train-sound"
+      type="button"
+      aria-label={t('home.windSound')}
+      title={t('home.windSound')}
+      aria-pressed="true"
+      data-error={t('home.trainUnavailable')}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z" />
+        <path class="on" d="M15.5 8.5Q19 12 15.5 15.5M18.5 5Q25 12 18.5 19" />
+        <path class="off" d="M16 9l6 6m0-6-6 6" />
+      </svg>
+    </button>
+
+    <button
+      class="train-motion"
+      type="button"
+      aria-label={t('home.windMotion')}
+      title={t('home.windMotion')}
+      aria-pressed="true"
+    ></button>
+  </div>
+  <div class="train-pane">
+    <canvas
+      class="train-field"
+      role="application"
+      tabindex="0"
+      aria-label={t('home.trainPane')}
+      aria-describedby="train-keys"
+    ></canvas>
+  </div>
+  <div class="train-story" aria-live="polite" aria-atomic="true">
+    <div>
+      <em data-intro={t('home.trainIntro')}>{t('home.trainIntro')}</em>
+      <div class="train-guide">
+        <span data-hint={t('home.trainHint')} data-keys={t('home.trainKeys')}>
+          {t('home.trainHint')}
+        </span>
+        <button
+          type="button"
+          class="train-hear"
+          data-rain={t('home.trainHear')}
+          data-sea={t('home.trainHearSea')}
+        >
+          {t('home.trainHear')}
+        </button>
+      </div>
+    </div>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-controls="train-card"
+      class="train-ticket"
+      disabled
+      data-seat={t('home.trainSeat')}
+      data-listen={t('home.windListen')}
+    >
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" />
+        <circle cx="24" cy="24" r="18" stroke-dasharray="1 2" />
+        <path d="M7 27Q14 24 18 27T30 27T41 27M10 31Q14 28 18 31T30 31T38 31M14 35Q16 34 19 35T30 35T34 35M16 26A8 8 0 0 1 32 26M24 11V15M12 21L15 22M33 22L36 21M15 15L18 18M30 18L33 15" />
+      </svg>
+
+      <span>
+        <small>Yorushika</small>
+        <b>{t('home.trainSeat')}</b>
+      </span>
+    </button>
+  </div>
+  <span class="sr-only" id="train-keys">
+    {t('home.trainGuide')}
+  </span>
+  <i class="sr-only" role="status"></i>
+  <dialog id="train-card" class="train-card" aria-labelledby="train-track">
+    <button type="button" aria-label={t('home.windCardClose')}>
+      ×
+    </button>
+    <div class="train-route" aria-hidden="true">
+      <canvas width="216" height="216"></canvas>
+      <span>
+        {t('home.trainCoast')}
+        <time></time>
+      </span>
+    </div>
+    <small>
+      Yorushika · <span lang="ja">ヨルシカ</span>
+    </small>
+    <h3 id="train-track" lang="en"></h3>
+    <div lang="ja"></div>
+    <a target="_blank" rel="noopener noreferrer" title={t('home.trainMoment')}></a>
+    <a target="_blank" rel="noopener noreferrer">
+      {t('home.windCredit')} · n-buna
+    </a>
+    <aside>{t('home.windSongs')}</aside>
+    <div class="train-links">
+      {['Spotify', 'Apple Music', 'YouTube'].map((label) => (
+        <a target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ))}
+    </div>
+  </dialog>
+  {songs.map(({ key, ...song }) => (
+    <span
+      hidden
+      data-memory={t(`home.train${key}`)}
+      data-second={t(`home.train${key}2`)}
+      data-hint={t(`home.train${key}Hint`)}
+      data-again={t(`home.train${key}Again`)}
+      {...Object.fromEntries(Object.entries(song).map(([k, v]) => ['data-' + k, v]))}
+    ></span>
+  ))}
+</div>

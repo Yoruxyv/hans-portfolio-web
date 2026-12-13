@@ -8,6 +8,7 @@ type Module =
 const scenes = new Map<string, () => Promise<Module>>([
   ['nursery-dialog', () => import('./nursery')],
   ['visitor-dialog', () => import('./visitor')],
+  ['train-dialog', () => import('./train')],
   ['wind-dialog', () => import('./wind')],
   ['moonkeeper-dialog', () => import('./moonkeeper')],
 ]);
@@ -35,24 +36,32 @@ export function bindExperience(
     link.href = stylesheet ?? '';
     style = link;
     return new Promise<void>((resolve, reject) => {
-      const finish = (event: Event | string) => {
+      const finish = (loaded: boolean) => {
         signal.onabort = link.onload = link.onerror = null;
-        if (typeof event !== 'string' && event.type === 'load') resolve();
+        if (loaded) resolve();
         else {
           link.remove();
           reject(new Error('Stylesheet unavailable'));
         }
       };
-      link.onerror = link.onload = signal.onabort = finish;
+      link.onload = () => {
+        finish(true);
+      };
+      link.onerror = signal.onabort = () => {
+        finish(false);
+      };
       document.head.append(link);
     });
   };
 
   let visit: AbortController | undefined;
   let timer = 0;
-  const stop = () => {
+  const clearTimer = () => {
     clearTimeout(timer);
     timer = 0;
+  };
+  const stop = () => {
+    clearTimer();
     visit?.abort();
     visit = undefined;
   };
@@ -92,8 +101,7 @@ export function bindExperience(
         );
         if (!active()) return;
         cached = ready;
-        clearTimeout(timer);
-        timer = 0;
+        clearTimer();
         progress.textContent = '';
       })
       .catch(fail);
@@ -107,7 +115,7 @@ export function bindExperience(
     if (event.persisted && timer) stop();
   });
   on(window, 'pageshow', (event) => {
-    if (event.persisted && dialog.open && !visit && retry.hidden) open();
+    if (event.persisted && !visit && retry.hidden) open();
   });
   onAbort(lifetime, () => {
     stop();
