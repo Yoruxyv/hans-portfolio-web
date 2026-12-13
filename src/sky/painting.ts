@@ -603,9 +603,9 @@ function createPainting(
     )
       return;
     const point = uvAt(event.clientX, event.clientY);
-    if (point.x > 0.02 && point.x < 0.98 && point.y > 0.025 && point.y < 0.7)
-      return point;
-    return undefined;
+    const insideX = point.x > 0.02 && point.x < 0.98;
+    const insideY = point.y > 0.025 && point.y < 0.7;
+    return insideX && insideY ? point : undefined;
   }
   function recordInteraction(kind: string) {
     interactions++;
