@@ -1,4 +1,17 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+// A visible visitor has priority over the ambient sky. Dismiss it before
+// checking the background paths, keeping the original clock deadlines.
+async function ambientSky(page: Page, until: number) {
+  await page.clock.runFor(100);
+  await expect(page.locator('#portfolio-night-canvas')).toHaveAttribute(
+    'data-encounters',
+    'ready',
+  );
+  await page.clock.runFor(3400);
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(until - 3500);
+}
 
 test('the lower sky coalesces resize and visibility redraws', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
@@ -105,7 +118,7 @@ test('lower sky draws temporary constellations with different paths', async ({
   });
   const sky = page.locator('#portfolio-night-canvas');
 
-  await page.clock.runFor(5_500);
+  await ambientSky(page, 5_500);
   await expect(sky).toHaveAttribute('data-drawing', 'true');
   const first = Number(await sky.getAttribute('data-path-length'));
   expect(first).toBeGreaterThan(0);
@@ -157,7 +170,7 @@ test('automatic and footer shooting stars use varied lower-sky origins', async (
   await send.evaluate((button) => {
     button.scrollIntoView({ behavior: 'instant' });
   });
-  await page.clock.runFor(6_500);
+  await ambientSky(page, 6_500);
   await expect(sky).toHaveAttribute('data-launch-count', '0');
   await page.clock.runFor(6_000);
   await expect(sky).toHaveAttribute('data-launch-count', '1');

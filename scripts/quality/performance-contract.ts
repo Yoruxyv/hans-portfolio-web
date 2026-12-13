@@ -64,6 +64,25 @@ const markers = new Map([
 ]);
 const experiences = [...markers.keys()];
 const modules = new Map<string, string>([
+  ...[
+    'encounters',
+    'night-brush',
+    'night-comet',
+    'night-controls',
+    'night-field',
+    'night-input',
+    'night-jelly',
+    'night-kite',
+    'night-letter',
+    'night-links',
+    'night-openings',
+    'night-planet',
+    'night-ray',
+    'night-routes',
+    'night-swallow',
+    'night-travel',
+    'night-visitors',
+  ].map((name) => ['src/sky/' + name + '.ts', 'encounters'] as const),
   ['src/shared/wind.webp', 'wind'],
   ['src/sky/sound.ts', 'sound'],
   ['src/sky/environment.ts', 'environment'],
@@ -190,6 +209,22 @@ export function budgetIssues(routes: Route[], owner: Distribution) {
   return issues;
 }
 
+// One deferred procedural renderer. No fragment, font, audio or texture requests.
+export function encounterIssues(
+  cost: Pick<Distribution['total'], 'files' | 'js' | 'decodedJs'>,
+) {
+  if (
+    cost.files !== 1 ||
+    !Number.isSafeInteger(cost.js) ||
+    !Number.isSafeInteger(cost.decodedJs) ||
+    cost.js <= 0 ||
+    cost.js > 20 * 1024 ||
+    cost.decodedJs <= 0 ||
+    cost.decodedJs > 48 * 1024
+  )
+    return ['Lower sky must fit one deferred module (20 KiB Brotli, 48 KiB decoded)'];
+  return [];
+}
 export function audioIssues(
   total: Pick<Distribution['total'], 'binary' | 'js' | 'decodedJs'>,
   lengths: number[],
@@ -310,7 +345,9 @@ function ownership(
   assign(atlas, 'moonkeeper');
   const common = one(paths, /^_astro\/experience\.[\w-]{8}\.js$/);
   assign(common, 'experience');
-  const scripts = new Set([common]);
+  const encounters = one(paths, /^_astro\/encounters\.[\w-]{8}\.js$/);
+  assign(encounters, 'encounters');
+  const scripts = new Set([common, encounters]);
   for (const name of experiences) {
     const stylesheet = one(
       paths,
@@ -481,6 +518,9 @@ export function checkPerformance(
   }
   const audio = audioCost('wind-audio'),
     trainAudio = audioCost('train-audio');
+  const sky = distribution.find((item) => item.owner === 'encounters');
+  if (!sky) throw new Error('Missing lower-sky encounters');
+  issues.push(...encounterIssues(sky.total));
   const activations = experiences.map((name) => {
     const owner = distribution.find((item) => item.owner === name);
     if (!owner) throw new Error('Missing ' + name + ' distribution');
@@ -489,5 +529,5 @@ export function checkPerformance(
   });
   if (issues.length) throw new Error(issues.join('\n'));
   checkSources(directory, report, review, base);
-  return { report, activations, review, audio, trainAudio };
+  return { report, activations, review, audio, trainAudio, encounters: sky.total };
 }
