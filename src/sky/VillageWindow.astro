@@ -4,6 +4,7 @@ interface Props {
   position: {
     x: number;
     y: number;
+    pane?: Record<string, string>;
     compact?: { x: number; y: number };
   };
   label: string;
@@ -12,20 +13,19 @@ interface Props {
 
 const { dialog, position, label, hint = label } = Astro.props;
 const { x, y, compact } = position;
+const atlas = dialog === 'atlas-dialog';
 ---
 
 <button
-  id={dialog === 'desk-dialog' ? 'window-discovery' : undefined}
+  id={dialog === 'desk-dialog' ? 'window-discovery' : atlas ? 'belfry' : undefined}
   data-open-desk={dialog === 'desk-dialog' || undefined}
-  class:list={[
-    'sky-discovery sky-discovery-village',
-    { belfry: dialog === 'atlas-dialog' },
-  ]}
+  class:list={['sky-discovery sky-discovery-village', { belfry: atlas }]}
   type="button"
   aria-label={label}
   aria-controls={dialog}
   aria-haspopup="dialog"
   style={{
+    ...position.pane,
     '--window-x': `${(x / 1879) * 100}%`,
     '--window-y': `${(y / 1500) * 100}%`,
     ...(compact && {
@@ -34,7 +34,7 @@ const { x, y, compact } = position;
     }),
   }}
 >
-  {dialog !== 'atlas-dialog' && (
+  {!atlas && (
     <span class="discovery-label" aria-hidden="true">
       {hint}
     </span>

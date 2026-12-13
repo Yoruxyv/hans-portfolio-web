@@ -1,6 +1,6 @@
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
-import { progress, write, temporary } from './memories';
+import { progress, write, fallback } from './memories';
 import { binding } from './binding';
 
 // Keep the reader’s place between openings, only in this document.
@@ -56,7 +56,8 @@ function animate(
   };
 }
 
-export function mount({ scene, dialog, signal, still }: Visit) {
+export function mount({ scene, dialog, opener, signal, still }: Visit) {
+  opener.classList.remove('first');
   const on = listeners(signal);
   const el = (name: string) => find(scene, '.fa-' + name);
   const btn = (name: string) => find(scene, '.fa-' + name, HTMLButtonElement);
@@ -227,7 +228,7 @@ export function mount({ scene, dialog, signal, still }: Visit) {
     pages = progress();
     controls();
     note.textContent =
-      (temporary() ? note.dataset.temporary : note.dataset.local) ?? '';
+      (fallback !== undefined ? note.dataset.temporary : note.dataset.local) ?? '';
     list.showModal();
   });
   on(btn('back'), 'click', () => {
@@ -247,7 +248,8 @@ export function mount({ scene, dialog, signal, still }: Visit) {
   });
   on(btn('erase'), 'click', () => {
     write();
-    note.textContent = (temporary() ? note.dataset.temporary : note.dataset.done) ?? '';
+    note.textContent =
+      (fallback !== undefined ? note.dataset.temporary : note.dataset.done) ?? '';
     confirm.close();
     current = -1;
     bookmark = 0;

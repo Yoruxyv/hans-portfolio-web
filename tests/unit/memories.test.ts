@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { progress, remember, temporary, write } from '@/sky/memories';
+import { progress, remember, fallback, write } from '@/sky/memories';
 
 const key = 'hans-valerie:atlas:v1';
 
@@ -13,7 +13,7 @@ function store(initial = '') {
     setItem,
     removeItem: (name: string) => data.delete(name),
   });
-  vi.stubGlobal('document', { querySelector: () => null });
+  vi.stubGlobal('document', { getElementById: () => null });
   return { data, setItem };
 }
 
@@ -36,10 +36,10 @@ it('ignores malformed state and keeps unread and read discoveries idempotent', (
 it('merges the latest stored progress and resets only this version', () => {
   const { data } = store();
   data.set('unrelated', 'value');
-  remember(14, 2);
+  write('0000000000000020');
   data.set(key, '020000000000002a');
-  remember(15, 11);
-  expect(progress()).toBe('020000000000002b');
+  remember(3);
+  expect(progress()).toBe('020100000000002a');
   write();
   expect([...data]).toEqual([['unrelated', 'value']]);
 });
@@ -50,7 +50,7 @@ it('keeps prior progress in memory when a write exceeds quota', () => {
     throw new Error('quota');
   });
   remember(3);
-  expect(temporary()).toBe(true);
+  expect(fallback).toBeDefined();
   expect(progress()).toBe('020100000000002a');
   remember(2);
   expect(progress()).toBe('021100000000002a');

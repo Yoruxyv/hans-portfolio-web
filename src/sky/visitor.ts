@@ -1,7 +1,7 @@
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import { illustrator } from './visitor-art';
-import { remember, progress } from './memories';
+import { remember, progress, write } from './memories';
 import { visitorMotion, clamp } from './visitor-motion';
 
 function pet() {
@@ -9,7 +9,7 @@ function pet() {
   if (data[3 /* Cat */] !== '0') return;
   const count = Number(data[14 /* Pets */]) + 1;
   if (count >= 3) remember(3 /* Cat */);
-  else remember(14 /* Pets */, count);
+  else write(data.slice(0, 14) + String(count) + data.slice(15));
 }
 export function mount({ scene, signal, dialog, still }: Visit) {
   const field = scene.querySelector<HTMLElement>('.visitor-field');

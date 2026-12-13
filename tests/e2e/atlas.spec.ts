@@ -16,6 +16,79 @@ const exit = async (page: Page) => {
 };
 test.use({ reducedMotion: 'reduce', hasTouch: true });
 
+test('the centered folio fits the cover and spread and restores the village', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await page.evaluate(() => {
+    window.scrollTo({ top: 48, behavior: 'instant' });
+  });
+  const offset = await page.evaluate(() => scrollY);
+  await enter(page);
+  const modal = page.getByRole('dialog', { name: 'Celestial Atlas' });
+  await expect(modal).toBeVisible();
+  await expect(page.locator('.fa-open')).toBeFocused();
+  for (const open of [false, true]) {
+    if (open) await page.keyboard.press('Enter');
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 720],
+      [820, 1180],
+      [390, 844],
+      [320, 568],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(modal.locator('.fa-leaf')).toHaveCount(open && width >= 800 ? 2 : 1);
+      const fits = await modal.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const centered =
+          Math.abs(r.left - (innerWidth - r.right)) < 2 &&
+          Math.abs(r.top - (innerHeight - r.bottom)) < 2;
+        const margins = innerWidth < 800 || (r.left >= 30 && r.top >= 24);
+        return (
+          centered &&
+          margins &&
+          el.scrollHeight <= el.clientHeight + 1 &&
+          el.scrollWidth <= el.clientWidth + 1
+        );
+      });
+      expect(fits, [width, height, open].join(' / ')).toBe(true);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  await exit(page);
+  await expect(page.locator(tower)).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(offset);
+});
+
+test('the first belfry glint waits for the village and settles into unread light', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./');
+  const light = page.locator(tower);
+  const reflection = () =>
+    light.evaluate((el) => {
+      const css = getComputedStyle(el, '::before');
+      return [css.animationName, css.animationPlayState, css.animationIterationCount];
+    });
+  await enter(page, 'wind');
+  await page.locator('.wind-field button').first().press('w');
+  await expect(light).toHaveAttribute('data-unread', '');
+  expect(await reflection()).toEqual(['belfry-glint', 'paused', '1']);
+  await exit(page);
+  await expect.poll(reflection).toEqual(['belfry-glint', 'running', '1']);
+  await expect
+    .poll(() => light.evaluate((el) => el.getAnimations({ subtree: true }).length))
+    .toBe(0);
+  await expect(light).toHaveAttribute('data-unread', '');
+  await enter(page);
+  await exit(page);
+  await expect(light).toHaveAttribute('data-unread', '');
+  expect((await reflection())[0]).toBe('none');
+});
+
 test('tower stays clear of the windows and fixed actions in every locale', async ({
   page,
 }) => {
@@ -147,10 +220,12 @@ test('three separate pets, sixth bell and deliberate crossing unlock silently', 
   await page.touchscreen.tap(face.x + face.width / 2, face.y + face.height / 2);
   expect((await state(page))?.[14]).toBe('2');
   expect((await state(page))?.[3]).toBe('0');
+  await expect(page.locator(tower)).not.toHaveAttribute('data-unread');
   await cat.press('Enter');
   await expect(page.locator('#visitor-dialog')).toBeVisible();
   await expect(page.locator('#atlas-dialog')).toBeHidden();
   expect((await state(page))?.[3]).toBe('1');
+  await expect(page.locator(tower)).toHaveClass(/\bfirst\b/);
   await exit(page);
   await enter(page, 'wind');
   const bell = page.locator('.wind-field button').first();
@@ -184,9 +259,11 @@ test('train requires four distinct reveals across visits in any order', async ({
     await glass.press('Space');
   }
   expect((await state(page))?.[4]).toBe('0');
+  await expect(page.locator(tower)).not.toHaveAttribute('data-unread');
   await glass.press('ArrowRight');
   await glass.press('Space');
   expect((await state(page))?.[4]).toBe('1');
+  await expect(page.locator(tower)).toHaveClass(/\bfirst\b/);
   await page.locator('#train-dialog .desk-close').click();
   await enter(page);
   await page.locator('.fa-begin').click();

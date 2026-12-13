@@ -3,7 +3,7 @@ import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import type { soundControl } from './sound';
 import { carriage } from './train-art';
-import { remember, progress } from './memories';
+import { remember, progress, write } from './memories';
 import { clamp, type Stop, type View } from './train-paint';
 
 export async function prepare(signal: AbortSignal) {
@@ -76,9 +76,11 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     if (pending && active && available() && art?.revealed()) {
       pending = false;
       const data = progress();
-      const stopsSeen = parseInt(data.slice(15), 16) | (1 << (active - 1));
+      const seen = parseInt(data.slice(15), 16);
+      const stopsSeen = seen | (1 << (active - 1));
       if (stopsSeen === 15) remember(4 /* Train */);
-      else if (data[4 /* Train */] === '0') remember(15 /* Stops */, stopsSeen);
+      else if (data[4 /* Train */] === '0' && seen !== stopsSeen)
+        write(data.slice(0, 15) + stopsSeen.toString(16));
     }
   }
   function draw(time = 0) {
