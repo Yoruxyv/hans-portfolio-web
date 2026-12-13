@@ -116,13 +116,12 @@ function mount({ signal, scene, dialog, still }: Visit, ink: ImageBitmap) {
     const seal = sealCanvas.getContext('2d');
     seal?.clearRect(0, 0, 200, 200);
     seal?.drawImage(ink, 22 + active * 144, 2394, 84, 84, 0, 0, 200, 200);
-    const yt = 'https://www.youtube.com/watch?v=' + (m.yt ?? '');
     const urls = [
-      yt + '&t=' + (m.start ?? '') + 's',
-      'https://yorushika.com/lyrics/detail/' + (m.ref ?? '') + '/',
-      'https://open.spotify.com/track/' + (m.spotify ?? ''),
-      'https://music.apple.com/id/song/' + (m.apple ?? ''),
-      yt,
+      (m.yt ?? '') + '&t=' + (m.start ?? '') + 's',
+      m.ref,
+      m.spotify,
+      m.apple,
+      m.yt,
     ];
     find('.wind-card a').textContent = m.stamp ?? '';
     card.querySelectorAll('a').forEach((a, k) => {

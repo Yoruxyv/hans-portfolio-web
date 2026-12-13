@@ -64,6 +64,15 @@ for (const [path, title, listen] of [
         'href',
         'https://www.youtube.com/watch?v=' + String(cues[i]),
       );
+      const destinations = await card
+        .locator('a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+      expect(destinations[1]).toMatch(
+        /^https:\/\/yorushika\.com\/lyrics\/detail\/\d+\/$/,
+      );
+      expect(destinations[2]).toMatch(/^https:\/\/open\.spotify\.com\/track\/\w{22}$/);
+      expect(destinations[3]).toMatch(/^https:\/\/music\.apple\.com\/id\/song\/\d+$/);
+      expect(destinations[4]).toBe(destinations[0]?.split('&')[0]);
       await expect(card.locator('.wind-links a')).toHaveText([
         'Spotify',
         'Apple Music',
