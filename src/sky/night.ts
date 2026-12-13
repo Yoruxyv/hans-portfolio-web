@@ -1,3 +1,4 @@
+import type * as SkyEncounters from './encounters';
 import { sequence } from '@/shared/sequence';
 import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
@@ -50,7 +51,13 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   let launchCount = 0,
     lastLaunch = -1000;
   const shots: Shot[] = [];
-  let pressed: (Point & { time: number; scrolled: boolean }) | null = null;
+  let encounters: SkyEncounters.EncounterLayer | undefined;
+  let requested = false;
+  let down: PointerEvent | null = null;
+  const controlSelector =
+    'a,button,input,select,textarea,label,summary,details,dialog,[role=button],[role=link],[contenteditable],[data-no-sky],p,h1,h2,h3,h4,li,dt,dd,time';
+  const excluded = (target: EventTarget | null) =>
+    !(target instanceof Element) || !!target.closest(controlSelector);
   let stars: (typeof masterStars)[number][] = [];
   const sprites: SpritePair[] = [];
   const renderedStars: Starlight[] = [];
@@ -72,8 +79,6 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   const text = document.querySelectorAll('[data-sky-text]');
   const paintedScene = document.querySelector('.painted-scene');
   const heroSection = byId('top');
-  const controlSelector =
-    'a,button,input,select,textarea,label,summary,details,dialog,[role=button],[role=link],[contenteditable],[data-no-sky],p,h1,h2,h3,h4,li,dt,dd,time';
   const random = sequence(147203);
   const masterStars = Array.from({ length: 250 }, (_, index) => {
     const bright = index % 29 === 0;
@@ -98,13 +103,6 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
       bright,
     };
   });
-  // Nearby stars on one depth plane, all within the minimum viewport count.
-  const constellations = [
-    [6, 51, 36, 33, 63, 18],
-    [32, 74, 2, 71, 65],
-    [37, 16, 1, 64],
-    [48, 66, 69, 60, 54],
-  ].map((path) => path.flatMap((index) => masterStars[index] ?? []));
   function data(name: string, value: string | boolean | number) {
     const string = String(value);
     for (const dataset of datasets)
@@ -165,17 +163,61 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     data('pixelRatio', dpr);
     resizeDirty = false;
   }
-  function updateGeometry() {
-    if (signal.aborted) return;
-    if (resizeDirty) resizeViewport();
-    hero = width <= 800 ? paintedScene : heroSection;
-    const bottom = clamp(hero?.getBoundingClientRect().bottom ?? 0, 0, height + 120);
+  // The hero needs the base starfield on phones. Defer lower-sky code until
+  // the first scroll, including deep links, without starting a second clock.
+  function loadEncounters() {
+    if (requested || !context) return;
+    if (!scrollY || heroBottom >= height - 12) return;
+    requested = true;
+    import('./encounters').then(attachEncounters).catch(() => {
+      if (!signal.aborted) data('encounters', 'unavailable');
+    });
+  }
+  function attachEncounters({ mountEncounters }: typeof SkyEncounters) {
+    if (signal.aborted || !context) return;
+    encounters = mountEncounters({
+      signal,
+      layer,
+      excluded,
+      context,
+      pointer,
+      sprites,
+      renderedStars,
+      read: () => ({
+        width,
+        height,
+        heroBottom,
+        stars,
+        elapsed,
+        enabled,
+        scrollOffset,
+        rolling: enabled && Math.abs(scrollTarget - scrollOffset) > 10,
+        shooting: shots.length > 0,
+        nextMeteor,
+      }),
+      defer: () => {
+        nextMeteor = Math.max(nextMeteor, elapsed + 1.1);
+      },
+      launchStar,
+      schedule,
+      readability,
+      data,
+    });
+    data('encounters', 'ready');
+    layoutDirty = true;
+    schedule();
+  }
+  function measureTextZones() {
     textZones.length = 0;
     for (const node of text) {
       const box = node.getBoundingClientRect();
       if (!box.width || !box.height) continue;
       if (box.bottom > 0 && box.top < height) textZones.push(box);
     }
+  }
+  function measureHero() {
+    hero = width <= 800 ? paintedScene : heroSection;
+    const bottom = clamp(hero?.getBoundingClientRect().bottom ?? 0, 0, height + 120);
     if (bottom !== heroBottom) {
       heroBottom = bottom;
       layer.style.maskImage = bottom
@@ -183,7 +225,15 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
         : 'none';
     }
     data('heroBottom', Math.round(heroBottom));
+  }
+  function updateGeometry() {
+    if (signal.aborted) return;
+    if (resizeDirty) resizeViewport();
+    measureTextZones();
+    measureHero();
     layoutDirty = false;
+    loadEncounters();
+    encounters?.measure();
   }
   function readability(x: number, y: number) {
     let factor = 1;
@@ -263,66 +313,6 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     }
     context.globalAlpha = 1;
   }
-  function paintConstellation(context: CanvasRenderingContext2D) {
-    const phase = ((elapsed % 13) - 2.5) / 7;
-    const fade = Math.min(1, phase * 5, (1 - phase) * 4, (nextMeteor - elapsed) * 1.8);
-    if (fade <= 0 || pauseReason() !== 'none') return;
-    const path = constellations[Math.floor(elapsed / 13) % constellations.length];
-    if (!path) return;
-    const span = Math.min(width * 0.45, height * 0.29);
-    let length = 0;
-    let visibility = 1;
-    let previous: Point | undefined;
-    context.beginPath();
-    for (const star of path) {
-      const point = starPosition(star);
-      if (previous) {
-        const spanLength = Math.hypot(point.x - previous.x, point.y - previous.y);
-        if (spanLength > span) return;
-        length += spanLength;
-        visibility = Math.min(
-          visibility,
-          readability((point.x + previous.x) / 2, (point.y + previous.y) / 2),
-        );
-      }
-      context.lineTo(point.x, point.y);
-      previous = point;
-    }
-    context.globalAlpha = fade * visibility * 0.38;
-    context.strokeStyle = '#c0d8ff';
-    context.lineWidth = 0.8;
-    context.setLineDash([Math.min(1, phase * 2.6) * length, length]);
-    context.stroke();
-    context.setLineDash([]);
-    context.globalAlpha = 1;
-  }
-  function paintPointerArcs(context: CanvasRenderingContext2D) {
-    if (!enabled || !pointer.inside || !finePointer.matches) return;
-    renderedStars.sort((a, b) => b.near - a.near);
-    const count = Math.min(6, renderedStars.length);
-    let traced = 0;
-    for (let index = 0; index < count - 1 && traced < 4; index++) {
-      const a = renderedStars[index],
-        b = renderedStars[index + 1];
-      if (!a || !b) break;
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (distance < 17 || distance > 155) continue;
-      const midX = (a.x + b.x) / 2,
-        midY = (a.y + b.y) / 2;
-      const bend = Math.min(17, distance * 0.18) * (traced ? -1 : 1);
-      const controlX = midX - ((b.y - a.y) / distance) * bend;
-      const controlY = midY + ((b.x - a.x) / distance) * bend;
-      const alpha = Math.min(a.near, b.near) * 0.65 * readability(midX, midY);
-      context.strokeStyle = 'rgba(229,211,155,' + alpha.toFixed(3) + ')';
-      context.lineWidth = 0.85;
-      context.beginPath();
-      context.moveTo(a.x, a.y);
-      context.quadraticCurveTo(controlX, controlY, b.x, b.y);
-      context.stroke();
-      traced++;
-    }
-    data('nearbyStars', count);
-  }
   function bezier(path: Arc, t: number) {
     const k = 1 - t;
     return {
@@ -380,12 +370,12 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     const startY = clamp(y, Math.max(48, heroBottom), height - 28);
     return makePath(startX, startY, startX > width * 0.5 ? -1 : 1, 1);
   }
-  function launchStar(x?: number, y?: number) {
+  function launchStar(x?: number, y?: number, route?: Arc) {
     if (signal.aborted || !enabled || document.hidden || !context) return false;
     if (layoutDirty) updateGeometry();
     const now = performance.now();
     if (now - lastLaunch < 180) return false;
-    const path = choosePath(x, y);
+    const path = route ?? choosePath(x, y);
     if (!path) return false;
     lastLaunch = now;
     shots.push({
@@ -453,12 +443,13 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     try {
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
-      if (!heroBottom && !shots.length) paintConstellation(context);
       paintStars(context);
-      paintPointerArcs(context);
+      encounters?.links();
       paintShots(context);
+      encounters?.paint();
       layer.classList.toggle('is-ready', true);
     } catch {
+      encounters?.dispose();
       context = null;
       layer.classList.remove('is-ready');
       sync();
@@ -504,10 +495,12 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     scrollOffset += (scrollTarget - scrollOffset) * smooth;
     scrollImpulse *= Math.exp(-dt * 4.5);
     moveStars(dt);
-    if (elapsed >= nextMeteor && !shots.length) {
-      nextMeteor = elapsed + meteorInterval();
-      launchStar();
-    }
+    if (elapsed >= nextMeteor) tryMeteor();
+  }
+  function tryMeteor() {
+    if (shots.length || encounters?.busy()) return;
+    nextMeteor = elapsed + meteorInterval();
+    launchStar();
   }
   function tick(timestamp: number) {
     frame = 0;
@@ -525,6 +518,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     schedule();
   }
   function scrollChanged() {
+    down = null;
     const y = scrollY;
     if (enabled) {
       scrollImpulse = clamp(scrollImpulse + (y - scrollTarget) * 0.006, -2.2, 2.2);
@@ -533,7 +527,6 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
       scrollImpulse = 0;
     }
     layoutDirty = true;
-    if (pressed) pressed.scrolled = true;
     schedule();
   }
   function sizeChanged() {
@@ -558,33 +551,22 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     pointer.targetX = pointer.targetY = 0;
     data('nearbyStars', 0);
   }
-  function pointerDown(event: PointerEvent) {
-    pressed =
-      event.button === 0 || event.pointerType === 'touch'
-        ? {
-            x: event.clientX,
-            y: event.clientY,
-            time: performance.now(),
-            scrolled: false,
-          }
-        : null;
+  // Keep the original shooting star available above the first scroll and
+  // if the optional artwork cannot be downloaded.
+  function fallbackClick(e: MouseEvent) {
+    const start = down;
+    down = null;
+    if (!start || encounters) return;
+    if (excluded(e.target) || !isTap(start, e)) return;
+    if (getSelection()?.toString().trim()) return;
+    launchStar(e.clientX, e.clientY);
   }
-  function clicked(event: MouseEvent) {
-    const gesture = pressed;
-    pressed = null;
-    if (event.defaultPrevented || event.button !== 0 || event.detail === 0) return;
-    const target = event.target instanceof Element ? event.target : null;
-    if (!target || target.closest(controlSelector)) return;
-    if (
-      gesture &&
-      (gesture.scrolled ||
-        Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 12 ||
-        performance.now() - gesture.time > 750)
-    )
-      return;
-    const selection = window.getSelection();
-    if (selection && selection.toString().trim()) return;
-    launchStar(event.clientX, event.clientY);
+  function isTap(start: PointerEvent, end: MouseEvent) {
+    if (!end.detail || end.defaultPrevented) return false;
+    return (
+      end.timeStamp - start.timeStamp <= 750 &&
+      Math.hypot(start.clientX - end.clientX, start.clientY - end.clientY) <= 12
+    );
   }
   function visibilityChanged() {
     sync();
@@ -597,6 +579,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     if (enabled === value) return;
     enabled = value;
     if (!enabled) {
+      encounters?.finish();
       shots.length = 0;
       data('activeShotCount', 0);
       pointerLeft();
@@ -616,9 +599,25 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     on(window, 'scroll', scrollChanged, passive);
     on(window, 'resize', sizeChanged, passive);
     on(document, 'pointermove', pointerMoved, passive);
+    on(
+      document,
+      'pointerdown',
+      (e) => {
+        down =
+          !encounters && e.isPrimary && !e.button && !excluded(e.target) ? e : null;
+      },
+      passive,
+    );
+    on(
+      document,
+      'pointercancel',
+      () => {
+        down = null;
+      },
+      passive,
+    );
+    on(document, 'click', fallbackClick, passive);
     on(document.documentElement, 'pointerleave', pointerLeft, passive);
-    on(document, 'pointerdown', pointerDown, passive);
-    on(document, 'click', clicked, passive);
     on(document, 'visibilitychange', visibilityChanged);
     on(finePointer, 'change', pointerLeft);
     observeSize(
@@ -636,6 +635,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   const controls = {
     setMotion: motion,
     launchStar,
+    send: () => encounters?.send() ?? launchStar(),
     dispose() {
       if (signal.aborted) return;
       lifetime.abort();

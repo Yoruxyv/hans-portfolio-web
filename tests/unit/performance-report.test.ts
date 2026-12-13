@@ -1,4 +1,8 @@
-import { audioIssues, budgetIssues } from '../../scripts/quality/performance-contract';
+import {
+  audioIssues,
+  budgetIssues,
+  encounterIssues,
+} from '../../scripts/quality/performance-contract';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -431,4 +435,18 @@ it('allows only Train its measured scripts and recording lengths', () => {
     expect(
       audioIssues({ ...audio, [key]: audio[key] + 1 }, files, 167936),
     ).toHaveLength(1);
+});
+
+it('charges lower-sky encounters to one bounded deferred script', () => {
+  const limit = { files: 1, js: 20480, decodedJs: 49152 };
+  expect(encounterIssues(limit)).toEqual([]);
+  for (const change of [
+    { files: 2 },
+    { js: 0 },
+    { js: 20481 },
+    { decodedJs: 49153 },
+    { decodedJs: NaN },
+  ]) {
+    expect(encounterIssues({ ...limit, ...change })).toHaveLength(1);
+  }
 });

@@ -814,3 +814,55 @@
   right: 8px;
   z-index: 2;
 }
+
+/* Keyboard and touch access to the same painted star. */
+.sky-whisper:not([hidden]) {
+  display: block;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  cursor: pointer;
+  pointer-events: none;
+  outline: none;
+}
+.sky-whisper[data-star]:not([hidden]) {
+  pointer-events: auto;
+}
+.sky-whisper[data-star]:focus-visible {
+  outline: 2px solid #ffe6a4;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 1px #08132c;
+}
+body.sky-art-hover {
+  cursor: pointer;
+}
+@media (forced-colors: active) {
+  .sky-whisper:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .sky-whisper[data-star]::before {
+    content: '';
+    display: block;
+    margin: auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ButtonText;
+  }
+}
+@media print {
+  .sky-whisper:not([hidden]) {
+    display: none;
+  }
+}

@@ -90,7 +90,7 @@ function mountPage() {
 
   for (const button of starButtons) {
     on(button, 'click', () => {
-      if (motion()) night?.launchStar();
+      if (motion()) night?.send();
     });
   }
   if (toggle)

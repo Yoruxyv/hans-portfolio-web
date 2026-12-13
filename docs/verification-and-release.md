@@ -64,6 +64,12 @@ Moonkeeper keeps the verified compressed WebP for the document lifetime. The 576
 
 Run `npx --no-install tsx scripts/quality/performance-report.ts dist` to inspect the inventory with the build's `PORTFOLIO_BASE`. Run `npm run test:e2e -- performance.spec.ts nursery-loading.spec.ts visitor.spec.ts moonkeeper.spec.ts wind.spec.ts train.spec.ts` to check actual requests, retries and lifecycle. Expect zero unselected experience requests and zero new responses on same-document reopen. Inspect the module graph for delayed work beyond the observation window. Count paused canvases toward the 4 million mobile and 6 million desktop pixel limits. Measure offscreen surfaces and textures separately. Visible living art continues animating. Hidden and disposed scenes must stop.
 
+### Lower sky
+
+The first scroll that exposes the lower sky loads one procedural drawing module. It has its own 20 KiB Brotli and 48 KiB decoded JS limits, with no separate media requests. The startup and village activation limits above still apply. The module shares the existing night canvas, frame clock, pause and disposal lifecycle.
+
+Listen on `document` for `portfolio:sky-discovery`. Each deliberate transformation emits a frozen `detail` object with a `discovery` string of `wandering-planet`, `letter-to-the-stars`, `golden-comet`, `sky-ray`, `wind-kite` or `lantern-jelly`. The two-step discoveries emit `last-swallow` when the feather reunites the birds and `answering-star` when the light returns. Appearance, recall, scrolling, dismissal and automatic shooting stars do not count. A new encounter can emit the same value again. Nothing is stored.
+
 ## Windows Astro compiler file lock
 
 If Windows reports `EPERM` for a file under `node_modules/@astrojs/compiler` during install or verification, stop the dev server, preview and test commands for this checkout with `Ctrl+C`. Close this workspace in VS Code to release its Astro and TypeScript language servers. If the error persists, use Resource Monitor’s **CPU → Associated Handles** search with the filename from the error to identify the owner, then exit that specific process normally.

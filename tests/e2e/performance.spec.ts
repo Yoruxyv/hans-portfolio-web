@@ -81,11 +81,16 @@ for (const order of orders)
       if (order === orders[0])
         await page.waitForFunction(() => performance.now() >= 10000);
       expect(screenshots).toEqual([]);
+      // The lower sky is its own selection, independent of a village visit.
+      generation++;
+      events.push({ kind: 'select', owner: 'encounters', generation });
       await page.locator('[data-inspect]').first().scrollIntoViewIfNeeded();
       await expect.poll(() => screenshots.length).toBeGreaterThan(0);
       await page.evaluate(() => {
         scrollTo({ top: 0, behavior: 'instant' });
       });
+      await page.waitForLoadState('networkidle');
+      events.push({ kind: 'close', generation });
       const cached = new Set<string>();
       for (const owner of [...order, ...order]) {
         const opener = page.locator(`[aria-controls="${owner}-dialog"]`);
