@@ -5,6 +5,7 @@ import {
   approvedBrandMarks,
   approvedTechnologies,
 } from '../fixtures/approved-technologies';
+import { clickVillageWindow } from './village-window';
 
 for (const { id, card } of projectContent.projects.filter(
   ({ highlighted }) => highlighted,
@@ -566,7 +567,7 @@ test('the window star leaves native dialog interaction available', async ({ page
   const desk = page.locator('#desk-dialog');
   const close = desk.getByRole('button', { name: 'Close work note' });
 
-  await windowButton.click();
+  await clickVillageWindow(windowButton);
   await expect(desk).toHaveCSS('animation-name', 'night-open');
   await expect(close).toBeFocused();
   await page.keyboard.press('Tab');
