@@ -173,28 +173,30 @@ function mount({ signal, scene, dialog, still }: Visit, ink: ImageBitmap) {
       e.target instanceof HTMLButtonElement ? buttons.indexOf(e.target) : nearest(x, y);
     touch(i, x < (bells[i]?.x ?? 0) ? 1 : -1);
   });
+  function nudge(px: number, py: number, dx: number) {
+    const b = bells[nearest(px, py)];
+    if (b && !fixed() && Math.hypot(px - b.x, py - b.y) < 1.4 * b.s)
+      b.v += Math.max(-0.08, Math.min(0.08, dx / 200));
+  }
+  function sweep(dx: number, dy: number, horizontal: boolean) {
+    const steps = Math.min(70, Math.ceil(Math.hypot(dx, dy) / 12));
+    for (let k = 1; k <= steps; k++) {
+      const tx = x + (dx * k) / steps;
+      const i = horizontal
+        ? bells.reduce((a, b) => (Math.abs(tx - a.x) < Math.abs(tx - b.x) ? a : b)).i
+        : nearest(tx, y + (dy * k) / steps);
+      touch(i, dx < 0 ? -1 : 1);
+    }
+  }
   function brush(e: PointerEvent) {
+    if (pointer !== undefined && e.pointerId !== pointer) return;
     const r = field.getBoundingClientRect(),
       px = e.clientX - r.left,
       py = e.clientY - r.top;
     const dx = px - x,
       dy = py - y;
-    if (pointer === undefined) {
-      const b = bells[nearest(px, py)];
-      if (b && !fixed() && Math.hypot(px - b.x, py - b.y) < 1.4 * b.s)
-        b.v += Math.max(-0.08, Math.min(0.08, dx / 200));
-    } else if (e.pointerId === pointer) {
-      const steps = Math.min(70, Math.ceil(Math.hypot(dx, dy) / 12));
-      for (let k = 1; k <= steps; k++) {
-        const tx = x + (dx * k) / steps;
-        const i =
-          r.width < 0.8 * r.height && Math.abs(dx) > Math.abs(dy)
-            ? bells.reduce((a, b) => (Math.abs(tx - a.x) < Math.abs(tx - b.x) ? a : b))
-                .i
-            : nearest(tx, y + (dy * k) / steps);
-        touch(i, dx < 0 ? -1 : 1);
-      }
-    } else return;
+    if (pointer === undefined) nudge(px, py, dx);
+    else sweep(dx, dy, r.width < 0.8 * r.height && Math.abs(dx) > Math.abs(dy));
     x = px;
     y = py;
   }

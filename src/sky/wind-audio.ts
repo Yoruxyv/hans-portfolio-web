@@ -108,6 +108,14 @@ export function mix(ctx: AudioContext) {
     room.buffer = ir;
     returnBus.connect(room).connect(gain(0.36)).connect(out);
   }
+  function makeRoomForChime(t: number) {
+    while ((chimes[0]?.end ?? Infinity) < t) chimes.shift();
+    if (chimes.length < 10) return;
+    const oldest = chimes.shift();
+    if (!oldest) return;
+    oldest.v.gain.setTargetAtTime(0, t, 0.009);
+    for (const s of oldest.nodes) s.stop(t + 0.065);
+  }
   function bell(hz: number, pan: number, force = 1, at = ctx.currentTime) {
     const t = Math.max(ctx.currentTime, at),
       f = hz * range(0.9993, 1.0007),
@@ -120,13 +128,7 @@ export function mix(ctx: AudioContext) {
       p = position(pan * 0.89);
     v.connect(p).connect(out);
     v.connect(returnBus);
-    while ((chimes[0]?.end ?? Infinity) < t) chimes.shift();
-    if (chimes.length >= 10) {
-      const oldest = chimes.shift();
-      if (!oldest) return;
-      oldest.v.gain.setTargetAtTime(0, t, 0.009);
-      for (const s of oldest.nodes) s.stop(t + 0.065);
-    }
+    makeRoomForChime(t);
     const note: Note = { v, nodes: [], end: t + 3.55 };
     chimes.push(note);
     const bright = range(0.73, 1.08),

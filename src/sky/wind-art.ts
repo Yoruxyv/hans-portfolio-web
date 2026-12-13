@@ -220,6 +220,9 @@ export function windArt(
     valley(dt);
     weather();
     for (const b of bells) bell(b, dt);
+    paintDust(dt);
+  }
+  function paintDust(dt: number) {
     for (let index = dust.length - 1; index >= 0; index--) {
       const p = dust[index];
       if (!p) continue;
