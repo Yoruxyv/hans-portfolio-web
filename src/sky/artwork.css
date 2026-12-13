@@ -596,10 +596,10 @@
   .desk-dialog > p:nth-child(5) {
     --desk-reveal-offset: 135ms;
   }
-  .desk-dialog > .desk-links {
+  .desk-dialog > .desk-signoff {
     --desk-reveal-offset: 180ms;
   }
-  .desk-dialog > .desk-signoff {
+  .desk-dialog > .desk-links {
     --desk-reveal-offset: 225ms;
   }
   @supports (overlay: auto) {
@@ -646,18 +646,43 @@
   padding: 32px;
   box-shadow: 0 25px 110px #030817bd;
 }
+#desk-dialog {
+  background:
+    radial-gradient(circle at 40px 54px, #ffb34126, transparent 92px),
+    radial-gradient(ellipse at top left, #e89a5a18, transparent 55%), #0c1830;
+}
 .desk-top {
   display: flex;
   justify-content: space-between;
   gap: 15px;
   align-items: center;
-  margin-bottom: 25px;
+  margin-bottom: 16px;
 }
 .desk-kicker {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: #d5c18c;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #e4cc94;
   text-transform: uppercase;
+}
+.desk-kicker::before {
+  content: '';
+  flex: 0 0 14px;
+  height: 18px;
+  background: #ffe1a0;
+  clip-path: polygon(
+    50% 0,
+    62% 39%,
+    100% 50%,
+    62% 61%,
+    50% 100%,
+    38% 61%,
+    0 50%,
+    38% 39%
+  );
 }
 .desk-dialog h2 {
   font-family: var(--serif);
@@ -674,23 +699,50 @@
   line-height: 1.9;
   margin-top: 18px;
 }
-.desk-dialog .desk-links {
+#desk-title {
+  font-size: clamp(31px, 7vw, 38px);
+  color: #fff1d6;
+}
+#desk-dialog > p {
+  font-size: clamp(15px, 3vw, 16px);
+  color: #c7d3e7;
+  line-height: 1.75;
+  margin-top: 15px;
+  text-wrap: pretty;
+}
+#desk-dialog .desk-signoff {
+  font: italic 28px/1.2 var(--serif);
+  color: #f3d393;
+  margin-top: 18px;
+}
+#desk-dialog .desk-signoff::before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: #f3d39399;
+}
+.desk-links {
   display: flex;
-  gap: 21px;
+  gap: 4px 24px;
   flex-wrap: wrap;
-  margin-top: 26px;
+  margin-top: 22px;
+  border-top: 1px solid #b9cff52b;
+  padding-top: 12px;
 }
 .desk-links a {
-  color: #e6d5a7;
+  color: #c0d5f6;
   font-size: 14px;
-  border-bottom: 1px solid #e6d5a744;
-  padding: 5px 0;
+  text-decoration: underline #a6c6f570;
+  text-underline-offset: 0.32em;
+  padding: 10px 0;
 }
-.desk-signoff {
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 21px !important;
-  color: #ddc99b !important;
+.desk-links a:is(:hover, :focus-visible) {
+  color: #ffdf9f;
+  text-decoration-color: currentColor;
+  outline-color: #f6d898;
 }
 @media (max-width: 800px) {
   .sky-discovery-village {

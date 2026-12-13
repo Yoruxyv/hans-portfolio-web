@@ -29,6 +29,7 @@ const { name, windowNote } = localizedProfile(locale);
   {windowNote.paragraphs.map((paragraph) => (
     <p>{paragraph}</p>
   ))}
+  <p class="desk-signoff">{name.given}.</p>
   <div class="desk-links">
     <a href="#projects" data-desk-jump>
       {windowNote.workLabel}
@@ -37,5 +38,4 @@ const { name, windowNote } = localizedProfile(locale);
       {windowNote.contributionsLabel}
     </a>
   </div>
-  <p class="desk-signoff">{name.given}.</p>
 </dialog>
