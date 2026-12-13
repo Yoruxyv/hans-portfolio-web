@@ -17,6 +17,7 @@ const mime: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
   '.avif': 'image/avif',
   '.svg': 'image/svg+xml',
 };

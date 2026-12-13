@@ -50,13 +50,23 @@ const pageModules = [
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
   (name) => 'src/sky/' + name + '.ts',
 );
+const sounds = ['grove', 'bird', 'rain', 'bugs', 'summer', 'festival', 'dry'];
 const markers = new Map([
+  ['wind', 'class="wind-field"'],
   ['nursery', 'data-passages'],
   ['visitor', 'id="mv-kitten"'],
   ['moonkeeper', 'class="moonkeeper-field"'],
 ]);
 const experiences = [...markers.keys()];
 const modules = new Map<string, string>([
+  ['src/shared/wind.webp', 'wind'],
+  ...['wind', 'wind-art', 'wind-sound'].map(
+    (name) => ['src/sky/' + name + '.ts', 'wind'] as const,
+  ),
+  ...['wind-audio', 'wind-recordings'].map(
+    (name) => ['src/sky/' + name + '.ts', 'wind-audio'] as const,
+  ),
+  ...sounds.map((name) => ['src/shared/wind/' + name + '.mp3', 'wind-audio'] as const),
   ['src/sky/experience.ts', 'experience'],
   ['src/shared/moonkeeper.webp', 'moonkeeper'],
   ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
@@ -120,6 +130,8 @@ type Report = ReturnType<typeof performanceReport>;
 type Route = Report['routes'][number];
 type Distribution = ReturnType<typeof performanceAccounting>['distribution'][number];
 
+export const windTextureLimit = 256 * 1024;
+
 export function budgetIssues(routes: Route[], owner: Distribution) {
   const issues: string[] = [];
   const check = (label: string, value: number, limit: number) => {
@@ -134,18 +146,36 @@ export function budgetIssues(routes: Route[], owner: Distribution) {
     check(r.file + ' decoded JS', r.javascript.raw, 34816);
     check(r.file + ' decoded CSS', r.stylesheets.raw, 81920);
   }
+  const wind = owner.owner === 'wind';
+  if (wind) check('Wind texture', owner.total.binary, windTextureLimit);
   for (const r of owner.routes) {
     check(r.file + ' activation JS', r.js, 5120);
     check(r.file + ' decoded activation JS', r.decodedJs, 16384);
     check(r.file + ' activation CSS', r.css, 3072);
     check(r.file + ' localized data', r.data, 8192);
     check(r.file + ' activation text', r.text, 16384);
-    check(r.file + ' activation total', r.brotli, 81920);
+    check(r.file + ' activation total', r.brotli, wind ? 272 * 1024 : 81920);
   }
   check(owner.owner + ' distribution text', owner.total.text, 32768);
   return issues;
 }
 
+export function audioIssues(
+  total: Pick<Distribution['total'], 'binary' | 'js' | 'decodedJs'>,
+  lengths: number[],
+) {
+  const valid = (n: number, max: number) =>
+    Number.isSafeInteger(n) && n > 0 && n <= max;
+  if (
+    lengths.length !== sounds.length ||
+    lengths.some((n) => !valid(n, 160 * 1024)) ||
+    !valid(total.binary, 840 * 1024) ||
+    !valid(total.js, 3584) ||
+    !valid(total.decodedJs, 8192)
+  )
+    return ['Deferred Wind audio exceeds budget'];
+  return [];
+}
 function one(paths: string[], rule: RegExp) {
   const matches = paths.filter((path) => rule.test(path));
   if (matches.length !== 1 || !matches[0])
@@ -172,17 +202,27 @@ function validateRoute(route: Route) {
     throw new Error('Unexpected entry or preload for ' + route.file);
 }
 
-function checkImports(report: Report, scripts: Set<string>) {
+function checkImports(
+  report: Report,
+  scripts: Set<string>,
+  sound: string,
+  wind: string,
+) {
+  let expectedSound = true;
   const isEntry = (path: string) => report.routes.every((r) => r.entry.includes(path));
   for (const module of report.modules) {
     for (const to of module.dynamic) {
+      if (module.path === wind && to === sound && expectedSound) {
+        expectedSound = false;
+        continue;
+      }
       if (!isEntry(module.path) || !scripts.delete(to))
         throw new Error('Unexpected dynamic import ' + to);
     }
     if (module.eager.some((path) => !isEntry(path)))
       throw new Error('Unexpected static dependency ' + module.path);
   }
-  if (scripts.size) throw new Error('Missing activation module');
+  if (scripts.size || expectedSound) throw new Error('Missing activation module');
 }
 
 function ownership(
@@ -246,7 +286,16 @@ function ownership(
       assign(scene, name, route.file);
     }
   }
-  checkImports(report, scripts);
+  assign(one(paths, /^_astro\/wind\.[\w-]{8}\.webp$/), 'wind');
+  const audio = one(paths, /^_astro\/wind-audio\.[\w-]{8}\.js$/);
+  assign(audio, 'wind-audio');
+  sounds.forEach((name) => {
+    assign(
+      one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.mp3$')),
+      'wind-audio',
+    );
+  });
+  checkImports(report, scripts, audio, one(paths, /^_astro\/wind\.[\w-]{8}\.js$/));
   return {
     files,
     modules,
@@ -287,18 +336,32 @@ function checkFragment(body: string, path: string, owner: string) {
     throw new Error('Invalid localized fragment ' + path);
 }
 
-function checkTexture(report: Report, review: Ownership, path: string, body: string) {
+function checkTexture(
+  report: Report,
+  review: Ownership,
+  path: string,
+  body: string,
+  owner: string,
+) {
   const media = report.modules.find((m) => m.path === path)?.media ?? [];
-  const image = review.files.get(media[0] ?? '');
   if (
-    media.length !== 1 ||
-    image?.owner !== 'moonkeeper' ||
-    !body.includes('sha256-' + Buffer.from(image.sha256, 'hex').toString('base64'))
+    new Set(media).size !== media.length ||
+    media.length !== (owner === 'wind-audio' ? sounds.length : 1)
   )
-    throw new Error('Invalid Moonkeeper texture reference');
+    throw new Error('Missing ' + owner + ' media');
+  for (const url of media) {
+    const asset = review.files.get(url);
+    if (
+      asset?.owner !== owner ||
+      !body.includes('sha256-' + Buffer.from(asset.sha256, 'hex').toString('base64'))
+    )
+      throw new Error('Invalid ' + owner + ' media integrity');
+  }
 }
 
 function checkSceneOwnership(body: string, path: string, owner: string) {
+  if (owner !== 'wind' && /data-wind[ =>]|wind-(?:card|field|motion|story)/.test(body))
+    throw new Error('Wind content leaked into ' + path);
   if (
     owner !== 'moonkeeper' &&
     /data-moonkeeper|moonkeeper-(?:field|caption|motion)|data-(?:shore|rays|loops)=/.test(
@@ -331,8 +394,11 @@ function checkSources(
     if (!asset || !/\.(?:css|js|html|txt)$/.test(path)) continue;
     const body = readFileSync(join(directory, path), 'utf8');
     checkSceneOwnership(body, path, asset.owner);
-    if (asset.owner === 'moonkeeper' && path.endsWith('.js'))
-      checkTexture(report, review, path, body);
+    if (
+      ['wind', 'wind-audio', 'moonkeeper'].includes(asset.owner) &&
+      path.endsWith('.js')
+    )
+      checkTexture(report, review, path, body, asset.owner);
     if (path.endsWith('.css')) checkCss(body, base, path, review, asset.owner);
     checkFragment(body, path, asset.owner);
   }
@@ -348,6 +414,14 @@ export function checkPerformance(
   const report = performanceReport(directory, base);
   const review = ownership(report, new Map(built.files), base, fixture);
   const { issues, distribution } = performanceAccounting(report, built.graph, review);
+  const audio = distribution.find((item) => item.owner === 'wind-audio');
+  if (!audio) throw new Error('Missing Wind audio');
+  issues.push(
+    ...audioIssues(
+      audio.total,
+      report.files.filter((item) => item.path.endsWith('.mp3')).map((item) => item.raw),
+    ),
+  );
   const activations = experiences.map((name) => {
     const owner = distribution.find((item) => item.owner === name);
     if (!owner) throw new Error('Missing ' + name + ' distribution');
@@ -356,5 +430,5 @@ export function checkPerformance(
   });
   if (issues.length) throw new Error(issues.join('\n'));
   checkSources(directory, report, review, base);
-  return { report, activations, review };
+  return { report, activations, review, audio: audio.total };
 }

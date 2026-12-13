@@ -1,4 +1,4 @@
-import { budgetIssues } from '../../scripts/quality/performance-contract';
+import { audioIssues, budgetIssues } from '../../scripts/quality/performance-contract';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -380,4 +380,30 @@ it('charges shared code on every cold path and rejects sibling or stale traffic'
     'Unselected resource: scene.js',
     'Unselected resource: id.txt',
   ]);
+});
+
+it('isolates the Wind texture allowance and keeps the existing activation text limits', () => {
+  const { distribution } = performanceAccounting(approved, chunks, ownership);
+  const scene = distribution.find((item) => item.owner === 'scene');
+  const activation = scene?.routes[0];
+  if (!scene || !activation) throw new Error('Missing scene');
+  const wind = { ...scene, owner: 'wind' };
+  wind.total.binary = 262144;
+  activation.brotli = 278528;
+  expect(budgetIssues([], wind)).toEqual([]);
+  expect(budgetIssues([], scene)).toHaveLength(1);
+  wind.total.binary++;
+  activation.brotli++;
+  activation.text = 16385;
+  expect(budgetIssues([], wind)).toHaveLength(3);
+});
+
+it('caps separately activated field recordings and their decoder', () => {
+  const limits = { binary: 860160, js: 3584, decodedJs: 8192 };
+  const files = [163840, 116000, 116000, 116000, 116000, 116000, 116320];
+  expect(audioIssues(limits, files)).toEqual([]);
+  for (const key of ['binary', 'js', 'decodedJs'] as const)
+    expect(audioIssues({ ...limits, [key]: limits[key] + 1 }, files)).toHaveLength(1);
+  expect(audioIssues(limits, files.slice(1))).toHaveLength(1);
+  expect(audioIssues(limits, [163841, ...files.slice(1)])).toHaveLength(1);
 });

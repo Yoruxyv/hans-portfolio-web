@@ -647,6 +647,10 @@
     left: var(--compact-x, var(--window-x));
     top: var(--compact-y, var(--window-y));
   }
+  [aria-controls='wind-dialog']:is(:hover, :focus-visible) .discovery-label {
+    left: -22px;
+    transform: none;
+  }
   .sky-discovery-village::before {
     opacity: 0.92;
   }
