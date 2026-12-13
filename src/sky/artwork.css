@@ -393,30 +393,39 @@
   transition: none;
   animation: var(--ambient);
 }
-/* A separate animation starts a fresh glint on the first return to the village. */
+/* Opening an empty Atlas counts as discovery. Unread pages take precedence. */
+#belfry[data-found]::before {
+  animation: var(--found);
+}
 #belfry[data-unread]::before {
   animation: var(--unread);
-}
-#belfry.first::before {
-  animation-delay: 350ms;
 }
 [data-art-motion='paused'] #belfry::before {
   animation-play-state: paused;
   visibility: hidden;
 }
+/* Keep the same 480ms rise and roughly one-second flash at each cadence. */
 @keyframes belfry-catch {
-  2% {
+  8% {
     opacity: 0.82;
   }
-  4.5% {
+  18% {
+    opacity: 0;
+  }
+}
+@keyframes belfry-rest {
+  2.666667% {
+    opacity: 0.82;
+  }
+  6% {
     opacity: 0;
   }
 }
 @keyframes belfry-glint {
-  3% {
+  9.6% {
     opacity: 1;
   }
-  6% {
+  19.2% {
     opacity: 0;
   }
 }

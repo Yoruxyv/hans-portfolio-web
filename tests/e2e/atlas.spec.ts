@@ -98,7 +98,7 @@ test('the unmarked belfry retains its touch target and keyboard focus', async ({
   await expect(button).toHaveCSS('outline-style', 'solid');
 });
 
-test('the belfry catches light briefly before discovery and while unread', async ({
+test('the belfry glints after three seconds and follows the Atlas discovery state', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -110,6 +110,7 @@ test('the belfry catches light briefly before discovery and while unread', async
       return {
         name: css.animationName,
         delay: css.animationDelay,
+        duration: css.animationDuration,
         state: css.animationPlayState,
         opacity: css.opacity,
         visibility: css.visibility,
@@ -133,24 +134,42 @@ test('the belfry catches light briefly before discovery and while unread', async
   await button.hover();
   expect(await reflection()).toMatchObject({
     name: 'belfry-catch',
+    delay: '3s',
+    duration: '6s',
     opacity: '0',
     pointerEvents: 'none',
   });
-  expect(await sample([8000, 8480, 9080, 20000, 32480, 33080])).toEqual([
+  expect(await sample([3000, 3480, 4080, 7000, 9480, 10080])).toEqual([
     0, 0.82, 0, 0, 0.82, 0,
   ]);
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
+  await expect
+    .poll(reflection)
+    .toMatchObject({ state: 'paused', visibility: 'hidden' });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect
+    .poll(reflection)
+    .toMatchObject({ state: 'running', visibility: 'visible' });
+  await enter(page);
+  await exit(page);
+  await expect
+    .poll(reflection)
+    .toMatchObject({ name: 'belfry-rest', duration: '18s', delay: '3s' });
   await enter(page, 'wind');
   await page.locator('.wind-field button').first().press('w');
   await expect(button).toHaveAttribute('data-unread', '');
   expect(await reflection()).toMatchObject({
     name: 'belfry-glint',
+    duration: '5s',
     state: 'paused',
     visibility: 'hidden',
   });
   await exit(page);
   await expect
     .poll(reflection)
-    .toMatchObject({ state: 'running', delay: '0.35s', visibility: 'visible' });
+    .toMatchObject({ state: 'running', delay: '3s', visibility: 'visible' });
   await expect
     .poll(async () => Number((await reflection()).opacity), { intervals: [100] })
     .toBeGreaterThan(0);
@@ -158,10 +177,18 @@ test('the belfry catches light briefly before discovery and while unread', async
   await enter(page);
   await exit(page);
   await expect(button).toHaveAttribute('data-unread', '');
-  await expect.poll(reflection).toMatchObject({ state: 'running', delay: '16s' });
-  const samples = await sample([0, 16000, 16480, 16960, 24000, 32480, 32960]);
+  await expect.poll(reflection).toMatchObject({ state: 'running', duration: '5s' });
+  const samples = await sample([0, 3000, 3480, 3960, 6000, 8480, 8960]);
   expect(samples).toEqual([0, 0, 1, 0, 0, 1, 0]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        paused: document.querySelector('#top')?.getAttribute('data-art-motion'),
+      })),
+    )
+    .toMatchObject({ reduced: true, paused: 'paused' });
   await expect
     .poll(reflection)
     .toMatchObject({ state: 'paused', visibility: 'hidden' });
@@ -172,9 +199,15 @@ test('the belfry catches light briefly before discovery and while unread', async
   await expect(button).not.toHaveAttribute('data-unread');
   await exit(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect
-    .poll(reflection)
-    .toMatchObject({ name: 'belfry-catch', opacity: '0', visibility: 'visible' });
+  await expect.poll(reflection).toMatchObject({
+    name: 'belfry-rest',
+    duration: '18s',
+    opacity: '0',
+    visibility: 'visible',
+  });
+  expect(await sample([3000, 3480, 4080, 12480, 21480, 22080])).toEqual([
+    0, 0.82, 0, 0, 0.82, 0,
+  ]);
 });
 
 test('tower stays clear of the windows and fixed actions in every locale', async ({
