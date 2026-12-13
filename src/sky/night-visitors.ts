@@ -403,29 +403,39 @@ export function visitors(
   // sparse opening the glimmer can lean inward to keep its tap area clear.
   let hostStar: Star | null = null;
   function pickStar(box: Opening) {
-    const { stars, width } = view;
+    const kept = hostStar && retainedCenter(hostStar, box);
+    if (kept) return kept;
+    return findHost(box);
+  }
+  function free(p: Point) {
     const { launchPoint, pair } = state;
-    const reserved = pair && pos(pair.a);
-    const free = (p: Point) =>
-      (!reserved || distance(p, reserved) > 50) &&
-      (!launchPoint || distance(p, launchPoint) > 38);
-    const fit = (p: Point) =>
-      at(
-        clamp(p.x, box.x + 23, box.x + box.w - 23),
-        clamp(p.y, box.y + 23, box.y + box.h - 23),
-      );
-    if (hostStar && stars.includes(hostStar)) {
-      const p = pos(hostStar),
-        center = fit(p);
-      if (distance(p, center) < 13 && free(center)) return center;
-    }
+    return (
+      (!pair || distance(p, pos(pair.a)) > 50) &&
+      (!launchPoint || distance(p, launchPoint) > 38)
+    );
+  }
+  function fit(p: Point, box: Opening) {
+    return at(
+      clamp(p.x, box.x + 23, box.x + box.w - 23),
+      clamp(p.y, box.y + 23, box.y + box.h - 23),
+    );
+  }
+  function retainedCenter(star: Star, box: Opening) {
+    if (!view.stars.includes(star)) return null;
+    const p = pos(star);
+    const center = fit(p, box);
+    return distance(p, center) < 13 && free(center) ? center : null;
+  }
+  function findHost(box: Opening) {
+    const { stars, width } = view;
+    const { pair } = state;
     let chosen = null,
       bestScore = -Infinity;
     hostStar = null;
     for (const star of stars) {
       if (star === pair?.a || star === pair?.b) continue;
       const p = pos(star),
-        center = fit(p);
+        center = fit(p, box);
       if (!free(center)) continue;
       const score =
         star.radius * 7 +

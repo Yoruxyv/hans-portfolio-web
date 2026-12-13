@@ -1,11 +1,13 @@
-import type { Night, Point } from './night-field';
+import type { Night } from './night-field';
 // Nearby stars on one depth plane, all within the minimum viewport count.
-const constellations = [
-  [6, 51, 36, 33, 63, 18],
-  [32, 74, 2, 71, 65],
-  [37, 16, 1, 64],
-  [48, 66, 69, 60, 54],
-];
+const constellations = (
+  [
+    [6, 51, 36, 33, 63, 18],
+    [32, 74, 2, 71, 65],
+    [37, 16, 1, 64],
+    [48, 66, 69, 60, 54],
+  ] as const
+).map(([first, ...rest]) => ({ first, rest }));
 export function drawLinks(night: Night) {
   const { context, readability, renderedStars, data } = night;
   const { width, height, stars, elapsed, heroBottom, shooting, enabled, nextMeteor } =
@@ -21,20 +23,20 @@ export function drawLinks(night: Night) {
     const span = Math.min(width * 0.45, height * 0.29);
     let length = 0;
     let visibility = 1;
-    let previous: Point | undefined;
+    let previous = stars[path.first]?.position;
+    if (!previous) return;
     context.beginPath();
-    for (const index of path) {
+    context.moveTo(previous.x, previous.y);
+    for (const index of path.rest) {
       const point = stars[index]?.position;
       if (!point) return;
-      if (previous) {
-        const spanLength = Math.hypot(point.x - previous.x, point.y - previous.y);
-        if (spanLength > span) return;
-        length += spanLength;
-        visibility = Math.min(
-          visibility,
-          readability((point.x + previous.x) / 2, (point.y + previous.y) / 2),
-        );
-      }
+      const segment = Math.hypot(point.x - previous.x, point.y - previous.y);
+      if (segment > span) return;
+      length += segment;
+      visibility = Math.min(
+        visibility,
+        readability((point.x + previous.x) / 2, (point.y + previous.y) / 2),
+      );
       context.lineTo(point.x, point.y);
       previous = point;
     }
