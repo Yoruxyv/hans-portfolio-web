@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { clickVillageWindow } from './village-window';
 
 // A visible visitor has priority over the ambient sky. Dismiss it before
 // checking the background paths, keeping the original clock deadlines.
@@ -379,7 +380,7 @@ test('visibility and persisted page transitions pause and resume the same painti
   await page.goto('./');
   const canvas = page.locator('#living-painting');
   await expect(canvas).toHaveAttribute('data-motion', 'running');
-  await page.locator('#window-discovery').click();
+  await clickVillageWindow(page.locator('#window-discovery'));
   await expect(page.locator('#desk-dialog')).toBeVisible();
   await expect(canvas).toHaveAttribute('data-motion', 'paused');
   await page.keyboard.press('Escape');

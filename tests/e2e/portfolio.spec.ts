@@ -570,7 +570,10 @@ test('the window star leaves native dialog interaction available', async ({ page
   await expect(desk).toHaveCSS('animation-name', 'night-open');
   await expect(close).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(desk.getByRole('link', { name: /^Explore/ })).toBeFocused();
+  const work = desk.getByRole('link', { name: /^Explore/ });
+  await expect(work).toBeFocused();
+  await expect(work).toHaveCSS('outline-style', 'solid');
+  await expect(desk.locator('.desk-signoff + .desk-links a')).toHaveCount(2);
   await expect(desk).toHaveCSS('animation-name', 'none');
   await page.keyboard.press('Escape');
   await expect(windowButton).toBeFocused();
