@@ -30,8 +30,16 @@ export const trainWindow = {
     '--pane-height': '2cqw',
   },
 };
-// The ochre belfry. Only its invisible hit area moves on compact layouts.
-export const atlasWindow = { x: 1069, y: 1175, pane: { '--pane-width': '.72cqw' } };
+// A reflection on the right jamb of the painted belfry. Only the hit area moves.
+export const atlasWindow = {
+  x: 1069,
+  y: 1175,
+  pane: {
+    '--pane-width': '1.25cqw',
+    '--reflection':
+      'radial-gradient(ellipse 24% 37% at 78% 67%, #ffe4a8bf, #efbb653d 55%, transparent)',
+  },
+};
 export const painting = provenance.artwork;
 export const paintingSrcset = painting.delivery.renditions
   .map((asset) => `${media(asset.file)} ${asset.width}w`)

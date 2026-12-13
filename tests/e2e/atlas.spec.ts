@@ -62,106 +62,107 @@ test('the centered folio fits the cover and spread and restores the village', as
   expect(await page.evaluate(() => scrollY)).toBe(offset);
 });
 
-test('the belfry star stays on its dark opening with motion reduced', async ({
+test('the unmarked belfry retains its touch target and keyboard focus', async ({
   page,
 }) => {
   await page.goto('./');
   const button = page.locator(tower);
-  const star = button.locator('svg');
   await expect(button).toHaveAccessibleName('Celestial Atlas');
-  await expect(star).toHaveAttribute('aria-hidden', 'true');
-  await expect(star.locator('path')).toHaveCSS('animation-play-state', 'paused');
+  await expect(button.locator(':scope > *')).toHaveCount(0);
   for (const width of [1440, 820, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     const position = await button.evaluate((el) => {
       const hit = el.getBoundingClientRect();
-      const svg = el.querySelector('svg');
-      if (!svg) throw Error('Missing belfry star');
-      const mark = svg.getBoundingClientRect();
+      const village = el.closest('#village')?.getBoundingClientRect();
+      if (!village) throw Error('Missing village');
       const pane = getComputedStyle(el, '::before');
-      const x = mark.x + mark.width / 2;
-      const y = mark.y + mark.height / 2;
+      const x = hit.left + parseFloat(pane.left);
+      const y = hit.top + parseFloat(pane.top);
       return {
         error: Math.max(
-          Math.abs(x - hit.left - parseFloat(pane.left)),
-          Math.abs(y - hit.top - parseFloat(pane.top)),
+          Math.abs(x - village.left - (village.width * 1069) / 1879),
+          Math.abs(y - village.top - (village.height * 1175) / 1500),
         ),
-        size: mark.width,
-        dark: pane.backgroundImage === 'none' && pane.boxShadow === 'none',
+        dark: pane.opacity === '0' && pane.boxShadow === 'none',
         clickable:
           document.elementFromPoint(x, y) === el && hit.width >= 44 && hit.height >= 44,
       };
     });
-    expect(position.size).toBeGreaterThanOrEqual(12);
-    expect(position.size).toBeLessThanOrEqual(21);
     expect(position.error).toBeLessThan(1);
     expect(position.dark && position.clickable).toBe(true);
   }
   await button.tap();
   await expect(page.locator('.fa-open')).toBeFocused();
+  await exit(page);
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline-style', 'solid');
 });
 
-test('the first belfry glint waits for the village and settles into an unread star', async ({
+test('the belfry reflects light only briefly while memories are unread', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('./');
-  const light = page.locator(tower);
-  const star = light.locator('svg');
-  const glint = star.locator('path');
-  await expect(glint).toHaveCSS('animation-name', 'none');
-  const appearance = () =>
-    star.evaluate((el) => ({
-      width: el.getBoundingClientRect().width,
-      opacity: Number(getComputedStyle(el).opacity),
-    }));
-  const resting = await appearance();
+  const button = page.locator(tower);
   const reflection = () =>
-    star.evaluate((el) => {
-      const css = getComputedStyle(el);
-      return [css.animationName, css.animationPlayState, css.animationIterationCount];
+    button.evaluate((el) => {
+      const css = getComputedStyle(el, '::before');
+      return {
+        name: css.animationName,
+        delay: css.animationDelay,
+        state: css.animationPlayState,
+        opacity: css.opacity,
+        visibility: css.visibility,
+      };
     });
+  await button.hover();
+  expect(await reflection()).toMatchObject({ name: 'none', opacity: '0' });
   await enter(page, 'wind');
   await page.locator('.wind-field button').first().press('w');
-  await expect(light).toHaveAttribute('data-unread', '');
-  await expect(glint).toHaveCSS('animation-name', 'belfry-glint');
-  await expect(glint).toHaveCSS('animation-iteration-count', 'infinite');
-  await expect(glint).toHaveCSS('animation-play-state', 'paused');
-  expect(await reflection()).toEqual(['belfry-glint', 'paused', '1']);
+  await expect(button).toHaveAttribute('data-unread', '');
+  expect(await reflection()).toMatchObject({
+    name: 'belfry-glint',
+    state: 'paused',
+    visibility: 'hidden',
+  });
   await exit(page);
-  await expect.poll(reflection).toEqual(['belfry-glint', 'running', '1']);
-  await expect.poll(() => star.evaluate((el) => el.getAnimations().length)).toBe(0);
-  await expect(glint).toHaveCSS('animation-play-state', 'running');
-  const unread = await appearance();
-  expect(unread.width).toBe(resting.width);
-  expect(unread.opacity).toBeGreaterThan(resting.opacity);
-  expect(unread.opacity).toBeLessThan(1);
-  await expect(light).toHaveAttribute('data-unread', '');
+  await expect
+    .poll(reflection)
+    .toMatchObject({ state: 'running', delay: '0.35s', visibility: 'visible' });
+  await expect
+    .poll(async () => Number((await reflection()).opacity), { intervals: [100] })
+    .toBeGreaterThan(0);
+  await expect.poll(reflection).toMatchObject({ opacity: '0' });
   await enter(page);
   await exit(page);
-  await expect(light).toHaveAttribute('data-unread', '');
-  expect((await reflection())[0]).toBe('none');
-  // Sample two cycles without waiting half a minute in the browser.
-  const samples = await glint.evaluate((el) => {
-    const pulse = el.getAnimations()[0];
-    if (!pulse) throw Error('Missing unread shimmer');
+  await expect(button).toHaveAttribute('data-unread', '');
+  await expect.poll(reflection).toMatchObject({ state: 'running', delay: '16s' });
+  // Sample two reflections and the long dark interval without waiting half a minute.
+  const samples = await button.evaluate((el) => {
+    const pulse = el
+      .getAnimations({ subtree: true })
+      .find((a) => a instanceof CSSAnimation && a.animationName === 'belfry-glint');
+    if (!pulse) throw Error('Missing unread reflection');
     return [0, 16000, 16800, 17600, 24000, 32800, 33600].map((time) => {
       pulse.currentTime = time;
-      return Number(getComputedStyle(el).opacity);
+      return Number(getComputedStyle(el, '::before').opacity);
     });
   });
-  expect(samples).toEqual([0.8, 0.8, 1, 0.8, 0.8, 1, 0.8]);
+  expect(samples).toEqual([0, 0, 1, 0, 0, 1, 0]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(glint).toHaveCSS('animation-play-state', 'paused');
+  await expect
+    .poll(reflection)
+    .toMatchObject({ state: 'paused', visibility: 'hidden' });
   await enter(page);
   await page.locator('.fa-open').click();
   await page.locator('.fa-next').click();
   await page.locator('.fa-next').click();
-  await expect(light).not.toHaveAttribute('data-unread');
+  await expect(button).not.toHaveAttribute('data-unread');
   await exit(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(glint).toHaveCSS('animation-name', 'none');
-  expect(await appearance()).toEqual(resting);
+  await expect
+    .poll(reflection)
+    .toMatchObject({ name: 'none', opacity: '0', visibility: 'visible' });
 });
 
 test('tower stays clear of the windows and fixed actions in every locale', async ({

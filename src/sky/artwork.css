@@ -351,12 +351,9 @@
   left: calc(var(--window-x) + var(--dx));
   top: calc(var(--window-y) + var(--dy));
 }
-.sky-discovery-village::before,
-.belfry svg {
+.sky-discovery-village::before {
   inset: calc(50% - var(--dy)) auto auto calc(50% - var(--dx));
   translate: -50% -50%;
-}
-.sky-discovery-village::before {
   width: max(4px, var(--pane-width));
   height: max(5px, var(--pane-height));
   border: 0;
@@ -387,24 +384,32 @@
 .belfry {
   --dy: min(0px, 4cqw - 45px);
 }
-.belfry::before {
-  background: #101b2c;
+#belfry::before {
+  background: var(--reflection);
   box-shadow: none;
+  opacity: 0;
+  transform: none;
+  transition: none;
 }
-.belfry[data-unread] svg {
-  --shimmer: belfry-glint;
-  opacity: 0.88;
+/* Leave the original opening untouched between short reflections. */
+#belfry[data-unread]::before {
+  animation: belfry-glint 16s 16s infinite;
+}
+#belfry.first::before {
+  animation-delay: 350ms;
+}
+[data-art-motion='paused'] #belfry::before {
+  animation-play-state: paused;
+  visibility: hidden;
 }
 @keyframes belfry-glint {
-  to {
+  5% {
     opacity: 1;
   }
-}
-.belfry.first[data-unread] {
-  --flash: belfry-glint;
-}
-[data-art-motion='paused'] {
-  --glint: paused;
+  10%,
+  to {
+    opacity: 0;
+  }
 }
 [aria-controls='wind-dialog'] {
   --dx: max(0px, 45px - 3.08cqw);

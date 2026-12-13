@@ -34,28 +34,7 @@ const atlas = dialog === 'atlas-dialog';
     }),
   }}
 >
-  {atlas ? (
-    <svg
-      viewBox="-16 -16 32 32"
-      opacity=".75"
-      aria-hidden="true"
-      focusable="false"
-      style="position:absolute;width:clamp(12px,1.3cqw,21px);pointer-events:none;animation:var(--flash,none) 1.65s 350ms linear(0,1 45%,0) var(--glint,running)"
-    >
-      <radialGradient id="belfry-gold">
-        <stop stop-color="#ffedb6" />
-        <stop offset=".45" stop-color="#e9bf75" />
-        <stop offset="1" stop-color="#d6a763" stop-opacity=".35" />
-      </radialGradient>
-      <!-- Unread pages catch the light for 1.6 seconds every 16 seconds. -->
-      <path
-        fill="url(#belfry-gold)"
-        opacity=".8"
-        style="animation:var(--shimmer,none) 16s 16s linear(0,.15 1.25%,.85 3.75%,1 5%,.85 6.25%,.15 8.75%,0 10%,0) infinite var(--glint,running)"
-        d="M0-16C1.6-3.5 2-1.5 14 0 2 1.5 1.6 3.5 0 16-1.6 3.5-2 1.5-14 0-2-1.5-1.6-3.5 0-16Z"
-      />
-    </svg>
-  ) : (
+  {!atlas && (
     <span class="discovery-label" aria-hidden="true">
       {hint}
     </span>
