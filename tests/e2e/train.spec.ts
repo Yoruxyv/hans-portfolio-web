@@ -153,15 +153,21 @@ test('a cancelled mark, a closed loop and quick changes animate the flock and wh
   }
   await expect(ticket).toContainText('Nautilus');
   const html = page.locator('html');
+  // The whale is behind the expanding wipe. Observe the reveal before
+  // checking that both animations continue on subsequent frames.
+  await page.waitForFunction(
+    () => document.documentElement.hasAttribute('data-whale'),
+    undefined,
+    { polling: 50 },
+  );
+  const revealed = Number(await html.getAttribute('data-whale'));
+  const wing = await html.getAttribute('data-wing');
+  expect(wing).toBeTruthy();
   await expect
-    // Headless WebKit can coalesce frames between browser queries. Sample
-    // through the wipe so its short-lived wing and whale paths are observed.
     .poll(async () => Number(await html.getAttribute('data-whale')), {
       intervals: [50],
     })
-    .toBeGreaterThan(3);
-  const wing = await html.getAttribute('data-wing');
-  expect(wing).toBeTruthy();
+    .toBeGreaterThan(revealed + 3);
   await expect(html).not.toHaveAttribute('data-wing', wing ?? '');
   await page.locator('.train-motion').click();
   await expect(page.locator('.train-motion')).toHaveAttribute('aria-pressed', 'false');

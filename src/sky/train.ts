@@ -203,17 +203,19 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
   on(glass, 'blur', () => {
     if (down === undefined && art?.started()) abandon();
   });
+  function restoreRain(e: KeyboardEvent) {
+    if (!art || (!active && !art.started())) return;
+    e.preventDefault();
+    release();
+    active = 0;
+    art.reset();
+    caption();
+    sound.change(0);
+  }
   function key(e: KeyboardEvent) {
     if (!art) return;
     if (e.key === 'Escape') {
-      if (active || art.started()) {
-        e.preventDefault();
-        release();
-        active = 0;
-        art.reset();
-        caption();
-        sound.change(0);
-      }
+      restoreRain(e);
       return;
     }
     if (e.key.startsWith('Arrow')) {

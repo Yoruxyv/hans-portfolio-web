@@ -64,7 +64,8 @@ export function wires(c: Brush, { W, H, U }: View, t: number) {
     c.restore();
   }
 }
-export function droplets(g: Brush, { W, H, D, U }: View) {
+export function droplets(g: Brush, view: View) {
+  const { W, H, D, U } = view;
   const r = rng(651);
   g.scale(D, D);
   for (let k = 0; k < floor((W * H) / 256); k++) {
@@ -88,6 +89,11 @@ export function droplets(g: Brush, { W, H, D, U }: View) {
     if (z > 1.6) path(g, 'M-.6 .39Q-.27 1.1 .58 .54Q.17 1.3 -.6 .39', '#defcff');
     g.restore();
   }
+  reflectedLights(g, view, r);
+  return g.canvas;
+}
+
+function reflectedLights(g: Brush, { W, H, U }: View, r: () => number) {
   g.save();
   g.globalCompositeOperation = 'screen';
   for (let k = 0; k < 15; k++) {
@@ -100,7 +106,6 @@ export function droplets(g: Brush, { W, H, D, U }: View) {
     ellipse(g, x, y, z, z, color + '32');
   }
   g.restore();
-  return g.canvas;
 }
 
 function flowers(

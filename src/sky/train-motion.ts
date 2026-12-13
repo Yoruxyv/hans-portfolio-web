@@ -16,14 +16,8 @@ import {
   mod,
 } from './train-paint';
 const { sin, cos, exp, atan2, round, min, floor, max } = Math;
-export function effects(
-  c: Brush,
-  { W, H, U }: View,
-  id: Stop,
-  strength: number,
-  t: number,
-) {
-  const lightX = () => W * 0.788;
+export function effects(c: Brush, view: View, id: Stop, strength: number, t: number) {
+  const { W, H, U } = view;
   if (strength <= 0) return;
   c.save();
   c.globalAlpha = strength;
@@ -40,7 +34,7 @@ export function effects(
   if (id !== 1) {
     const len = min(H * 0.73, W * 0.53),
       a = -0.23 + 0.23 * sin(t * 0.48),
-      x = lightX(),
+      x = W * 0.788,
       y = Y - 172 * U;
     c.save();
     c.translate(x, y);
@@ -62,25 +56,27 @@ export function effects(
       0.314 * H + sin(t * 0.6) * H * 0.025,
       U * 0.86,
     );
-  if (id === 4) {
-    for (let j = 0; j < 59; j++) {
-      const x = W * rd(),
-        y = mod(rd() * 0.73 * H - t * U * 12, H * 0.73),
-        z = U * (0.52 + rd() ** 2);
-      glow(c, x, y, 18 * z, '#ffd672', 0.61);
-      star(c, x, y, 6 * z, '#fff1bc');
-    }
-  }
-  if (id === 0) {
-    c.fillStyle = grad(c, 0, 0, 0, H, '#3f80b025', '#105f9749', '#08427333');
-    c.fillRect(0, 0, W, H);
-    for (let j = 0; j < 167; j++) {
-      const x = mod(rd() * W - t * 92 * U, W),
-        y = mod(rd() * H + t * (18 + rd() * 150) * U, H);
-      line(c, x, y, x + U * 7, y - U * 21, '#c3faff38', U);
-    }
-  }
+  if (id === 4) risingLights(c, view, rd, t);
+  if (id === 0) rainStreaks(c, view, rd, t);
   c.restore();
+}
+function risingLights(c: Brush, { W, H, U }: View, rd: () => number, t: number) {
+  for (let j = 0; j < 59; j++) {
+    const x = W * rd(),
+      y = mod(rd() * 0.73 * H - t * U * 12, H * 0.73),
+      z = U * (0.52 + rd() ** 2);
+    glow(c, x, y, 18 * z, '#ffd672', 0.61);
+    star(c, x, y, 6 * z, '#fff1bc');
+  }
+}
+function rainStreaks(c: Brush, { W, H, U }: View, rd: () => number, t: number) {
+  c.fillStyle = grad(c, 0, 0, 0, H, '#3f80b025', '#105f9749', '#08427333');
+  c.fillRect(0, 0, W, H);
+  for (let j = 0; j < 167; j++) {
+    const x = mod(rd() * W - t * 92 * U, W),
+      y = mod(rd() * H + t * (18 + rd() * 150) * U, H);
+    line(c, x, y, x + U * 7, y - U * 21, '#c3faff38', U);
+  }
 }
 // The painted whale flies through the dawn in the direction of the moving carriage.
 function whale(c: Brush, t: number, x: number, y: number, z: number) {
