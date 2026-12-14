@@ -110,7 +110,7 @@ function mountPage() {
   mountNavigation(motion, signal);
   const night = mountOptional('night renderer', () => mountNight(motion()));
   const painting = mountOptional('painting renderer', () =>
-    mountPainting(reduced, night?.launchStar),
+    mountPainting(reduced, update, night?.launchStar),
   );
   mountOptional('discovery controls', () => {
     mountDiscovery(
