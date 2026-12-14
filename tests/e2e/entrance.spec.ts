@@ -187,6 +187,120 @@ for (const fast of [true, false]) {
   );
 }
 
+test('scrolling with a pending poster preserves the pose and crossfades the lamps once', async ({
+  page,
+}) => {
+  const release = await pending(page);
+  const frames = await page.locator('#lamps').evaluate((lamps) => {
+    const roofs = lamps.parentElement;
+    if (!roofs) throw new Error('Missing poster');
+    for (const track of roofs.getAnimations({ subtree: true })) {
+      track.pause();
+      track.currentTime = 2400;
+    }
+    const pose = () => getComputedStyle(roofs).transform;
+    const before = pose();
+    window.dispatchEvent(new Event('scroll'));
+    const first = pose();
+    window.dispatchEvent(new Event('scroll'));
+    const moving = roofs
+      .getAnimations({ subtree: true })
+      .filter((a) => a.playState === 'running');
+    for (const track of moving) track.currentTime = 125 * track.playbackRate;
+    return {
+      before,
+      first,
+      middle: pose(),
+      light: getComputedStyle(lamps).opacity,
+      durations: moving.map(
+        (a) => Number(a.effect?.getTiming().duration) / a.playbackRate,
+      ),
+    };
+  });
+  expect(frames.first).toBe(frames.before);
+  expect(frames.durations).toEqual([250, 250]);
+  expect(frames.middle).not.toBe(frames.before);
+  expect(Number(frames.light)).toBeCloseTo(0.5);
+  release();
+  await settled(page);
+});
+
+for (const cue of [350, 3100]) {
+  test(
+    'scroll preserves the active painting handoff at ' + cue + ' ms',
+    async ({ page }) => {
+      const release = await pending(page);
+      await page.locator('#lamps').evaluate((lamps, time) => {
+        for (const track of lamps.parentElement?.getAnimations({ subtree: true }) ??
+          []) {
+          track.pause();
+          track.currentTime = time;
+        }
+      }, cue);
+      release();
+      const canvas = page.locator('#living-painting');
+      await expect(canvas).toHaveAttribute('data-motion', 'running');
+      const frame = await canvas.evaluate((node) => {
+        const track = node.getAnimations()[0];
+        if (!track) throw new Error('Missing handoff');
+        const duration = Number(track.effect?.getTiming().duration);
+        track.currentTime = duration / 2;
+        const pose = () => getComputedStyle(node).transform;
+        const before = pose();
+        window.dispatchEvent(new Event('scroll'));
+        const style = getComputedStyle(node);
+        return {
+          before,
+          after: pose(),
+          mask: style.maskPosition,
+          remaining: (duration - Number(track.currentTime)) / track.playbackRate,
+        };
+      });
+      expect(frame.after).toBe(frame.before);
+      if (cue === 350) expect(frame.mask).toBe('0px 50%');
+      expect(frame.remaining).toBeCloseTo(250);
+      await settled(page);
+    },
+  );
+}
+
+test('offscreen painting discards even a paused scroll handoff', async ({ page }) => {
+  const release = await pending(page);
+  await page.evaluate(() => {
+    window.addEventListener(
+      'scroll',
+      () => {
+        for (const track of document
+          .querySelector('.painting-surface')
+          ?.getAnimations({ subtree: true }) ?? [])
+          track.pause();
+        for (const track of document.querySelector('.painting-map')?.getAnimations() ??
+          [])
+          track.pause();
+      },
+      { once: true },
+    );
+    window.scrollTo({ top: 1600, behavior: 'instant' });
+  });
+  await expect(page.locator('.painted-scene')).not.toBeInViewport();
+  await settled(page);
+  release();
+});
+
+test('hiding the document cancels a scroll handoff synchronously', async ({ page }) => {
+  const release = await pending(page);
+  const states = await page.evaluate(() => {
+    const active = () => Boolean(document.getElementById('lamps'));
+    window.dispatchEvent(new Event('scroll'));
+    const moving = active();
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    return [moving, active()];
+  });
+  expect(states).toEqual([true, false]);
+  release();
+});
+
 test('one wheel scroll settles and never replays on resize or return to top', async ({
   page,
 }) => {

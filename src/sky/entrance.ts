@@ -1,4 +1,5 @@
 import { byId } from '@/shared/by-id';
+import { listeners } from '@/shared/listen';
 
 // The poster and the live renderer share the same responsive surface.
 // Neither the portfolio nor the hit targets participate in the camera move.
@@ -52,56 +53,47 @@ export function enterVillage(
       stop();
       return;
     }
-    const options = { passive: true, capture: true, signal: visit.signal };
+    const on = listeners(visit.signal);
+    // Focus and activation still win immediately. A touch down may
+    // become a swipe, so wait for the browser to distinguish the two.
     for (const type of [
-      'pointerdown',
       'click',
-      'wheel',
-      'touchstart',
-      'keydown',
       'focusin',
-      'scroll',
       'resize',
       'pagehide',
       'visibilitychange',
-    ])
-      window.addEventListener(type, stop, options);
-    image.addEventListener('error', stop, options);
+    ] as const)
+      on(window, type, stop, { capture: true });
+    on(image, 'error', stop);
     lamps.hidden = false;
     const camera = play(roofs, { transform: ['var(--near)', 'var(--far)'] }, 5000);
     play(image, { opacity: [1, 1] }, 5000);
     play(map, { opacity: [0, 0] }, 5000);
     for (const pane of lamps.children)
       play(pane, { opacity: [0, 1, 0.82] }, 420, Number(pane.getAttribute('data-at')));
+    const firstHandoff = tracks.length;
+    let duration = 1840;
     const present = (canvas?: HTMLCanvasElement) => {
       if (!camera.onfinish || visit.signal.aborted) return;
       camera.onfinish = null;
       try {
-        const t = Number(camera.currentTime);
-        if (!t) {
-          stop();
-          return;
-        }
         for (const track of tracks) track.pause();
         // Before the third light, leave the close-up behind the incoming
         // sky rather than racing through the remaining houses.
-        const fast = canvas && t < 1300;
-        const duration = fast ? 1050 : 1840;
-        if (fast) {
-          const mask = 'var(--horizon)';
+        if (canvas && Number(camera.currentTime) < 1300) {
+          duration = 1050;
           play(
             canvas,
             {
               transform: ['var(--sky)', 'none'],
-              maskImage: [mask, mask],
-              maskSize: ['100% 400%', '100% 400%'],
-              maskPosition: ['0 100%', '0 0'],
+              mask: ['var(--dusk)', 'var(--skyline)'],
             },
             duration,
           );
         } else {
           const ascent = { transform: [getComputedStyle(roofs).transform, 'none'] };
-          play(roofs, ascent, duration);
+          // Keep the poster above a renderer arriving mid-settle.
+          play(roofs, { ...ascent, zIndex: canvas ? 0 : [1, 1] }, duration);
           if (canvas) play(canvas, { ...ascent, opacity: [0, 0, 1] }, duration);
           play(lamps, { opacity: [1, 0] }, duration);
         }
@@ -114,6 +106,21 @@ export function enterVillage(
     camera.onfinish = () => {
       present();
     };
+    // Join the handoff in place or begin it on the poster. Only retime
+    // the remaining movement, never the paused lamp cues.
+    on(
+      window,
+      'scroll',
+      () => {
+        present();
+        for (const track of tracks.slice(firstHandoff))
+          track.playbackRate = Math.max(
+            1,
+            (duration - Number(track.currentTime)) / 250,
+          );
+      },
+      { once: true },
+    );
     return { stop, present };
   } catch {
     stop();

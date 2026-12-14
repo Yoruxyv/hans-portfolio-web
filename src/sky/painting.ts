@@ -753,6 +753,7 @@ function createPainting(
       const observer = new IntersectionObserver(
         ([entry]) => {
           visible = entry?.isIntersecting ?? false;
+          if (!visible) entrance?.stop();
           sync();
         },
         { rootMargin: '-86px 0px 0px' },
