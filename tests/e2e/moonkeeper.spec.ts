@@ -201,15 +201,10 @@ test('a queued Visitor close preserves focus moved to the next window', async ({
 });
 
 test('sustained slow frames reduce only the animated buffer', async ({ page }) => {
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(60_000));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');
-  await page.evaluate(() => {
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) =>
-      frame((time) => {
-        callback(time * 6);
-      });
-  });
   await page.locator(opener).press('Enter');
   const field = page.locator(stage);
   await expect(field).toBeVisible();
@@ -218,6 +213,10 @@ test('sustained slow frames reduce only the animated buffer', async ({ page }) =
       if (!(el instanceof HTMLCanvasElement)) throw new Error('Missing canvas');
       return el.width * el.height;
     });
+  // Deliver one frame per jump, independent of the host's rendering speed.
+  for (let i = 0; i < 9; i++) await page.clock.fastForward(64);
+  expect(await pixels()).toBeGreaterThan(640_000);
+  await page.clock.fastForward(64);
   await expect.poll(pixels).toBeLessThan(341_000);
   expect(await pixels()).toBeGreaterThan(339_000);
   const bounds = await field.boundingBox();
