@@ -24,6 +24,19 @@ const { t, locale, number } = pageLanguage(
   import.meta.env.BASE_URL,
 );
 const profile = localizedProfile(locale);
+// The awakening follows the painted panes, including the two small houses
+// that have no desktop discovery button. Delays are offsets in the score.
+const lamps = [
+  [nurseryWindow, 100],
+  [trainWindow, 750],
+  [moonkeeperWindow, 1300],
+  [deskWindow, 1900],
+  [visitorWindow, 2500],
+  [windWindow, 2900],
+  [{ x: 1470, y: 1276 }, 3250],
+  [deskWindow.compact, 3800],
+  [atlasWindow, 4200],
+] as const;
 ---
 
 <section
@@ -34,23 +47,49 @@ const profile = localizedProfile(locale);
   data-no-sky
 >
   <div class="painted-scene" data-painting-renderer="static" aria-hidden="true">
-    <div class="painting-surface">
-      <picture>
-        <source
-          type={`image/${painting.delivery.format}`}
-          sizes={painting.delivery.sizes}
-          srcset={paintingSrcset}
-        />
-        <img
-          class="night-painting"
-          src={media(painting.file)}
-          width={painting.pixelDimensions[0]}
-          height={painting.pixelDimensions[1]}
-          alt=""
-          fetchpriority="high"
-          draggable="false"
-        />
-      </picture>
+    <div
+      class="painting-surface"
+      style="--near: translate(7%, -52%) scale(2.14); --far: translate(-21%, -31%) scale(1.71); --sky: translateY(-3%) scale(1.07); --horizon: linear-gradient(164deg, black 30%, transparent 65%)"
+    >
+      <div style="position: absolute; inset: 0">
+        <picture>
+          <source
+            type={`image/${painting.delivery.format}`}
+            sizes={painting.delivery.sizes}
+            srcset={paintingSrcset}
+          />
+          <img
+            class="night-painting"
+            src={media(painting.file)}
+            width={painting.pixelDimensions[0]}
+            height={painting.pixelDimensions[1]}
+            alt=""
+            fetchpriority="high"
+            draggable="false"
+          />
+        </picture>
+        <div
+          id="lamps"
+          hidden
+          style="position: absolute; inset: 0; background: linear-gradient(#03091bf2, #060e22cc)"
+        >
+          {lamps.map(([{ x, y }, delay]) => (
+            <i
+              data-at={delay}
+              style={{
+                position: 'absolute',
+                left: (x / 18.79).toFixed(3) + '%',
+                top: (y / 15).toFixed(3) + '%',
+                translate: '-50% -50%',
+                width: '9%',
+                height: '11%',
+                background:
+                  'radial-gradient(closest-side,#fff6b5 3%,#ffcc5bcc 9%,#ffaf263d 26%,#ff922015 59%,transparent)',
+              }}
+            ></i>
+          ))}
+        </div>
+      </div>
     </div>
     <canvas
       class="living-painting"

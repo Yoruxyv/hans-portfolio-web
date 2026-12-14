@@ -49,6 +49,10 @@ Run `npm run style` for native CSS, Astro style blocks and static inline style a
 
 ## Runtime and artwork
 
+On a first visit with a pending poster, [The Sleeping Village](../src/sky/entrance.ts) animates the existing hero background. The first rendered frame starts the handoff. Before the third light, the sky dissolves in. Later arrivals pull back from the lit houses. After five seconds the camera can finish on the poster alone. The heading, links and document scroll remain available throughout. Input, resize, suspension and reduced motion end the sequence. A ready poster, deep link or unavailable storage skips it. The origin-local flag `hans-valerie:village` is shared across languages and independent of Atlas memories.
+
+The evidence dialog opens with its local template. [Secondary controls](../src/evidence/viewer.browser.ts) load on the first project or story selection. If that request fails, the dialog exposes the panels and source links together.
+
 The browser entry shares one page-lifetime abort signal with the interaction controllers. A real page teardown stops the controllers and disposes the painting and lower sky. A back-forward-cache transition suspends the existing renderers and resumes them when the cached page is restored. Dialog state, the page lifecycle and the system motion preference all feed the motion decision.
 
 [The painting renderer](../src/sky/painting.ts) follows the responsive poster selection and uses WebGL where initialization succeeds. Canvas 2D is the first fallback. The original poster stays available when animated rendering is unavailable. Visibility, texture changes and WebGL context-loss handling are explicit. [The lower sky](../src/sky/night.ts) owns its independent Canvas 2D frame loop and a static fallback.

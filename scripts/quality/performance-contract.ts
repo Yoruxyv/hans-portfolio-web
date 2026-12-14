@@ -39,6 +39,7 @@ const pageModules = [
   'src/shared/media.ts',
   'src/sky/celestial-shape.ts',
   'src/sky/discovery.ts',
+  'src/sky/entrance.ts',
   'src/sky/memories.ts',
   'src/sky/night.ts',
   'src/sky/experience-loader.ts',
@@ -120,6 +121,7 @@ const modules = new Map<string, string>([
     ),
   ),
   ['src/sky/experience.ts', 'experience'],
+  ['src/evidence/viewer.browser.ts', 'viewer'],
   ['src/shared/moonkeeper.webp', 'moonkeeper'],
   ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
     (name) => ['src/sky/' + name + '.ts', 'moonkeeper'] as const,
@@ -351,7 +353,9 @@ function ownership(
   assign(common, 'experience');
   const encounters = one(paths, /^_astro\/encounters\.[\w-]{8}\.js$/);
   assign(encounters, 'encounters');
-  const scripts = new Set([common, encounters]);
+  const viewer = one(paths, /^_astro\/viewer\.browser\.[\w-]{8}\.js$/);
+  assign(viewer, 'viewer');
+  const scripts = new Set([common, encounters, viewer]);
   for (const name of experiences) {
     const stylesheet = one(
       paths,
@@ -530,6 +534,9 @@ export function checkPerformance(
   const sky = distribution.find((item) => item.owner === 'encounters');
   if (!sky) throw new Error('Missing lower-sky encounters');
   issues.push(...encounterIssues(sky.total));
+  const viewer = distribution.find((item) => item.owner === 'viewer');
+  if (!viewer) throw new Error('Missing evidence controls');
+  issues.push(...budgetIssues([], viewer));
   const activations = experiences.map((name) => {
     const owner = distribution.find((item) => item.owner === name);
     if (!owner) throw new Error('Missing ' + name + ' distribution');

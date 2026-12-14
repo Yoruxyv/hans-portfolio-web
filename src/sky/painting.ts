@@ -5,6 +5,7 @@ import { observeSize } from '@/shared/observe-size';
 import { depthMaskFile } from '@/shared/painting-depth';
 
 import { pose } from './celestial-shape';
+import { enterVillage } from './entrance';
 import { context2D, sizeCanvas } from './starlight';
 
 type PrepareFlight = (hero: HTMLElement) =>
@@ -27,6 +28,7 @@ type Patch = {
   phase: number;
   image: HTMLCanvasElement;
 };
+type GL = WebGLRenderingContext;
 type Uniforms = Record<'frame' | 'pointer' | 'pulse' | 'texel', WebGLUniformLocation>;
 
 // All initialization failures select the existing fallback renderer.
@@ -68,6 +70,7 @@ function afterPosterPaint(
  */
 export function mountPainting(
   reduced: MediaQueryList,
+  syncPage: () => void,
   launchFromNight?: () => boolean,
 ) {
   const hero = byId('top');
@@ -79,7 +82,16 @@ export function mountPainting(
   // Install the overlay only when its controller owns the painting.
   canvas.id = canvas.className;
   surface.append(canvas);
-  return createPainting(hero, scene, surface, image, canvas, reduced, launchFromNight);
+  return createPainting(
+    hero,
+    scene,
+    surface,
+    image,
+    canvas,
+    reduced,
+    syncPage,
+    launchFromNight,
+  );
 }
 
 function createPainting(
@@ -89,6 +101,7 @@ function createPainting(
   image: HTMLImageElement,
   canvas: HTMLCanvasElement,
   reduced: MediaQueryList,
+  syncPage: () => void,
   launchFromNight?: () => boolean,
 ) {
   const lifetime = new AbortController();
@@ -106,6 +119,10 @@ function createPainting(
   };
 
   const canPause = !reduced.matches || !!context2D(clone());
+  let entrance: ReturnType<typeof enterVillage>;
+  entrance = enterVillage(image, reduced, village?.parentElement, () => {
+    entrance = undefined;
+  });
   let ready = false;
   let raf = 0;
   let lastFrame = 0;
@@ -133,17 +150,6 @@ function createPainting(
     return (
       !signal.aborted && enabled && !reduced.matches && visible && !document.hidden
     );
-  }
-  function compile(gl: WebGLRenderingContext, type: number, code: string) {
-    const shader = requireResource(gl.createShader(type));
-    try {
-      gl.shaderSource(shader, code);
-      gl.compileShader(shader);
-      return shader;
-    } catch (error) {
-      gl.deleteShader(shader);
-      throw error;
-    }
   }
   function resize() {
     if (!ready) return;
@@ -226,7 +232,12 @@ function createPainting(
   }
   function tick(now: number) {
     raf = 0;
-    if (!active() || !ready) return;
+    if (!active() || !ready) {
+      // A frame can observe a changed preference during resize before
+      // the media event. Settle both renderers and controls together.
+      if (enabled && reduced.matches && !signal.aborted) syncPage();
+      return;
+    }
     const interval = 1000 / (target.active > 0 ? fps * 1.5 : fps);
     if (!lastFrame || now - lastFrame >= interval - 0.4) {
       const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 0.08) : 1 / 30;
@@ -288,6 +299,7 @@ function createPainting(
     if (ready && !raf) raf = requestAnimationFrame(tick);
   }
   function staticFallback() {
+    entrance?.stop();
     ready = false;
     stopMeteors();
     canvas.hidden = true;
@@ -300,6 +312,7 @@ function createPainting(
     resize();
     draw();
     scene.dataset.paintingRenderer = renderer;
+    entrance?.present(canvas);
     sync();
   }
   function makePatch(
@@ -394,16 +407,17 @@ function createPainting(
   function configureVertices(context: WebGLRenderingContext, linked: WebGLProgram) {
     context.useProgram(linked);
     buffer = requireResource(context.createBuffer());
-    context.bindBuffer(context.ARRAY_BUFFER, buffer);
+    const vertices = 0x8892 satisfies GL['ARRAY_BUFFER'];
+    context.bindBuffer(vertices, buffer);
     context.bufferData(
-      context.ARRAY_BUFFER,
+      vertices,
       new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      context.STATIC_DRAW,
+      0x88e4 satisfies GL['STATIC_DRAW'],
     );
     const position = context.getAttribLocation(linked, 'a_position');
     if (position < 0) throw unavailable();
     context.enableVertexAttribArray(position);
-    context.vertexAttribPointer(position, 2, context.FLOAT, false, 0, 0);
+    context.vertexAttribPointer(position, 2, 0x1406 satisfies GL['FLOAT'], false, 0, 0);
   }
 
   function bindTexture(
@@ -412,11 +426,20 @@ function createPainting(
     imageTexture: WebGLTexture,
   ) {
     context.activeTexture(unit);
-    context.bindTexture(context.TEXTURE_2D, imageTexture);
-    for (const axis of [context.TEXTURE_WRAP_S, context.TEXTURE_WRAP_T])
-      context.texParameteri(context.TEXTURE_2D, axis, context.CLAMP_TO_EDGE);
-    for (const filter of [context.TEXTURE_MIN_FILTER, context.TEXTURE_MAG_FILTER])
-      context.texParameteri(context.TEXTURE_2D, filter, context.LINEAR);
+    // Inline the standard texture tokens in the entry bundle. TypeScript
+    // checks their literal values against the WebGL definitions.
+    const texture2D = 0x0de1 satisfies GL['TEXTURE_2D'];
+    context.bindTexture(texture2D, imageTexture);
+    for (const axis of [
+      0x2802 satisfies GL['TEXTURE_WRAP_S'],
+      0x2803 satisfies GL['TEXTURE_WRAP_T'],
+    ])
+      context.texParameteri(texture2D, axis, 0x812f satisfies GL['CLAMP_TO_EDGE']);
+    for (const filter of [
+      0x2801 satisfies GL['TEXTURE_MIN_FILTER'],
+      0x2800 satisfies GL['TEXTURE_MAG_FILTER'],
+    ])
+      context.texParameteri(texture2D, filter, 0x2601 satisfies GL['LINEAR']);
   }
 
   function uploadTexture(
@@ -425,11 +448,11 @@ function createPainting(
     source: HTMLImageElement,
   ) {
     context.texImage2D(
-      context.TEXTURE_2D,
+      0x0de1 satisfies GL['TEXTURE_2D'],
       0,
       format,
       format,
-      context.UNSIGNED_BYTE,
+      0x1401 satisfies GL['UNSIGNED_BYTE'],
       source,
     );
   }
@@ -535,32 +558,29 @@ function createPainting(
     context: WebGLRenderingContext,
     shaderSource: string,
   ) {
-    await nextBootTask(context);
-    const vs = compile(
-      context,
-      context.VERTEX_SHADER,
-      '#define VERTEX\n' + shaderSource,
-    );
-    let fs: WebGLShader | null = null;
-    try {
-      // Shader compilation can block on a software GPU. Yield between each stage.
+    const linked = requireResource(context.createProgram());
+    program = linked;
+    // Yield before each stage. Once attached, the program retains the
+    // shader and owns its lifetime, including an interrupted link.
+    for (const type of [context.VERTEX_SHADER, context.FRAGMENT_SHADER]) {
       await nextBootTask(context);
-      fs = compile(context, context.FRAGMENT_SHADER, shaderSource);
-      const linked = requireResource(context.createProgram());
-      program = linked;
-      context.attachShader(linked, vs);
-      context.attachShader(linked, fs);
-      context.linkProgram(linked);
-      await nextBootTask(context);
-      await waitForLink(context, linked);
-      if (!context.getProgramParameter(linked, context.LINK_STATUS)) {
-        throw unavailable();
+      const shader = requireResource(context.createShader(type));
+      try {
+        context.shaderSource(
+          shader,
+          (type === context.VERTEX_SHADER ? '#define VERTEX\n' : '') + shaderSource,
+        );
+        context.compileShader(shader);
+        context.attachShader(linked, shader);
+      } finally {
+        context.deleteShader(shader);
       }
-      return linked;
-    } finally {
-      context.deleteShader(vs);
-      context.deleteShader(fs);
     }
+    context.linkProgram(linked);
+    await nextBootTask(context);
+    await waitForLink(context, linked);
+    if (!context.getProgramParameter(linked, context.LINK_STATUS)) throw unavailable();
+    return linked;
   }
 
   async function boot() {
@@ -589,6 +609,7 @@ function createPainting(
       uploadPainting(context, linked, mask);
       present('webgl');
     } catch {
+      entrance?.stop();
       if (!signal.aborted && context === gl) boot2d();
     }
   }
@@ -681,6 +702,7 @@ function createPainting(
   const controls = {
     launchStar,
     setMotion(value: boolean) {
+      if (!value) entrance?.stop();
       enabled = value;
       sync();
     },
