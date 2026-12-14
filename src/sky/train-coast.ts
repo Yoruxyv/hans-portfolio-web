@@ -14,7 +14,7 @@ import {
 } from './train-paint';
 const { cos, sin, abs, PI, min } = Math;
 // Keep the seeded brush order stable across resizes and revisits.
-export function coast(g: Brush, view: View, id: Stop) {
+export function* coast(g: Brush, view: View, id: Stop) {
   const { W, H, D } = view;
   const r = rng(2038 + id * 622),
     p = scenes[id],
@@ -34,10 +34,14 @@ export function coast(g: Brush, view: View, id: Stop) {
   g.fillRect(0, 0, W, y + 1);
   skyLights(g, view, id, r, y);
 
-  clouds(g, view, id, r, y);
-  waves(g, view, id, r, y);
+  yield;
+  yield* clouds(g, view, id, r, y);
+  yield;
+  yield* waves(g, view, id, r, y);
+  yield;
   hills(g, view, p, r, y);
-  villages(g, view, id, r, y);
+  yield;
+  yield* villages(g, view, id, r, y);
   lighthouse(g, view, id, r, y);
   return g.canvas;
 }
@@ -144,7 +148,7 @@ function bank(
   }
   g.restore();
 }
-function waves(g: Brush, view: View, id: Stop, r: Random, y: number) {
+function* waves(g: Brush, view: View, id: Stop, r: Random, y: number) {
   const { H, W, U } = view,
     p = scenes[id],
     lightX = () => W * 0.788,
@@ -153,6 +157,7 @@ function waves(g: Brush, view: View, id: Stop, r: Random, y: number) {
   g.fillStyle = grad(g, 0, y, 0, H, ...p.sea);
   g.fillRect(0, y, W, H - y);
   for (let j = 0; j < 5900; j++) {
+    if (j && j % 1500 === 0) yield;
     const f = r() ** 1.4,
       Y = y + f * H * 0.4,
       x = r() * W,
@@ -202,7 +207,7 @@ function hills(g: Brush, view: View, p: Palette, r: Random, y: number) {
     g.fill();
   }
 }
-function villages(g: Brush, view: View, id: Stop, r: Random, y: number) {
+function* villages(g: Brush, view: View, id: Stop, r: Random, y: number) {
   const { W, H, U } = view,
     p = scenes[id];
   function house(j: number, end: number, h: (u: number) => number) {
@@ -283,6 +288,7 @@ function villages(g: Brush, view: View, id: Stop, r: Random, y: number) {
     g.restore();
   }
   village(1);
+  yield;
   village(-1);
 }
 function lighthouse(g: Brush, view: View, id: Stop, r: Random, y: number) {
@@ -350,7 +356,7 @@ function lighthouse(g: Brush, view: View, id: Stop, r: Random, y: number) {
 
 type Palette = (typeof scenes)[number];
 type Random = () => number;
-function clouds(g: Brush, view: View, id: Stop, r: Random, y: number) {
+function* clouds(g: Brush, view: View, id: Stop, r: Random, y: number) {
   const { W, H, U } = view,
     p = scenes[id];
   const z = min(W / 1170, H / 640);
@@ -377,7 +383,9 @@ function clouds(g: Brush, view: View, id: Stop, r: Random, y: number) {
       );
     }
   }
+  yield;
   bank(g, p.clouds, -z * 6, y - H * 0.092, z * (id === 1 ? 1 : 0.84), 1, 177 + id);
+  yield;
   bank(
     g,
     p.clouds,

@@ -1,17 +1,11 @@
 import { bindDialog } from '@/browser/dialogs';
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
-import type { soundControl } from './sound';
-import { carriage } from './train-art';
+import { carriage, finish, type Carriage } from './train-art';
 import { remember, progress, write } from './memories';
 import { clamp, type Stop, type View } from './train-paint';
 
-export async function prepare(signal: AbortSignal) {
-  signal.throwIfAborted();
-  const { soundControl } = await import('./sound');
-  return { mount: (visit: Visit) => mount(visit, soundControl) };
-}
-function need<T extends Element>(el: T | null) {
+function need<T>(el: T | null | undefined) {
   if (!el) throw Error('Incomplete train window');
   return el;
 }
@@ -23,23 +17,22 @@ function point(glass: HTMLCanvasElement, e: PointerEvent, { W, H }: View) {
   };
 }
 
-function mount({ signal, scene, dialog, still }: Visit, control: typeof soundControl) {
+export async function mount({ signal, scene, dialog, still, control }: Visit) {
   const on = listeners(signal);
-  const find = (sel: string) => need(scene.querySelector<HTMLElement>(sel));
-  const glass = need(scene.querySelector<HTMLCanvasElement>('.train-field'));
-  const context = glass.getContext('2d', { alpha: false });
-  if (!context) throw Error('Canvas unavailable');
-  const c = context;
-  const card = need(scene.querySelector('dialog'));
-  const ticket = need(scene.querySelector<HTMLButtonElement>('.train-ticket'));
+  const find = <T extends HTMLElement = HTMLElement>(sel: string) =>
+    need(scene.querySelector<T>(sel));
+  const glass = find<HTMLCanvasElement>('.train-field');
+  const c = need(glass.getContext('2d', { alpha: false }));
+  const card = find<HTMLDialogElement>('dialog');
+  const ticket = find<HTMLButtonElement>('.train-ticket');
   const seal = need(card.querySelector('canvas'));
-  const motion = need(scene.querySelector<HTMLButtonElement>('.train-motion'));
+  const motion = find<HTMLButtonElement>('.train-motion');
   const hear = find('.train-hear');
   const guide = find('.train-guide span'),
     memory = find('em');
   const open = bindDialog(card, find('.train-card button'), signal);
   const stops = [...scene.querySelectorAll<HTMLElement>('[data-memory]')];
-  const sound = control(
+  const sound = need(control)(
     () => import('./train-audio'),
     0,
     signal,
@@ -52,7 +45,7 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     paused = false,
     frame = 0,
     last = 0;
-  let art: ReturnType<typeof carriage> | undefined, down: number | undefined;
+  let art: Carriage | undefined, down: number | undefined;
   const running = () => !paused && !still();
   const available = () => !hidden && !signal.aborted && dialog.open && !card.open;
 
@@ -122,9 +115,16 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     ),
   ];
   const backing = new MutationObserver(resize);
-  for (const canvas of backgrounds)
-    backing.observe(canvas, { attributeFilter: ['width', 'height'] });
+  const surfaces: HTMLCanvasElement[] = [];
+  function discard() {
+    for (const sheet of surfaces) sheet.width = sheet.height = 1;
+    surfaces.length = 0;
+    art = undefined;
+  }
   function resize() {
+    finish(build());
+  }
+  function* build(opening?: AbortSignal) {
     const W = glass.clientWidth,
       H = glass.clientHeight;
     if (!W || !H) return;
@@ -137,8 +137,14 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     const D = Math.min(2, devicePixelRatio, Math.sqrt(pixels / (W * H)));
     if (art?.view.W === W && art.view.H === H && art.view.D === D) return;
     cancel();
-    art?.release();
-    art = carriage(c, { W, H, D, U: Math.min(H / 650, W / 645) }, active);
+    discard();
+    art = yield* carriage(
+      c,
+      { W, H, D, U: Math.min(H / 650, W / 645) },
+      active,
+      surfaces,
+      opening,
+    );
     draw();
   }
   on(motion, 'click', () => {
@@ -258,9 +264,26 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     backing.disconnect();
     cancel();
     if (card.open) card.close();
-    art?.release();
-    art = undefined;
+    art?.snapshot();
+    discard();
     glass.width = glass.height = seal.width = seal.height = 1;
   });
+  // Keep partially painted sheets private until the first draw. The visit
+  // owns every sheet, even when closed between two batches.
+  scene.inert = true;
+  // Check the time between groups of strokes. Leave room in each frame
+  // for the backdrop to paint the flying star while this scene is inert.
+  const steps = build(signal);
+  let deadline = 0;
+  for (const decode of steps) {
+    if (!decode && performance.now() < deadline) continue;
+    await (decode ?? new Promise<void>((resolve) => window.setTimeout(resolve, 0)));
+    signal.throwIfAborted();
+    if (!dialog.open) throw Error('Closed train');
+    deadline = performance.now() + 2;
+  }
+  scene.inert = false;
+  for (const canvas of backgrounds)
+    backing.observe(canvas, { attributeFilter: ['width', 'height'] });
   return { sync, cancel, resize, surface: scene };
 }

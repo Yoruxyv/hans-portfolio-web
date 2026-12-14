@@ -85,7 +85,6 @@ const modules = new Map<string, string>([
     'night-travel',
     'night-visitors',
   ].map((name) => ['src/sky/' + name + '.ts', 'encounters'] as const),
-  ['src/shared/wind.webp', 'wind'],
   ['src/sky/atlas.ts', 'atlas'],
   ['src/sky/binding.ts', 'atlas'],
   ['src/sky/sound.ts', 'sound'],
@@ -120,7 +119,6 @@ const modules = new Map<string, string>([
     ),
   ),
   ['src/sky/experience.ts', 'experience'],
-  ['src/shared/moonkeeper.webp', 'moonkeeper'],
   ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
     (name) => ['src/sky/' + name + '.ts', 'moonkeeper'] as const,
   ),
@@ -276,8 +274,6 @@ function validateRoute(route: Route) {
 
 function checkImports(report: Report, scripts: Set<string>, files: Ownership['files']) {
   const delayed = new Set([
-    'train:sound',
-    'wind:sound',
     'train:train-audio',
     'wind:wind-audio',
     'sound:environment',
@@ -310,6 +306,24 @@ function assignAudio(paths: string[], assign: (path: string, owner: string) => v
     for (const name of names)
       assign(one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.mp3$')), owner);
   }
+}
+
+function validateResources(
+  shell: Route['shells'][number],
+  name: string,
+  texture: string | undefined,
+  digests: Map<string, string>,
+  base: string,
+) {
+  const control = name === 'train' || name === 'wind';
+  if (
+    shell['data-sound'] !== (control ? 'true' : undefined) ||
+    shell['data-texture'] !== (texture && base + texture) ||
+    shell['data-digest'] !==
+      (texture &&
+        'sha256-' + Buffer.from(digests.get(texture) ?? '', 'hex').toString('base64'))
+  )
+    throw new Error('Invalid activation resources for ' + name);
 }
 
 function ownership(
@@ -345,13 +359,22 @@ function ownership(
     assign(route.file, 'page', route.file);
     validateRoute(route);
   }
-  const atlas = one(paths, /^_astro\/moonkeeper\.[\w-]{8}\.webp$/);
-  assign(atlas, 'moonkeeper');
+  const textures = new Map([
+    ['moonkeeper', one(paths, /^_astro\/moonkeeper\.[\w-]{8}\.webp$/)],
+    ['wind', one(paths, /^_astro\/wind\.[\w-]{8}\.webp$/)],
+  ]);
+  textures.forEach((path, name) => {
+    assign(path, name);
+  });
   const common = one(paths, /^_astro\/experience\.[\w-]{8}\.js$/);
   assign(common, 'experience');
   const encounters = one(paths, /^_astro\/encounters\.[\w-]{8}\.js$/);
   assign(encounters, 'encounters');
-  const scripts = new Set([common, encounters]);
+  const scripts = new Set([
+    common,
+    encounters,
+    one(paths, /^_astro\/sound\.[\w-]{8}\.js$/),
+  ]);
   for (const name of experiences) {
     const stylesheet = one(
       paths,
@@ -365,6 +388,7 @@ function ownership(
       const shell = route.shells.find((entry) => entry.id === name + '-dialog');
       const scene = paths.find((path) => base + path === shell?.['data-scene']);
       if (!scene || !shell) throw new Error('Missing ' + name + ' for ' + route.file);
+      validateResources(shell, name, textures.get(name), digests, base);
       const hash = Buffer.from(digests.get(scene) ?? '', 'hex');
       if (
         shell['data-stylesheet'] !== base + stylesheet ||
@@ -376,7 +400,6 @@ function ownership(
       assign(scene, name, route.file);
     }
   }
-  assign(one(paths, /^_astro\/wind\.[\w-]{8}\.webp$/), 'wind');
   assignAudio(paths, assign);
   checkImports(report, scripts, files);
   return {
@@ -429,7 +452,7 @@ function checkTexture(
   const media = report.modules.find((m) => m.path === path)?.media ?? [];
   if (
     new Set(media).size !== media.length ||
-    media.length !== (recordings.get(owner)?.length ?? 1)
+    media.length !== (recordings.get(owner)?.length ?? 0)
   )
     throw new Error('Missing ' + owner + ' media');
   for (const url of media) {
@@ -487,11 +510,7 @@ function checkSources(
     if (!asset || !/\.(?:css|js|html|txt)$/.test(path)) continue;
     const body = readFileSync(join(directory, path), 'utf8');
     checkSceneOwnership(body, path, asset.owner);
-    if (
-      (['wind', 'moonkeeper'].includes(asset.owner) || recordings.has(asset.owner)) &&
-      path.endsWith('.js')
-    )
-      checkTexture(report, review, path, body, asset.owner);
+    if (path.endsWith('.js')) checkTexture(report, review, path, body, asset.owner);
     if (path.endsWith('.css')) checkCss(body, base, path, review, asset.owner);
     checkFragment(body, path, asset.owner);
   }

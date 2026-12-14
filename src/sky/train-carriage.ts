@@ -12,30 +12,34 @@ import {
 } from './train-paint';
 const { floor, PI, sin, max } = Math;
 // The near verge moves faster than the wires. Tile both to avoid jumps.
-export function verge(g: Brush, { W, H, D, U }: View) {
+export function* verge(g: Brush, { W, H, D, U }: View) {
   const r = rng(173);
   g.scale(D, D);
   g.translate(0, H * 0.315);
-  const deep = '#030e1c';
-  for (let k = 0; k < 4; k++) {
-    for (let j = 0; j < floor((370 * W) / H); j++) {
+  const count = floor((370 * W) / H);
+  function layer(col: string) {
+    for (let j = 0; j < count; j++) {
       const x = r() * W,
         z = (0.23 + r() ** 2) * U;
       const a = r() * 41 * z,
         y = -(34 + 56 * r() + 22 * sin((x / W) * TAU * 3)) * z;
-      const col = ['#17334a', '#0c273c', '#051c2d', '#041222'][k] ?? deep;
       g.beginPath();
       g.moveTo(x, 0);
       g.quadraticCurveTo(x + a * 0.16, y * 0.6, x + a, y);
       g.quadraticCurveTo(x + a * 0.16 + 11 * z, y * 0.45, x + 7 * z, 0);
       g.fillStyle = col;
       g.fill();
-      if (j % 6 === 1) {
-        flowers(g, r, x, y, z, a, col);
-      }
+      if (j % 6 === 1) flowers(g, r, x, y, z, a, col);
     }
   }
-  g.fillStyle = grad(g, 0, -H * 0.08, 0, 0, '#030e1c00', deep);
+  layer('#17334a');
+  yield;
+  layer('#0c273c');
+  yield;
+  layer('#051c2d');
+  yield;
+  layer('#041222');
+  g.fillStyle = grad(g, 0, -H * 0.08, 0, 0, '#030e1c00', '#030e1c');
   g.fillRect(0, -H * 0.08, W, H * 0.08);
   return g.canvas;
 }
@@ -64,11 +68,13 @@ export function wires(c: Brush, { W, H, U }: View, t: number) {
     c.restore();
   }
 }
-export function droplets(g: Brush, view: View) {
+export function* droplets(g: Brush, view: View) {
   const { W, H, D, U } = view;
   const r = rng(651);
   g.scale(D, D);
-  for (let k = 0; k < floor((W * H) / 256); k++) {
+  const count = floor((W * H) / 256);
+  for (let k = 0; k < count; k++) {
+    if (k && k % 400 === 0) yield;
     const x = W * r(),
       y = H * r(),
       z = (r() ** 5 * 5.6 + 0.47) * U;

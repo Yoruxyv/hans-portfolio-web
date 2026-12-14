@@ -9,7 +9,14 @@ import moonkeeper from './moonkeeper.css?url&no-inline';
 import visitor from './visitor.css?url&no-inline';
 import nursery from './nursery.css?url&no-inline';
 
+import windInk from '@/shared/wind.webp?url&no-inline';
+import moonInk from '@/shared/moonkeeper.webp?url&no-inline';
+
 const { locale, t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const textures = new Map([
+  ['wind', [windInk, 'sha256-FfxVdTRvNIxrj+7MqIvBMfEEwApZKY6BpPILWrX/Wl0=']],
+  ['moonkeeper', [moonInk, 'sha256-ulcbeeEuD6dOmyBYhejgWonHGrdDh2XrW1f/GlIe+3g=']],
+]);
 const styles = { nursery, visitor, moonkeeper, wind, train, atlas };
 const scenes = await Promise.all(
   sceneNames.map(async (name) => ({
@@ -31,6 +38,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     data-scene={base + '/_astro/' + name + '.' + fingerprint + '.txt'}
     data-integrity={integrity}
     data-stylesheet={stylesheet}
+    data-sound={name === 'train' || name === 'wind' ? 'true' : undefined}
+    data-texture={textures.get(name)?.[0]}
+    data-digest={textures.get(name)?.[1]}
   >
     <button
       class={`desk-close ${name}-close`}
