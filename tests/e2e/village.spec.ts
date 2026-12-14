@@ -305,7 +305,7 @@ test('keyboard steering makes a comet, and Escape restores focus and clears a vi
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page.locator('[data-nursery-sky]')).toBeEmpty();
-  await page.locator('#window-discovery').click();
+  await clickVillageWindow(page.locator('#window-discovery'));
   await expect(page.getByRole('heading', { name: 'Oh, you found me.' })).toBeVisible();
 });
 

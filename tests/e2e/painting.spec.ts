@@ -161,3 +161,33 @@ test('all seven lights and targets follow the rendered openings through steering
   expect(surface).toBeTruthy();
   expect(await page.locator('#village').boundingBox()).toEqual(surface);
 });
+
+test('a painting frame reconciles reduced motion before the change notification', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = (query) => {
+      const media = match(query);
+      if (query === '(prefers-reduced-motion: reduce)') {
+        media.addEventListener('change', (event) => {
+          if (event.matches) event.stopImmediatePropagation();
+        });
+      }
+      return media;
+    };
+  });
+  await page.goto('./');
+  const painting = page.locator('#living-painting');
+  const toggle = page.locator('#motion-toggle');
+  await expect(painting).toHaveAttribute('data-motion', 'running');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(painting).toHaveAttribute('data-motion', 'paused');
+  await expect(toggle).toBeDisabled();
+  const surface = await page.locator('.painting-surface').boundingBox();
+  expect(surface).toBeTruthy();
+  expect(await page.locator('#village').boundingBox()).toEqual(surface);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(painting).toHaveAttribute('data-motion', 'running');
+  await expect(toggle).toBeEnabled();
+});
