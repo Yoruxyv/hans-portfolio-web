@@ -239,7 +239,7 @@ function createPainting(
     raf = 0;
     if (!active() || !ready) {
       // A frame can see the preference before the media change listener runs.
-      if (enabled && reduced.matches) syncMotion();
+      syncMotion();
       return;
     }
     const interval = 1000 / (target.active > 0 ? fps * 1.5 : fps);
