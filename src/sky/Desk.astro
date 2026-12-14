@@ -3,6 +3,7 @@ import { localizedProfile } from '@/profile/editorial';
 import { pageLanguage } from '@/i18n/index';
 const { t, locale } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 const { name, windowNote } = localizedProfile(locale);
+const stagger = (line: number) => ({ '--reveal-delay': `${350 + 45 * line}ms` });
 ---
 
 <dialog class="desk-dialog" id="desk-dialog" aria-labelledby="desk-title" data-no-sky>
@@ -26,11 +27,13 @@ const { name, windowNote } = localizedProfile(locale);
     </button>
   </div>
   <h2 id="desk-title">{windowNote.heading}</h2>
-  {windowNote.paragraphs.map((paragraph) => (
-    <p>{paragraph}</p>
+  {windowNote.paragraphs.map((paragraph, index) => (
+    <p style={stagger(index + 1)}>{paragraph}</p>
   ))}
-  <p class="desk-signoff">{name.given}.</p>
-  <div class="desk-links">
+  <p class="desk-signoff" style={stagger(4)}>
+    {name.given}.
+  </p>
+  <div class="desk-links" style={stagger(5)}>
     <a href="#projects" data-desk-jump>
       {windowNote.workLabel}
     </a>

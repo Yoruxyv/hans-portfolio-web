@@ -576,7 +576,12 @@
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   body:not(.motion-off)
     .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible)) {
-    animation: night-open 330ms 270ms ease-out backwards;
+    animation: night-open 330ms 270ms var(--reveal, ease-out) backwards;
+  }
+  /* Keep the pending shell at the first frame. Clearing the status or showing
+     Retry restores the current point in the reveal without restarting it. */
+  .desk-dialog:has(> [data-loading]:not(:empty) + [hidden]) {
+    --reveal: step-end;
   }
   body:not(.motion-off)
     .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible))::backdrop {
@@ -613,23 +618,7 @@
   body:not(.motion-off)
     .desk-dialog[open][data-window-flight]:not(:has(a:focus-visible))
     > :is(h2, p, .desk-links) {
-    animation: night-open 195ms calc(350ms + var(--desk-reveal-offset, 0ms)) ease-out
-      backwards;
-  }
-  .desk-dialog > p:nth-child(3) {
-    --desk-reveal-offset: 45ms;
-  }
-  .desk-dialog > p:nth-child(4) {
-    --desk-reveal-offset: 90ms;
-  }
-  .desk-dialog > p:nth-child(5) {
-    --desk-reveal-offset: 135ms;
-  }
-  .desk-dialog > .desk-signoff {
-    --desk-reveal-offset: 180ms;
-  }
-  .desk-dialog > .desk-links {
-    --desk-reveal-offset: 225ms;
+    animation: night-open 195ms var(--reveal-delay, 350ms) ease-out backwards;
   }
   @supports (overlay: auto) {
     body:not(.motion-off) .desk-dialog,
