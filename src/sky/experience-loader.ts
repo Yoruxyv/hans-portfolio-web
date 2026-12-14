@@ -21,8 +21,9 @@ export function bindExperience(
   lifetime: AbortSignal,
 ) {
   const load = scenes[dialog.id];
-  const [, progress, retry] = dialog.querySelectorAll<HTMLElement>(':scope > *');
-  if (!load || !progress || !retry) return;
+  const [, progress, retry] = dialog.children;
+  if (!load || !(progress instanceof HTMLElement) || !(retry instanceof HTMLElement))
+    return;
   const data = dialog.dataset;
   let cached: Package | undefined;
   let style: HTMLLinkElement | undefined;

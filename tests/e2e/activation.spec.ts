@@ -7,7 +7,10 @@ for (const name of ['train', 'wind', 'moonkeeper']) {
     const requests: string[] = [];
     page.on('request', (r) => {
       const file = r.url().split('/').at(-1) ?? '';
-      if (/^(?:train|wind|moonkeeper|sound|environment)[.-]|\.mp3$/.test(file)) {
+      if (
+        /^(?:train|wind|moonkeeper|sound|environment)[.-]/.test(file) ||
+        file.endsWith('.mp3')
+      ) {
         requests.push(file.replace(/\.[^.]+\./, '.'));
       }
     });
