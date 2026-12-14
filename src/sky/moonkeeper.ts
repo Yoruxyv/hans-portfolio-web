@@ -1,41 +1,12 @@
 import { listeners, onAbort } from '@/shared/listen';
-import atlas from '@/shared/moonkeeper.webp?url&no-inline';
 import type { Visit } from './experience';
 import { context2D, pixelRatio, sizeCanvas } from './starlight';
-import { verified } from './verified';
 import { keeper, abs, min, hypot } from './moonkeeper-motion';
 import { remember } from './memories';
 import { painter } from './moonkeeper-art';
 
-let cached: Blob | undefined;
-
-// Retain only the verified compressed ink between visits. A late decoder
-// cannot hand a bitmap belonging to one opening to a subsequent visit.
-export async function prepare(signal: AbortSignal) {
-  signal.throwIfAborted();
-  let blob = cached;
-  if (!blob) {
-    const response = await verified(
-      atlas,
-      'sha256-ulcbeeEuD6dOmyBYhejgWonHGrdDh2XrW1f/GlIe+3g=',
-      signal,
-    );
-    blob = await response.blob();
-  }
-  const art = await createImageBitmap(blob);
-  const release = () => {
-    art.close();
-  };
-  if (signal.aborted) {
-    release();
-    signal.throwIfAborted();
-  }
-  cached = blob;
-  onAbort(signal, release);
-  return { mount: (visit: Visit) => mount(visit, art) };
-}
-
-function mount({ scene, signal, dialog, still }: Visit, art: ImageBitmap) {
+export function mount({ scene, signal, dialog, still, ink: art }: Visit) {
+  if (!art) throw Error('Incomplete scene');
   const field = scene.querySelector('canvas');
   const toggle = scene.querySelector('button');
   const status = scene.querySelector<HTMLElement>('[role=status]');

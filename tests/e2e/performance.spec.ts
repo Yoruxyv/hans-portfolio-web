@@ -103,6 +103,10 @@ for (const order of orders)
         const offset = events.length;
         await opener.press('Enter');
         await expect(control).toBeEnabled();
+        // An inert canvas is already enabled during Train's paint batches.
+        // Complete the visit before checking reuse on the next selection.
+        if (owner === 'train')
+          await expect(page.locator('#train-progress')).toBeEmpty();
         await expect(page.locator('dialog[open]')).toHaveCount(1);
         await expect(control).toHaveCSS('touch-action', 'none');
         await page.keyboard.press('Escape');

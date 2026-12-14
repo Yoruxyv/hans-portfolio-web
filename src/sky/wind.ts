@@ -1,41 +1,11 @@
 import { bindDialog } from '@/browser/dialogs';
 import { remember } from './memories';
 import { listeners, onAbort } from '@/shared/listen';
-import atlas from '@/shared/wind.webp?url&no-inline';
 import type { Visit } from './experience';
-import { verified } from './verified';
 import { windArt } from './wind-art';
-import type { soundControl } from './sound';
 
-let cached: Blob | undefined;
-export async function prepare(signal: AbortSignal) {
-  signal.throwIfAborted();
-  const [{ soundControl }, blob] = await Promise.all([
-    import('./sound'),
-    cached ??
-      verified(
-        atlas,
-        'sha256-FfxVdTRvNIxrj+7MqIvBMfEEwApZKY6BpPILWrX/Wl0=',
-        signal,
-      ).then((r) => r.blob()),
-  ]);
-  signal.throwIfAborted();
-  const ink = await createImageBitmap(blob);
-  if (signal.aborted) {
-    ink.close();
-    signal.throwIfAborted();
-  }
-  cached = blob;
-  onAbort(signal, () => {
-    ink.close();
-  });
-  return { mount: (visit: Visit) => mount(visit, ink, soundControl) };
-}
-function mount(
-  { signal, scene, dialog, still }: Visit,
-  ink: ImageBitmap,
-  control: typeof soundControl,
-) {
+export function mount({ scene, signal, dialog, still, ink, control }: Visit) {
+  if (!ink || !control) throw Error('Incomplete scene');
   function need<T extends Element>(el: T | null): T {
     if (!el) throw Error('Incomplete scene');
     return el;

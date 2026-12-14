@@ -18,6 +18,14 @@
       #08161d
     );
 }
+[data-train][inert] {
+  visibility: hidden;
+}
+/* The heading reserves its own height. Its text can wait until the glass
+   has been sized and painted, without moving the window. */
+[data-train][inert] .train-heading {
+  content-visibility: hidden;
+}
 [data-train] {
   height: 100%;
   display: grid;

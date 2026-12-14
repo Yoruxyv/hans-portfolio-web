@@ -84,25 +84,48 @@ function maskLine(g: Brush, pts: Point[], radius: number, U: number) {
   }
 }
 
-export function carriage(c: Brush, view: View, initial: Stop) {
+// Activation yields between layers. Later gesture previews and resizes must
+// finish within their event so that hit testing uses the correct scene.
+export function finish<T>(steps: Generator<void | Promise<void>, T>) {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+// Only the last window size survives a close, as lossless, encoded sheets.
+// A late encoder writes into its own array even if the window has changed size.
+let saved: { key: string; sheets: (Blob | null)[] } | undefined;
+
+export type Carriage =
+  ReturnType<typeof carriage> extends Generator<void | Promise<void>, infer T>
+    ? T
+    : never;
+export function* carriage(
+  c: Brush,
+  view: View,
+  initial: Stop,
+  surfaces: HTMLCanvasElement[],
+  opening?: AbortSignal,
+) {
+  yield;
   const { W, H, D, U } = view;
   const glass = c.canvas,
     texture = grainPattern(c);
-  const surfaces: HTMLCanvasElement[] = [];
+  const key = [W, H, D].join();
+  const sheets = saved?.key === key ? saved.sheets.slice() : [];
+
   function sheet(height = 1) {
     const g = paint(W * D, H * D * height);
     surfaces.push(g.canvas);
     return g;
   }
-  function release() {
-    for (const canvas of surfaces) canvas.width = canvas.height = 1;
-  }
+
   // Three coasts cover the arriving, departing and preview scenes.
   // Repaint the spare sheet in place even during overlapping gestures.
   const pages = new Map<Stop, Brush>();
   let scene = initial,
     prev: Transition | undefined;
-  function skyArt(id: Stop) {
+  function* layers(id: Stop) {
     const cached = pages.get(id);
     if (cached) return cached.canvas;
     let g: Brush | undefined;
@@ -118,14 +141,45 @@ export function carriage(c: Brush, view: View, initial: Stop) {
     }
     g ??= sheet();
     pages.set(id, g);
-    return coast(g, view, id);
+    return yield* coast(g, view, id);
   }
   glass.width = max(1, Math.floor(W * D));
   glass.height = max(1, Math.floor(H * D));
-  let page = skyArt(scene),
+
+  // Resize and gesture painting stay synchronous. On a reopen, copy each
+  // matching sheet back into the visit's own canvas before releasing the bitmap.
+  function* restore(g: Brush, strokes: Generator<void, HTMLCanvasElement>, i: number) {
+    const blob = sheets[i];
+    if (opening && blob) {
+      yield decode(g, blob, i);
+      if (sheets[i]) return g.canvas;
+    }
+    return yield* strokes;
+  }
+  async function decode(g: Brush, blob: Blob, i: number) {
+    let image: ImageBitmap | undefined;
+    try {
+      image = await createImageBitmap(blob);
+      if (!opening?.aborted) g.drawImage(image, 0, 0);
+    } catch {
+      sheets[i] = null;
+    } finally {
+      image?.close();
+    }
+  }
+  const skyArt = (id: Stop) => finish(layers(id));
+  yield;
+  const first = sheet();
+  pages.set(scene, first);
+  let page = yield* restore(first, coast(first, view, scene), 0),
     preview = page;
-  const front = verge(sheet(0.315), view),
-    rain = droplets(sheet(), view);
+  yield;
+  const strip = sheet(0.315);
+  const front = yield* restore(strip, verge(strip, view), 1);
+  yield;
+  const drops = sheet();
+  const rain = yield* restore(drops, droplets(drops, view), 2);
+  yield;
   const mask = sheet();
   mask.scale(D, D);
   let t = 0,
@@ -269,7 +323,20 @@ export function carriage(c: Brush, view: View, initial: Stop) {
     });
   }
   return {
-    release,
+    snapshot() {
+      saved = { key, sheets };
+      [pages.get(0)?.canvas, front, rain].forEach((canvas, i) => {
+        if (!sheets[i]) {
+          try {
+            canvas?.toBlob((blob) => {
+              sheets[i] = blob;
+            });
+          } catch {
+            // Snapshotting is optional. Teardown must always release the glass.
+          }
+        }
+      });
+    },
     draw,
     begin,
     move,

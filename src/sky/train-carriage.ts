@@ -12,12 +12,13 @@ import {
 } from './train-paint';
 const { floor, PI, sin, max } = Math;
 // The near verge moves faster than the wires. Tile both to avoid jumps.
-export function verge(g: Brush, { W, H, D, U }: View) {
+export function* verge(g: Brush, { W, H, D, U }: View) {
   const r = rng(173);
   g.scale(D, D);
   g.translate(0, H * 0.315);
   const deep = '#030e1c';
   for (let k = 0; k < 4; k++) {
+    if (k) yield;
     for (let j = 0; j < floor((370 * W) / H); j++) {
       const x = r() * W,
         z = (0.23 + r() ** 2) * U;
@@ -64,11 +65,13 @@ export function wires(c: Brush, { W, H, U }: View, t: number) {
     c.restore();
   }
 }
-export function droplets(g: Brush, view: View) {
+export function* droplets(g: Brush, view: View) {
   const { W, H, D, U } = view;
   const r = rng(651);
   g.scale(D, D);
-  for (let k = 0; k < floor((W * H) / 256); k++) {
+  const count = floor((W * H) / 256);
+  for (let k = 0; k < count; k++) {
+    if (k && k % 400 === 0) yield;
     const x = W * r(),
       y = H * r(),
       z = (r() ** 5 * 5.6 + 0.47) * U;

@@ -2,8 +2,11 @@ import { observeSize } from '@/shared/observe-size';
 import { listeners, onAbort } from '@/shared/listen';
 import { reducedMotionQuery } from './preference';
 import type { LaunchStar } from './painting';
+import type { soundControl } from './sound';
 
 export interface Visit {
+  ink: ImageBitmap | undefined;
+  control: typeof soundControl | undefined;
   dialog: HTMLDialogElement;
   opener: HTMLButtonElement;
   launch: LaunchStar;
@@ -17,10 +20,11 @@ interface Controls {
   resize: () => void;
   surface?: Element;
 }
-export type Setup = (visit: Visit) => Controls;
-function run(visit: Visit, mount: Setup) {
+export type Setup = (visit: Visit) => Controls | Promise<Controls>;
+async function run(visit: Visit, mount: Setup) {
   const { dialog, signal } = visit;
-  const { cancel, sync, resize, surface } = mount(visit);
+  const { cancel, sync, resize, surface } = await mount(visit);
+  signal.throwIfAborted();
   const on = listeners(signal);
   let suspended = false;
   const update = () => {
@@ -47,6 +51,7 @@ function run(visit: Visit, mount: Setup) {
 
 export interface Package {
   template: HTMLTemplateElement;
+  blob: Blob | undefined;
   clear?: () => void;
 }
 // A dialog can reopen before its previous transition ends. Keep a clean
@@ -58,50 +63,59 @@ export async function present(
   launch: LaunchStar,
   signal: AbortSignal,
   resource: Response | Package,
+  texture: Response | undefined,
+  control: Visit['control'],
 ) {
-  let template: HTMLTemplateElement;
+  let template: HTMLTemplateElement, blob: Blob | undefined;
   if (resource instanceof Response) {
     if (!resource.headers.get('content-type')?.startsWith('text/plain'))
       throw new Error('Invalid scene');
     template = document.createElement('template');
     // Only verified Astro markup reaches this sink.
     template.innerHTML = await resource.text();
-  } else template = resource.template;
-  if (signal.aborted || !dialog.open) return;
-  const content = template.content.firstElementChild?.cloneNode(true);
-  if (!(content instanceof HTMLElement)) throw new Error('Invalid scene');
-  const scene = content;
+    blob = await texture?.blob();
+  } else ({ template, blob } = resource);
+  const ink = blob && !signal.aborted ? await createImageBitmap(blob) : undefined;
+  if (signal.aborted || !dialog.open) {
+    ink?.close();
+    return;
+  }
+  if (ink)
+    onAbort(signal, () => {
+      ink.close();
+    });
+  const scene = template.content.firstElementChild?.cloneNode(true);
+  if (!(scene instanceof HTMLElement)) throw new Error('Invalid scene');
   let timer = 0;
-  const cached: Package = { template, clear };
-  function clear() {
+  const clear = () => {
     delete cached.clear;
     clearTimeout(timer);
     scene.remove();
     dialog.classList.remove(dialog.id);
     dialog.removeAttribute('data-paused');
-  }
+  };
+  const cached: Package = { template, clear, blob };
   dialog.classList.add(dialog.id);
   dialog.append(scene);
-  try {
-    run(
-      {
-        dialog,
-        opener,
-        launch,
-        signal,
-        scene,
-        still: () => document.body.classList.contains('motion-off'),
-      },
-      mount,
-    );
-  } catch (error) {
-    clear();
-    throw error;
-  }
+  // A pending mount must detach immediately on abort, before a reopen.
+  let mounted = false;
   onAbort(signal, () => {
-    // The shell fades for 140ms. Bound the clone's lifetime even when
-    // closing interrupts the opening transition or the browser skips it.
-    timer = window.setTimeout(clear, 160);
+    if (mounted) timer = window.setTimeout(clear, 160);
+    else clear();
   });
+  await run(
+    {
+      ink,
+      control,
+      dialog,
+      opener,
+      launch,
+      signal,
+      scene,
+      still: () => document.body.classList.contains('motion-off'),
+    },
+    mount,
+  );
+  mounted = true;
   return cached;
 }

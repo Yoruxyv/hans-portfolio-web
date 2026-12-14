@@ -4,7 +4,7 @@ export async function verified(
   integrity: string | undefined,
   signal: AbortSignal,
 ) {
-  if (!url || !integrity) throw new Error('Missing scene');
+  if (!url || !integrity) throw new Error('Scene unavailable');
   const response = await fetch(url, {
     mode: 'same-origin',
     redirect: 'error',
