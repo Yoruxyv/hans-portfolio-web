@@ -98,6 +98,12 @@ test('the keyboard star reaches all six visitors and both two-step discoveries w
     await expect(cue).toHaveAccessibleName(name);
     await expect(cue).toBeFocused();
     await page.keyboard.press('Space');
+    if (id === 'letter-to-the-stars') {
+      expect(
+        await page.evaluate(() => localStorage.getItem('hans-valerie:atlas:v1')?.[9]),
+      ).toBe('0');
+      await page.keyboard.press('Space');
+    }
     discovered.push(id);
     await expect(page.locator('html')).toHaveAttribute(
       'data-found',
@@ -122,6 +128,11 @@ test('the keyboard star reaches all six visitors and both two-step discoveries w
     'data-found',
     [...discovered, 'last-swallow', 'answering-star'].join(','),
   );
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem('hans-valerie:atlas:v1')?.slice(6, 14),
+    ),
+  ).toBe('11111111');
   await expect(page.locator(canvas)).toHaveAttribute('data-running', 'false');
 });
 

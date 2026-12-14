@@ -39,6 +39,7 @@ const pageModules = [
   'src/shared/media.ts',
   'src/sky/celestial-shape.ts',
   'src/sky/discovery.ts',
+  'src/sky/memories.ts',
   'src/sky/night.ts',
   'src/sky/experience-loader.ts',
   'src/sky/painting.ts',
@@ -56,6 +57,7 @@ const recordings = new Map([
   ['environment', ['bird', 'bugs']],
 ]);
 const markers = new Map([
+  ['atlas', 'class="folio"'],
   ['train', 'class="train-field"'],
   ['wind', 'class="wind-field"'],
   ['nursery', 'data-passages'],
@@ -84,6 +86,8 @@ const modules = new Map<string, string>([
     'night-visitors',
   ].map((name) => ['src/sky/' + name + '.ts', 'encounters'] as const),
   ['src/shared/wind.webp', 'wind'],
+  ['src/sky/atlas.ts', 'atlas'],
+  ['src/sky/binding.ts', 'atlas'],
   ['src/sky/sound.ts', 'sound'],
   ['src/sky/environment.ts', 'environment'],
   ...[
@@ -439,6 +443,11 @@ function checkTexture(
 }
 
 function checkSceneOwnership(body: string, path: string, owner: string) {
+  if (
+    owner !== 'atlas' &&
+    /data-atlas[ =>]|fa-(?:book|cover|orbit|leaf|icon)/.test(body)
+  )
+    throw new Error('Atlas content leaked into ' + path);
   if (
     owner !== 'train' &&
     /data-train[ =>]|train-(?:card|field|motion|story|ticket)/.test(body)

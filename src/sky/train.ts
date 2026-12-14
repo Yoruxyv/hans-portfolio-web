@@ -3,6 +3,7 @@ import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import type { soundControl } from './sound';
 import { carriage } from './train-art';
+import { remember, progress, write } from './memories';
 import { clamp, type Stop, type View } from './train-paint';
 
 export async function prepare(signal: AbortSignal) {
@@ -70,12 +71,25 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     guide.textContent = (first ? m?.hint : m?.again) ?? guide.dataset.hint ?? '';
     hear.textContent = (m ? hear.dataset.sea : hear.dataset.rain) ?? '';
   }
+  let pending = false;
+  function revealed() {
+    if (pending && active && available() && art?.revealed()) {
+      pending = false;
+      const data = progress();
+      const seen = parseInt(data.slice(15), 16);
+      const stopsSeen = seen | (1 << (active - 1));
+      if (stopsSeen === 15) remember(4 /* Train */);
+      else if (data[4 /* Train */] === '0' && seen !== stopsSeen)
+        write(data.slice(0, 15) + stopsSeen.toString(16));
+    }
+  }
   function draw(time = 0) {
     frame = 0;
     if (!available() || !art) return;
     if (!last || time - last > 21) {
       art.draw(last ? Math.min(0.055, (time - last) / 1000) : 0);
       last = time;
+      revealed();
     }
     if (running()) frame = requestAnimationFrame(draw);
   }
@@ -163,6 +177,8 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
   function fly(circle = false) {
     if (!art) return;
     active = art.fly(running(), circle);
+    pending = true;
+    revealed();
     caption();
     sound.change(active);
   }
@@ -207,6 +223,7 @@ function mount({ signal, scene, dialog, still }: Visit, control: typeof soundCon
     if (!art || (!active && !art.started())) return;
     e.preventDefault();
     release();
+    pending = false;
     active = 0;
     art.reset();
     caption();

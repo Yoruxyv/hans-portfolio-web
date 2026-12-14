@@ -6,6 +6,7 @@ import { verified } from './verified';
 type Module =
   { mount: Setup } | { prepare: (signal: AbortSignal) => Promise<{ mount: Setup }> };
 const scenes = new Map<string, () => Promise<Module>>([
+  ['atlas-dialog', () => import('./atlas')],
   ['nursery-dialog', () => import('./nursery')],
   ['visitor-dialog', () => import('./visitor')],
   ['train-dialog', () => import('./train')],
@@ -36,20 +37,15 @@ export function bindExperience(
     link.href = stylesheet ?? '';
     style = link;
     return new Promise<void>((resolve, reject) => {
-      const finish = (loaded: boolean) => {
+      const finish = (event: Event | string) => {
         signal.onabort = link.onload = link.onerror = null;
-        if (loaded) resolve();
+        if (event instanceof Event && event.type === 'load') resolve();
         else {
           link.remove();
-          reject(new Error('Stylesheet unavailable'));
+          reject(new Error('Scene unavailable'));
         }
       };
-      link.onload = () => {
-        finish(true);
-      };
-      link.onerror = signal.onabort = () => {
-        finish(false);
-      };
+      link.onload = link.onerror = signal.onabort = finish;
       document.head.append(link);
     });
   };
@@ -121,7 +117,6 @@ export function bindExperience(
     stop();
     cached?.clear?.();
     style?.remove();
-    cached = undefined;
   });
   return open;
 }

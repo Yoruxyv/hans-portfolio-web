@@ -1,8 +1,16 @@
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import { illustrator } from './visitor-art';
+import { remember, progress, write } from './memories';
 import { visitorMotion, clamp } from './visitor-motion';
 
+function pet() {
+  const data = progress();
+  if (data[3 /* Cat */] !== '0') return;
+  const count = Number(data[14 /* Pets */]) + 1;
+  if (count >= 3) remember(3 /* Cat */);
+  else write(data.slice(0, 14) + String(count) + data.slice(15));
+}
 export function mount({ scene, signal, dialog, still }: Visit) {
   const field = scene.querySelector<HTMLElement>('.visitor-field');
   const room = scene.querySelector('svg');
@@ -15,6 +23,7 @@ export function mount({ scene, signal, dialog, still }: Visit) {
   const draw = illustrator(art, visitor);
   const on = listeners(signal);
   let pressed: number | undefined;
+  let petted = false;
   let paused = false,
     suspended = false,
     frame = 0,
@@ -96,17 +105,25 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     if (down) {
       if (e.button !== 0) return;
       pressed = e.pointerId;
+      petted = false;
       field.setPointerCapture(pressed);
     } else if (e.pointerType === 'touch' && pressed !== e.pointerId) return;
     const rect = field.getBoundingClientRect();
-    visitor.point(
-      {
-        x: ((e.clientX - rect.left) / rect.width - 0.5) * visitor.window.W,
-        y: ((e.clientY - rect.top) / rect.height) * 900,
-      },
-      down,
-      pressed !== undefined,
-    );
+    if (
+      visitor.point(
+        {
+          x: ((e.clientX - rect.left) / rect.width - 0.5) * visitor.window.W,
+          y: ((e.clientY - rect.top) / rect.height) * 900,
+        },
+        down,
+        pressed !== undefined,
+      ) &&
+      !petted &&
+      pressed === e.pointerId
+    ) {
+      petted = true;
+      pet();
+    }
     request(down);
   };
   const release = (e: PointerEvent) => {
@@ -133,9 +150,10 @@ export function mount({ scene, signal, dialog, still }: Visit) {
         false,
         false,
       );
-    } else if (key === ' ' || key === 'Enter')
-      visitor.point(key === 'Enter' ? head : aim, true, false);
-    else return;
+    } else if (key === ' ' || key === 'Enter') {
+      if (visitor.point(key === 'Enter' ? head : aim, true, false) && !event.repeat)
+        pet();
+    } else return;
     event.preventDefault();
     request(true);
   });

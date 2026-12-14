@@ -47,7 +47,15 @@ async function tap(page: Page, target: Locator) {
 }
 
 async function visitWindows(page: Page) {
-  for (const name of ['desk', 'nursery', 'visitor', 'moonkeeper', 'wind', 'train']) {
+  for (const name of [
+    'desk',
+    'nursery',
+    'visitor',
+    'moonkeeper',
+    'wind',
+    'train',
+    'atlas',
+  ]) {
     const opener = page.locator(`[aria-controls="${name}-dialog"]`);
     const dialog = page.locator(`#${name}-dialog`);
     await tap(page, opener);
@@ -115,7 +123,7 @@ for (const [path, copy] of [
       const requests: string[] = [];
       page.on('request', (request) => {
         if (
-          /\/(?:visitor|nursery|moonkeeper|wind|train|sound|environment|experience)\./.test(
+          /\/(?:atlas|visitor|nursery|moonkeeper|wind|train|sound|environment|experience)\./.test(
             request.url(),
           )
         )
@@ -188,15 +196,23 @@ for (const [path, copy] of [
   }
 }
 
-test('each village entrance reveals its name on hover and keyboard focus', async ({
+test('village windows show names except the unlabeled belfry light', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('./');
   const entries = page.locator('.sky-discovery-village');
-  await expect(entries).toHaveCount(6);
+  await expect(entries).toHaveCount(7);
   for (const entry of await entries.all()) {
     const label = entry.locator('.discovery-label');
+    if ((await entry.getAttribute('aria-controls')) === 'atlas-dialog') {
+      await expect(label).toHaveCount(0);
+      await expect(entry).toHaveAccessibleName(en.atlasTitle);
+      await page.keyboard.press('Tab');
+      await entry.focus();
+      await expect(entry).toHaveCSS('outline-style', 'solid');
+      continue;
+    }
     await entry.hover();
     await expect(label).toHaveCSS('opacity', '1');
     await page.mouse.move(0, 0);

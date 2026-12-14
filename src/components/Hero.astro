@@ -2,6 +2,7 @@
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
 import {
+  atlasWindow,
   deskWindow,
   moonkeeperWindow,
   nurseryWindow,
@@ -32,7 +33,7 @@ const profile = localizedProfile(locale);
   data-art-motion="playing"
   data-no-sky
 >
-  <div class="painted-scene" aria-hidden="true">
+  <div class="painted-scene" data-painting-renderer="static" aria-hidden="true">
     <div class="painting-surface">
       <picture>
         <source
@@ -51,6 +52,14 @@ const profile = localizedProfile(locale);
         />
       </picture>
     </div>
+    <canvas
+      class="living-painting"
+      aria-hidden="true"
+      data-motion="waiting"
+      data-pointer-active="false"
+      data-interactions="0"
+      data-rendered-frames="0"
+    ></canvas>
   </div>
   <div class="painting-map" hidden>
     <button
@@ -95,6 +104,11 @@ const profile = localizedProfile(locale);
         dialog="moonkeeper-dialog"
         position={moonkeeperWindow}
         label={t('home.moonkeeperWindow')}
+      />
+      <VillageWindow
+        dialog="atlas-dialog"
+        position={atlasWindow}
+        label={t('home.atlasTitle')}
       />
     </div>
   </div>

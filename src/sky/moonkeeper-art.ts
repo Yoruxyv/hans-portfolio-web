@@ -1,6 +1,4 @@
-import { smooth, type Sky } from './moonkeeper-motion';
-
-const { cos, sin, PI } = Math;
+import { cos, sin, PI, max, smooth, type Sky } from './moonkeeper-motion';
 
 export function painter(
   c: CanvasRenderingContext2D,
@@ -171,7 +169,7 @@ export function painter(
     const { time, width, dark } = sky;
     c.setTransform(field.width / width, 0, 0, field.height / 900, field.width / 2, 0);
     c.save();
-    c.scale(Math.max(0.67, width / 1536), 1);
+    c.scale(max(0.67, width / 1536), 1);
     if (dark < 1) c.drawImage(art, 0, 0, 1152, 478, -768, 0, 1536, 642);
     c.globalAlpha = dark;
     c.drawImage(art, 0, 482, 1152, 476, -768, 0, 1536, 642);

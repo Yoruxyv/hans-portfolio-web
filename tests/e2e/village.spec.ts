@@ -138,6 +138,15 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
     expect(passage.climb).toBeGreaterThan(70);
     expect(passage.route).toContain('#ascent-' + kind);
     expect(passage.wake).toBe('#ascent-' + kind);
+    await flight.evaluate((node) => {
+      node.getAnimations()[0]?.finish();
+    });
+    await expect(flight).toHaveCount(0);
+    const memories = await page.evaluate(() =>
+      localStorage.getItem('hans-valerie:atlas:v1'),
+    );
+    expect(memories?.[0]).toBe('1');
+    expect(memories?.[5]).toBe(kind === 'nebula' ? '1' : '0');
     await expect(page.locator(field)).toHaveCount(0);
     expect(
       await mounted.evaluate(
@@ -245,6 +254,9 @@ test('an interrupted flight leaves the manual meteor independent', async ({ page
   await expect(page.locator('.passage')).toBeVisible();
   await page.locator(opener).press('Enter');
   await expect(page.locator('.sky-flight')).toHaveCount(0);
+  expect(
+    await page.evaluate(() => localStorage.getItem('hans-valerie:atlas:v1')),
+  ).toBeNull();
   await page.keyboard.press('Escape');
   await expect(page.locator('#nursery-dialog')).toBeHidden();
   await page.locator('#top').evaluate((hero) => {
@@ -305,19 +317,34 @@ test('the window remains on the original painting anchor at responsive sizes wit
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 960 });
     await expect
-      .poll(async () => {
-        const hit = await page.locator(opener).boundingBox();
-        const painting = await page.locator('.painting-surface').boundingBox();
-        if (!hit || !painting) return Infinity;
-        return Math.max(
-          Math.abs(
-            hit.x + hit.width / 2 - (painting.x + (painting.width * 917) / 1879),
-          ),
-          Math.abs(
-            hit.y + hit.height / 2 - (painting.y + (painting.height * 1262) / 1500),
-          ),
-        );
-      })
+      .poll(() =>
+        page.locator(opener).evaluate((button) => {
+          if (!(button instanceof HTMLButtonElement)) throw Error('Missing button');
+          const painting = document
+            .querySelector('.painting-surface')
+            ?.getBoundingClientRect();
+          if (!painting) throw Error('Missing painting');
+          const hit = button.getBoundingClientRect();
+          const pane = getComputedStyle(button, '::before');
+          const x = painting.left + (painting.width * 917) / 1879;
+          const y = painting.top + (painting.height * 1262) / 1500;
+          if (
+            hit.width < 44 ||
+            hit.height < 44 ||
+            document.elementFromPoint(x, y) !== button
+          )
+            return Infinity;
+          // Only the touch target shifts down on compact screens, never the pigment.
+          const scale = hit.height / button.offsetHeight;
+          const offset = innerWidth <= 800 ? 9 * scale : 0;
+          return Math.max(
+            Math.abs(hit.left + hit.width / 2 - x),
+            Math.abs(hit.top + hit.height / 2 - y - offset),
+            Math.abs(hit.left + parseFloat(pane.left) * scale - x),
+            Math.abs(hit.top + parseFloat(pane.top) * scale - y),
+          );
+        }),
+      )
       .toBeLessThan(1);
   }
 });

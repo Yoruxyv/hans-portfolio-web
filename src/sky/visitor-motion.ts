@@ -116,10 +116,10 @@ export function visitorMotion() {
     return { R, sill, compact };
   }
   function point(q: Point, click: boolean, held: boolean) {
-    if (!R) return;
+    if (!R) return false;
     const before = hypot(q.x - aim.x, q.y - aim.y),
       faceDist = hypot(q.x - head.x, (q.y - head.y) * 1.17) / K;
-    if (!click && before < 2) return;
+    if (!click && before < 2) return false;
     if (!played) cat.tailSide = q.x > 0 ? -1 : 1;
     played = true;
     lastMove = clock;
@@ -129,12 +129,13 @@ export function visitorMotion() {
     if ((click && faceDist < 111) || (held && faceDist < 103)) {
       petTime = clock;
       bat = press = -40;
-      return;
+      return true;
     }
-    if (!click && !still) return;
+    if (!click && !still) return false;
     petTime = -40;
     press = click ? clock : -40;
     if (click && clock - bat > 0.66) bat = -40;
+    return false;
   }
   function step(dt: number, fixed: boolean, pressedNow: boolean) {
     still = fixed;

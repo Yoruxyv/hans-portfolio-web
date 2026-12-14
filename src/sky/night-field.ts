@@ -1,3 +1,4 @@
+import { remember } from './memories';
 export type Point = { x: number; y: number };
 export type Arc = { start: Point; control: Point; end: Point };
 export type Star = { radius: number; color: number; bright: boolean; position: Point };
@@ -79,6 +80,14 @@ export const travelers = [
 ] as const;
 export type Discovery = (typeof travelers)[number] | 'last-swallow' | 'answering-star';
 export function complete(discovery: Discovery) {
+  if (discovery === 'last-swallow') remember(6 /* Swallow */);
+  else if (discovery === 'answering-star') remember(7 /* Answer */);
+  else {
+    const page = ([8, undefined, 10, 11, 12, 13] as const)[
+      travelers.indexOf(discovery)
+    ];
+    if (page) remember(page);
+  }
   document.dispatchEvent(
     new CustomEvent('portfolio:sky-discovery', {
       detail: Object.freeze({ discovery }),

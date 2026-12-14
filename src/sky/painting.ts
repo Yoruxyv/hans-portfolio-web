@@ -12,7 +12,7 @@ type PrepareFlight = (hero: HTMLElement) =>
       parent: Element;
       stamp: SVGSVGElement;
       body: SVGElement;
-      dispose: () => void;
+      dispose: (completed: boolean) => void;
     }
   | undefined;
 export type LaunchStar = (x: number, y: number, prepare?: PrepareFlight) => boolean;
@@ -29,12 +29,8 @@ type Patch = {
 };
 type Uniforms = Record<'frame' | 'pointer' | 'pulse' | 'texel', WebGLUniformLocation>;
 
-function paintingCanvas() {
-  const canvas = document.createElement('canvas');
-  canvas.id = canvas.className = 'living-painting';
-  canvas.setAttribute('aria-hidden', 'true');
-  return canvas;
-}
+// All initialization failures select the existing fallback renderer.
+const unavailable = () => new Error('Painting unavailable');
 
 async function loadShader(mask: HTMLImageElement, signal: AbortSignal) {
   const request = new AbortController();
@@ -42,7 +38,7 @@ async function loadShader(mask: HTMLImageElement, signal: AbortSignal) {
     const source = fetch(media('painting-shader.glsl'), {
       signal: AbortSignal.any([signal, request.signal, AbortSignal.timeout(5000)]),
     }).then((response) => {
-      if (!response.ok) throw new Error('Painting shader unavailable');
+      if (!response.ok) throw unavailable();
       return response.text();
     });
     const [shaderSource] = await Promise.all([source, mask.decode()]);
@@ -75,17 +71,15 @@ export function mountPainting(
   launchFromNight?: () => boolean,
 ) {
   const hero = byId('top');
-  const scene = hero?.querySelector('.painted-scene');
-  const surface = hero?.querySelector('.painting-surface');
-  const image = hero?.querySelector('.night-painting');
-  if (
-    !hero ||
-    !(scene instanceof HTMLElement) ||
-    !surface ||
-    !(image instanceof HTMLImageElement)
-  )
-    return;
-  return createPainting(hero, scene, surface, image, reduced, launchFromNight);
+  const canvas = hero?.querySelector('canvas');
+  const scene = canvas?.parentElement;
+  const surface = scene?.firstElementChild;
+  const image = surface?.querySelector('img');
+  if (!hero || !scene || !surface || !image) return;
+  // Install the overlay only when its controller owns the painting.
+  canvas.id = canvas.className;
+  surface.append(canvas);
+  return createPainting(hero, scene, surface, image, canvas, reduced, launchFromNight);
 }
 
 function createPainting(
@@ -93,26 +87,25 @@ function createPainting(
   scene: HTMLElement,
   surface: Element,
   image: HTMLImageElement,
+  canvas: HTMLCanvasElement,
   reduced: MediaQueryList,
   launchFromNight?: () => boolean,
 ) {
   const lifetime = new AbortController();
   const { signal } = lifetime;
   const on = listeners(signal);
-  let canvas = paintingCanvas();
-  surface.appendChild(canvas);
-  scene.dataset.paintingRenderer = 'static';
-  canvas.dataset.motion = 'waiting';
-  canvas.dataset.pointerActive = 'false';
-  canvas.dataset.interactions = '0';
-  canvas.dataset.renderedFrames = '0';
-
   const village = byId('village');
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
   let enabled = !reduced.matches;
   let visible = !('IntersectionObserver' in window);
   let started = false;
-  const canPause = !reduced.matches || !!context2D(paintingCanvas());
+  const clone = () => {
+    const node = canvas.cloneNode();
+    if (!(node instanceof HTMLCanvasElement)) throw unavailable();
+    return node;
+  };
+
+  const canPause = !reduced.matches || !!context2D(clone());
   let ready = false;
   let raf = 0;
   let lastFrame = 0;
@@ -142,7 +135,7 @@ function createPainting(
     );
   }
   function compile(gl: WebGLRenderingContext, type: number, code: string) {
-    const shader = requireResource(gl.createShader(type), 'shader');
+    const shader = requireResource(gl.createShader(type));
     try {
       gl.shaderSource(shader, code);
       gl.compileShader(shader);
@@ -173,8 +166,8 @@ function createPainting(
       scale *
       (Math.cos(time * 0.34) * 0.0018 + steer((pointer.y - 0.36) * 0.023, 0.006));
     context.uniform4f(frame, x, y, motion, time);
-    // The shader samples UV + offset. All entrances share the flat village
-    // contour, so their screen positions move by the inverse offset.
+    // Invert the shader's offset at the village plateau. The belfry is
+    // within five levels of this depth, also below the sky flow mask.
     const shift = (0.24 - 143 / 255) * 100;
     if (village) village.style.translate = `${x * shift}% ${y * shift}%`;
   }
@@ -370,8 +363,7 @@ function createPainting(
     try {
       context2d = canvas.getContext('2d', { alpha: false });
       if (!context2d) {
-        const replacement = paintingCanvas();
-        Object.assign(replacement.dataset, canvas.dataset);
+        const replacement = clone();
         canvas.replaceWith(replacement);
         canvas = replacement;
         context2d = canvas.getContext('2d', { alpha: false });
@@ -390,18 +382,18 @@ function createPainting(
     await new Promise<void>((done) => {
       window.setTimeout(done, delay);
     });
-    if (signal.aborted || context !== gl) throw new Error('Painting setup cancelled');
+    if (signal.aborted || context !== gl) throw unavailable();
   }
 
   // WebGL may return null on resource exhaustion despite the DOM declaration.
-  function requireResource<T>(resource: T | null, name: string): T {
-    if (resource === null) throw new Error('Painting ' + name + ' unavailable');
+  function requireResource<T>(resource: T | null): T {
+    if (resource === null) throw unavailable();
     return resource;
   }
 
   function configureVertices(context: WebGLRenderingContext, linked: WebGLProgram) {
     context.useProgram(linked);
-    buffer = requireResource(context.createBuffer(), 'vertex buffer');
+    buffer = requireResource(context.createBuffer());
     context.bindBuffer(context.ARRAY_BUFFER, buffer);
     context.bufferData(
       context.ARRAY_BUFFER,
@@ -409,7 +401,7 @@ function createPainting(
       context.STATIC_DRAW,
     );
     const position = context.getAttribLocation(linked, 'a_position');
-    if (position < 0) throw new Error('Painting vertex binding unavailable');
+    if (position < 0) throw unavailable();
     context.enableVertexAttribArray(position);
     context.vertexAttribPointer(position, 2, context.FLOAT, false, 0, 0);
   }
@@ -448,14 +440,14 @@ function createPainting(
     mask: HTMLImageElement,
   ) {
     // This canvas owns a fresh WebGL context. Its default unpack origin is top-left.
-    depthTexture = requireResource(context.createTexture(), 'depth texture');
+    depthTexture = requireResource(context.createTexture());
     bindTexture(context, context.TEXTURE1, depthTexture);
     uploadTexture(context, context.LUMINANCE, mask);
-    texture = requireResource(context.createTexture(), 'texture');
+    texture = requireResource(context.createTexture());
     bindTexture(context, context.TEXTURE0, texture);
     uploadTexture(context, context.RGB, image);
     const uniform = (name: string) =>
-      requireResource(context.getUniformLocation(linked, name), name);
+      requireResource(context.getUniformLocation(linked, name));
     context.uniform1i(uniform('u_image'), 0);
     context.uniform1i(uniform('u_depth'), 1);
     uniforms = {
@@ -508,7 +500,7 @@ function createPainting(
 
   function verifyWebGL(context: WebGLRenderingContext) {
     if (context.isContextLost() || context.getError() !== context.NO_ERROR) {
-      throw new Error('WebGL upload failed');
+      throw unavailable();
     }
   }
 
@@ -534,7 +526,7 @@ function createPainting(
     // Poll asynchronously so the poster stays available while the GPU links the program.
     const deadline = performance.now() + 4_000;
     while (!context.getProgramParameter(linked, parallel.COMPLETION_STATUS_KHR)) {
-      if (performance.now() >= deadline) throw new Error('Shader link timed out');
+      if (performance.now() >= deadline) throw unavailable();
       await nextBootTask(context, 16);
     }
   }
@@ -554,7 +546,7 @@ function createPainting(
       // Shader compilation can block on a software GPU. Yield between each stage.
       await nextBootTask(context);
       fs = compile(context, context.FRAGMENT_SHADER, shaderSource);
-      const linked = requireResource(context.createProgram(), 'program');
+      const linked = requireResource(context.createProgram());
       program = linked;
       context.attachShader(linked, vs);
       context.attachShader(linked, fs);
@@ -562,7 +554,7 @@ function createPainting(
       await nextBootTask(context);
       await waitForLink(context, linked);
       if (!context.getProgramParameter(linked, context.LINK_STATUS)) {
-        throw new Error('Painting program unavailable');
+        throw unavailable();
       }
       return linked;
     } finally {
@@ -604,9 +596,6 @@ function createPainting(
     const box = surface.getBoundingClientRect();
     return { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height };
   }
-  function isSky(point: { x: number; y: number }) {
-    return point.x > 0.02 && point.x < 0.98 && point.y > 0.025 && point.y < 0.7;
-  }
   function skyPoint(event: MouseEvent) {
     if (
       event.target instanceof Element &&
@@ -614,7 +603,9 @@ function createPainting(
     )
       return;
     const point = uvAt(event.clientX, event.clientY);
-    return isSky(point) ? point : undefined;
+    const insideX = point.x > 0.02 && point.x < 0.98;
+    const insideY = point.y > 0.025 && point.y < 0.7;
+    return insideX && insideY ? point : undefined;
   }
   function recordInteraction(kind: string) {
     interactions++;
@@ -644,37 +635,46 @@ function createPainting(
 
     return { stamp, body: stamp, parent: hero, dispose: undefined };
   }
-  function canLaunch(prepare?: PrepareFlight) {
-    // A keyboard release can precede the first intersection or dialog observer.
-    // The caller checks the motion preference and passage checks the live bounds.
-    if (prepare) return !signal.aborted && !document.hidden;
-    return active();
-  }
   function launchStar(x: number, y: number, prepare?: PrepareFlight) {
-    if (!canLaunch(prepare)) return false;
-    if (!prepare && innerHeight < 250) return launchFromNight?.() ?? false;
-    const flight = prepare ? prepare(hero) : meteor(x, y);
+    if (prepare) {
+      // A keyboard release may precede the first intersection or dialog observer.
+      if (signal.aborted || document.hidden) return false;
+      return playFlight(x, y, prepare(hero));
+    }
+    if (!active()) return false;
+    if (innerHeight < 250) return launchFromNight?.() ?? false;
+    if (!playFlight(x, y, meteor(x, y))) return false;
+    recordInteraction('shooting-star');
+    return true;
+  }
+  function playFlight(
+    x: number,
+    y: number,
+    flight: ReturnType<PrepareFlight> | ReturnType<typeof meteor>,
+  ) {
     if (!flight) return false;
     const { stamp, body, parent, dispose } = flight;
     const point = uvAt(x, y);
-    if (shots.size >= 2) shots.values().next().value?.();
+    if (shots.size >= 2) {
+      const [oldest] = shots;
+      oldest?.();
+    }
     // A cancelled CSS animation may never dispatch animationend.
     const timer = window.setTimeout(remove, 7500);
-    function remove() {
+    function remove(completed = false) {
       if (!shots.delete(remove)) return;
       clearTimeout(timer);
       stamp.remove();
-      dispose?.();
+      dispose?.(completed);
     }
     const finish = (event: AnimationEvent) => {
-      if (event.target === body) remove();
+      if (event.target === body) remove(event.type === 'animationend');
     };
     stamp.addEventListener('animationend', finish);
     stamp.addEventListener('animationcancel', finish);
     shots.add(remove);
     parent.append(stamp);
     pulseAt(point.x, Math.min(0.65, point.y));
-    if (!prepare) recordInteraction('shooting-star');
     return true;
   }
 

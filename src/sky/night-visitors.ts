@@ -17,6 +17,7 @@ import { openings, type Opening } from './night-openings';
 import { makeCue, words, extra, starNames } from './night-controls';
 import { place, painter, type Encounter, type Request } from './night-travel';
 import { bindSkyInput } from './night-input';
+import { remember as record } from './memories';
 const { sin, cos, PI } = Math;
 export function visitors(
   env: Environment,
@@ -212,14 +213,20 @@ export function visitors(
       status.textContent = label();
       const discovery = travelers[live.i];
       if (discovery) complete(discovery);
-    } else if (still()) {
+    } else {
+      finishVisit(live);
+    }
+    schedule();
+  }
+  function finishVisit(visitor: Encounter) {
+    if (travelers[visitor.i] === 'letter-to-the-stars') record(9 /* Letter */);
+    if (still()) {
       clear('met');
       updateTargets();
     } else {
-      live.leaving = live.age;
+      visitor.leaving = visitor.age;
       exposeActive();
     }
-    schedule();
   }
   function hit(x: number, y: number) {
     if (

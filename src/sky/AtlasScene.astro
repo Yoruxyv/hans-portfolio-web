@@ -1,0 +1,165 @@
+---
+import { pageLanguage } from '@/i18n/index';
+import folio from './folio.svg?raw';
+const { t, locale } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+const entries = [
+  'Star',
+  'Koi',
+  'Bell',
+  'Cat',
+  'Train',
+  'Nebula',
+  'Swallow',
+  'Answer',
+  'Planet',
+  'Letter',
+  'Comet',
+  'Ray',
+  'Kite',
+  'Jelly',
+] as const;
+const name = t('home.atlasTitle');
+---
+
+<div
+  data-atlas
+  class="folio"
+  data-empty={t('home.atlasEmpty')}
+  data-new={t('home.atlasNew')}
+  data-read={t('home.atlasRead')}
+>
+  <div class="fa-defs" aria-hidden="true" set:html={folio} />
+  <div class="fa-brand">
+    <svg viewBox="-23 -23 46 46" aria-hidden="true">
+      <path
+        d="M-19 -6Q-6 -6 0 0Q6 -6 19 -6V12Q9 11 0 17Q-10 11 -19 12Z M0 0V17 M-15 -11L-6-8M6-8L15-11"
+        stroke="currentColor"
+        stroke-width="1.5"
+        fill="none"
+      />
+      <use
+        href="#fa-spark"
+        transform="translate(0 -11) scale(.82)"
+        fill="currentColor"
+      />
+    </svg>
+    {name}
+  </div>
+  <div class="fa-stage">
+    <div class="fa-book" aria-hidden="true"></div>
+    <button type="button" class="fa-open" aria-label={t('home.atlasOpen')}></button>
+  </div>
+  <div class="fa-nav">
+    <button type="button" class="fa-begin">
+      {t('home.atlasOpen')} →
+    </button>
+    <button type="button" class="fa-prev" aria-label={t('home.atlasBack')}>
+      ← <span>{t('home.atlasBack')}</span>
+    </button>
+    <button type="button" class="fa-index" aria-haspopup="dialog">
+      <span aria-hidden="true"></span>
+      {t('home.atlasIndex')}
+    </button>
+    <button type="button" class="fa-next" aria-label={t('home.atlasNext')}>
+      <span>{t('home.atlasNext')}</span> →
+    </button>
+  </div>
+  <div role="status" aria-atomic="true" class="sr-only fa-spoken"></div>
+  <template>
+    <div class="fa-leaf">
+      <svg class="fa-paper" viewBox="720 92 600 714" preserveAspectRatio="none">
+        <use href="#fa-plate" />
+        <use href="#fa-mark" />
+      </svg>
+      <figure>
+        <svg class="fa-etch" viewBox="-270 -270 540 540">
+          <use href="#fa-orbit" />
+          <g class="fa-icon">
+            <use transform="scale(1.42)" />
+          </g>
+        </svg>
+        <figcaption>
+          <small>
+            {t('home.atlasFig')} <span></span>
+          </small>{' '}
+          — <i></i>
+        </figcaption>
+      </figure>
+      <section>
+        <div class="fa-status"></div>
+        <div class="fa-title">
+          <span></span>
+          <i></i>
+        </div>
+        <svg class="fa-rule" viewBox="-100 -16 200 32">
+          <use href="#fa-divider" />
+        </svg>
+        <div class="fa-text"></div>
+        <svg class="fa-ripples" viewBox="-95 -46 190 75">
+          <use href="#fa-ripple" />
+        </svg>
+        <div class="fa-number"></div>
+      </section>
+    </div>
+    <div class="fa-leaf fa-front">
+      <svg class="fa-paper" viewBox="0 0 600 714" preserveAspectRatio="none">
+        <use href="#fa-cover" />
+      </svg>
+      <div class="fa-title">
+        {locale === 'zh-Hans' ? name.slice(0, 2) : name.split(' ')[0]}
+        <i>{locale === 'zh-Hans' ? name.slice(2) : name.split(' ')[1]}</i>
+      </div>
+    </div>
+  </template>
+  <dialog class="fa-list" aria-label={t('home.atlasIndex')}>
+    <button type="button" class="fa-back" aria-label={t('home.atlasReturn')}>
+      ×
+    </button>
+    <strong>{t('home.atlasIndex')}</strong>
+    <div class="fa-columns">
+      {[entries.slice(0, 6), entries.slice(6)].map((items, i) => (
+        <section>
+          <h3>{i ? t('home.atlasSky') : t('home.atlasVillage')}</h3>
+          {items.map((id) => (
+            <button
+              type="button"
+              data-icon={id.toLowerCase()}
+              data-name={t(`home.atlas${id}Scene`)}
+              data-prose={t(`home.atlas${id}Text`)}
+              data-clue={t(`home.atlas${id}Clue`)}
+            >
+              <b aria-hidden="true"></b>
+              <span>{t(`home.atlas${id}First`)}</span>
+              {locale === 'zh-Hans' ? '' : ' '}
+              <i>{t(`home.atlas${id}Last`)}</i>
+              <small class="sr-only"></small>
+            </button>
+          ))}
+        </section>
+      ))}
+    </div>
+    <div
+      role="status"
+      class="fa-note"
+      data-local={t('home.atlasLocal')}
+      data-temporary={t('home.atlasTemporary')}
+      data-done={t('home.atlasDone')}
+    ></div>
+    <button type="button" class="fa-reset">
+      {t('home.atlasReset')}
+    </button>
+    <dialog
+      class="fa-confirm"
+      aria-label={t('home.atlasReset')}
+      aria-describedby="fa-question"
+    >
+      <div id="fa-question">{t('home.atlasConfirm')}</div>
+      <button type="button" class="fa-cancel">
+        {t('home.atlasCancel')}
+      </button>
+      <button type="button" class="fa-erase">
+        {t('home.atlasErase')}
+      </button>
+    </dialog>
+  </dialog>
+</div>
