@@ -30,7 +30,13 @@ export function makeRoutes(view: Frame) {
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height) continue;
       if (b.bottom > ceiling && b.top < height && el.id !== 'top') zones.push(b);
-      blocks.push({ el, top: b.top, bottom: b.bottom });
+      // The entrance animation translates headings and cards for a few frames.
+      // Keep openings at their resting coordinates even if scrolling stops mid-reveal.
+      const shift =
+        view.width <= 800 && el.matches('.reveal.in-view')
+          ? parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0') || 0
+          : 0;
+      blocks.push({ el, top: b.top - shift, bottom: b.bottom - shift });
     }
 
     return blocks;

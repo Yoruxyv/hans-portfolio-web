@@ -187,28 +187,33 @@ export function makeBrush({ context, sprites, signal }: Night) {
     g.addColorStop(1, c + '00');
     dot(0, 0, r, g);
   }
+  function withInk(target: CanvasRenderingContext2D, paint: () => void) {
+    const old = ink;
+    ink = target;
+    try {
+      paint();
+    } finally {
+      ink = old;
+    }
+  }
   // Small, reusable pigment stamps. No image loads, separate frames or layout nodes.
   function stamp(name: string, r: number, draw: () => void) {
     let cached = cache.get(name);
     if (!cached) {
       const c = document.createElement('canvas');
       c.width = c.height = 6 * r;
-      const old = ink,
-        ctx = c.getContext('2d');
+      const ctx = c.getContext('2d');
       if (!ctx) {
         draw();
         return;
       }
-      ink = ctx;
-      try {
+      withInk(ctx, () => {
         ctx.setTransform(3, 0, 0, 3, 3 * r, 3 * r);
         ctx.lineJoin = ctx.lineCap = 'round';
         draw();
-        cached = c;
-        cache.set(name, c);
-      } finally {
-        ink = old;
-      }
+      });
+      cached = c;
+      cache.set(name, c);
     }
     ink.drawImage(cached, -r, -r, 2 * r, 2 * r);
   }
@@ -217,6 +222,7 @@ export function makeBrush({ context, sprites, signal }: Night) {
     get ink() {
       return ink;
     },
+    withInk,
     layerAt,
     dot,
     stroke,

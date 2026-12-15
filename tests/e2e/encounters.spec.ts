@@ -143,6 +143,105 @@ test.describe('touch sky', () => {
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
   });
+  test('the planet stays in its gap between paints when scrolling reverses', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await visit(page);
+    const intro = page.locator('.contribution-intro');
+    await intro.evaluate((el) => {
+      scrollBy({ top: el.getBoundingClientRect().top - 400, behavior: 'instant' });
+    });
+    const cue = page.locator(star);
+    await expect(cue).toHaveAccessibleName(planet, { timeout: 12000 });
+    // Identify the surface by the painted globe, including on the fixed-canvas fallback.
+    const painted = () =>
+      page.evaluate(() => {
+        const target = document.querySelector('.sky-whisper')?.getBoundingClientRect();
+        if (!target) return false;
+        for (const surface of document.querySelectorAll(
+          'canvas:not(#living-painting)',
+        )) {
+          if (!(surface instanceof HTMLCanvasElement)) continue;
+          const rect = surface.getBoundingClientRect();
+          const x = ((target.left + 22 - rect.left) * surface.width) / rect.width;
+          const y = ((target.top + 22 - rect.top) * surface.height) / rect.height;
+          const pixels = surface.getContext('2d')?.getImageData(x - 5, y - 5, 10, 10);
+          if (pixels?.data.every((v, i) => i % 4 !== 3 || v > 180)) {
+            surface.dataset.globe = 'true';
+            return true;
+          }
+        }
+        return false;
+      });
+    await expect.poll(painted).toBe(true);
+    const globe = page.locator('[data-globe]');
+    const initial = await center(page);
+    expect(initial.y).toBeGreaterThan(300);
+    expect(initial.y).toBeLessThan(400);
+    for (const delta of [-88, 104, -16]) {
+      // Read before requestAnimationFrame can correct a stale viewport coordinate.
+      const shift = await globe.evaluate((el, top) => {
+        const before = el.getBoundingClientRect().top;
+        scrollBy({ top, behavior: 'instant' });
+        return el.getBoundingClientRect().top - before;
+      }, delta);
+      expect(shift).toBeCloseTo(-delta, 0);
+      await expect
+        .poll(async () => {
+          const box = await intro.boundingBox();
+          return Math.abs((await center(page)).y - (box?.y ?? 0) - (initial.y - 400));
+        })
+        .toBeLessThan(3);
+      expect(await painted()).toBe(true);
+    }
+    const p = await center(page);
+    await page.touchscreen.tap(p.x, p.y);
+    await expect(cue).toHaveAccessibleName(rings);
+    await page.evaluate(() => {
+      scrollTo({ top: 0, behavior: 'instant' });
+    });
+    await expect(globe).toHaveCount(0);
+    await projects(page);
+    await expect(cue).toHaveAccessibleName(rings);
+    await expect.poll(painted).toBe(true);
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pagehide')),
+    );
+    await expect(globe).toHaveCount(0);
+  });
+  test('a refused planet canvas still allows discovery on the night sky', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const prototype = HTMLCanvasElement.prototype;
+      const get: unknown = Object.getOwnPropertyDescriptor(
+        prototype,
+        'getContext',
+      )?.value;
+      if (typeof get !== 'function') throw new Error('Missing canvas API');
+      Object.defineProperty(prototype, 'getContext', {
+        value(this: HTMLCanvasElement, ...args: unknown[]): unknown {
+          if (this.classList.contains('sky-planet')) {
+            document.documentElement.dataset.planetFallback = 'true';
+            throw new Error('Canvas unavailable');
+          }
+          return Reflect.apply(get, this, args);
+        },
+      });
+    });
+    await visit(page);
+    await projects(page);
+    const cue = page.locator(star);
+    await expect(cue).toHaveAccessibleName('Invite a celestial visitor');
+    await cue.tap();
+    await expect(page.locator('html')).toHaveAttribute('data-planet-fallback', 'true');
+    await expect(page.locator('.sky-planet')).toHaveCount(0);
+    await expect(cue).toHaveAccessibleName(planet);
+    const p = await center(page);
+    await page.touchscreen.tap(p.x, p.y);
+    await expect(cue).toHaveAccessibleName(rings);
+  });
   test('one tap on a glimmer and one on the illustration produce one discovery', async ({
     page,
   }) => {

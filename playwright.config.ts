@@ -41,6 +41,7 @@ export default defineConfig({
     {
       name: 'webkit',
       testMatch: [
+        'encounters.spec.ts',
         'compatibility.spec.ts',
         'nursery-loading.spec.ts',
         'visitor.spec.ts',

@@ -54,6 +54,7 @@ export function place(
   dt: number,
   paused: boolean,
   heights: number[],
+  bobTime: number,
 ) {
   const answered = g.action !== null;
   const replyAge = g.action === null ? 0 : paused ? 3 : g.age - g.action;
@@ -65,20 +66,20 @@ export function place(
   const { target, s } = horizontal(g, box, answered, u);
   const amp = Math.max(0, Math.min((box.h - (heights[g.i] ?? 97) * s) * 0.43, 21));
   const lift = answered ? 1 - phase(replyAge, 0, 0.65) : 1;
-  const ty =
-    box.center + g.lean + (paused ? 0 : amp * sin(g.age * 0.84 + g.i * 0.81) * lift);
+  const y =
+    box.center + g.lean + (paused ? 0 : amp * sin(bobTime * 0.84 + g.i * 0.81) * lift);
   const x = !g.p || paused ? target : mix(g.p.x, target, motion);
-  const y = ty;
+  const drawnX = x + bye * Math.min(box.w * 0.31, 240);
   g.p = at(x, y);
   const edge = phase(box.h, 10, Math.min(46, box.full * (heights[g.i] ?? 97)));
   const fade = g.auto && !answered ? 1 - phase(u, 0.928, 1) : 1;
   const arrival = paused ? 1 : phase(g.arrival, 0, g.age < 1 ? 0.54 : 0.38);
   const alpha = arrival * edge * fade * (1 - phase(bye, 0.31, 0.99));
 
-  return { x, y, s, alpha, replyAge, bye, answered };
+  return { x, y, drawnX, s, alpha, replyAge, bye, answered };
 }
 export function painter(brush: Brush) {
-  const { ink, stroke, layerAt } = brush;
+  const { stroke, layerAt } = brush;
   const art = [
     makePlanet(brush),
     makeLetter(brush, lang),
@@ -93,16 +94,17 @@ export function painter(brush: Brush) {
     placement: ReturnType<typeof place>,
     mode: { active: boolean; focused: boolean; paused: boolean },
   ) => {
-    const { x, y, s, alpha, replyAge, bye, answered } = placement;
+    const { drawnX, y, s, alpha, replyAge, bye, answered } = placement;
     const paused = mode.paused;
     if (alpha < 0.002) return;
+    const { ink } = brush;
     ink.save();
     ink.beginPath();
     ink.rect(box.x, box.y, box.w, box.h);
     ink.clip();
     ink.lineJoin = 'round';
     ink.lineCap = 'round';
-    layerAt(x + bye * Math.min(box.w * 0.31, 240), y, 0, s, alpha, () => {
+    layerAt(drawnX, y, 0, s, alpha, () => {
       const reveal =
         (paused ? +answered : phase(replyAge, 0, g.i === 2 ? 1.5 : 1.12)) *
         (1 - phase(bye, 0, 0.39));
