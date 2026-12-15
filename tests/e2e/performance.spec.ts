@@ -3,6 +3,7 @@ import { checkPerformance } from '../../scripts/quality/performance-contract';
 import {
   requestIssues,
   serves,
+  type Ownership,
   type SessionEvent,
 } from '../../scripts/quality/performance-accounting';
 
@@ -42,6 +43,9 @@ async function allocation(page: Page) {
     );
 }
 
+// The release is immutable for this worker. Only the read-only asset inventory
+// is reused. Each permutation still observes a fresh page and request history.
+let inventory: Ownership | undefined;
 const orders = [
   ['wind', 'train', 'visitor', 'moonkeeper', 'nursery'],
   ['nursery', 'visitor', 'moonkeeper', 'wind', 'train'],
@@ -60,7 +64,7 @@ for (const order of orders)
     async ({ page, baseURL }) => {
       if (!baseURL) throw new Error('Missing preview URL');
       const base = new URL(baseURL);
-      const { review } = checkPerformance('dist', base.pathname);
+      const review = (inventory ??= checkPerformance('dist', base.pathname).review);
       const events: SessionEvent[] = [];
       let generation = 0;
       const screenshots: string[] = [];

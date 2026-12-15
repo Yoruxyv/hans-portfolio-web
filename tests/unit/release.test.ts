@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { browserArgs, dependencyArgs } from '../../scripts/quality/browser-runtime';
+import manifest from '../../package.json';
+import {
+  browserArgs,
+  dependencyArgs,
+  provisioningArgs,
+} from '../../scripts/quality/browser-runtime';
 
 const step = z.object({
   run: z.string().optional(),
@@ -69,14 +74,50 @@ it('requires verified production and a positive current Pages status before publ
 });
 
 it('provisions all three headless browser engines and runs full static quality', async () => {
-  const { site } = z
+  const { site, browser, required } = z
     .object({
       jobs: z.object({
         site: z.object({ 'runs-on': z.string(), steps: z.array(step) }),
+        browser: z.object({
+          'runs-on': z.string(),
+          needs: z.string(),
+          strategy: z.object({
+            'fail-fast': z.boolean(),
+            matrix: z.object({ task: z.array(z.union([z.number(), z.string()])) }),
+          }),
+          steps: z.array(step),
+        }),
+        required: z.object({
+          if: z.string(),
+          needs: z.array(z.string()),
+          steps: z.array(step),
+        }),
       }),
     })
     .parse(await workflow('verify')).jobs;
-  const commands = site.steps.flatMap(({ run }) => run ?? []);
+  const siteCommands = site.steps.flatMap(({ run }) => run ?? []);
+  expect(siteCommands).toContain('npm run quality:static');
+  expect(manifest.scripts['quality:checks']).toBe(
+    'npm run quality:static && npm run test:e2e && npm run lighthouse:check',
+  );
+  expect(manifest.scripts['quality:static']).toContain(
+    'npm test && npm run build:release && npm run links:check && npm run assets:check',
+  );
+  expect(browser.needs).toBe('site');
+  expect(browser['runs-on']).toBe('ubuntu-24.04');
+  expect(browser.strategy).toEqual({
+    'fail-fast': false,
+    matrix: { task: [1, 2, 'lighthouse'] },
+  });
+  expect(provisioningArgs(true)).toEqual({
+    dependencies: ['install-deps', 'chromium'],
+    browsers: ['install', '--only-shell', 'chromium'],
+  });
+  expect(provisioningArgs(false)).toEqual({
+    dependencies: dependencyArgs,
+    browsers: browserArgs,
+  });
+  const commands = browser.steps.flatMap(({ run }) => run ?? []);
   const install = commands.indexOf('npm ci');
   const provision = commands.indexOf('node scripts/quality/browser-runtime.ts');
 
@@ -92,14 +133,23 @@ it('provisions all three headless browser engines and runs full static quality',
   expect(install).toBeGreaterThanOrEqual(0);
   expect(provision).toBeGreaterThan(install);
   expect(
-    site.steps
+    browser.steps
       .filter(({ env }) => env?.['PORTFOLIO_ISOLATE_MICROSOFT_APT'] === '1')
       .map(({ run }) => run),
   ).toEqual(['node scripts/quality/browser-runtime.ts']);
   const audio = commands.findIndex((run) => run.includes('--load=module-null-sink'));
   expect(audio).toBeGreaterThan(provision);
-  expect(commands.indexOf('npm run quality')).toBeGreaterThan(provision);
-  expect(commands.indexOf('npm run quality')).toBeGreaterThan(audio);
+  const run = commands.findIndex((command) =>
+    command.includes('npm run test:e2e -- --workers=2 --forbid-only --shard="$SHARD"'),
+  );
+  expect(run).toBeGreaterThan(audio);
+  expect(commands).toContain('npm run lighthouse:check');
+  expect(commands.join('\n')).toMatch(/sha256sum --check\s+tar -xf/);
+  expect(required.if).toBe('${{ always() }}');
+  expect(required.needs).toEqual(['site', 'security', 'browser']);
+  const gate = required.steps.map((step) => step.run).join('\n');
+  expect(gate).toContain('length == 3 and all(.[]; .result == "success")');
+  expect(gate).toContain('node scripts/quality/merge-playwright.ts');
 });
 
 it('audits the complete lockfile and still runs the pinned security scanners', async () => {

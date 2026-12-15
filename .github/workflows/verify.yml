@@ -14,20 +14,21 @@ on:
         value: ${{ jobs.site.outputs.pages_enabled }}
 permissions:
   contents: read
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  PORTFOLIO_BASE: ${{ inputs.legacy_pages && '/hans-portfolio-web/' || '/' }}
+  PORTFOLIO_CANONICAL_URL: ${{ inputs.legacy_pages && 'https://yoruxyv.github.io/hans-portfolio-web/' || 'https://yoruxyv.dev/' }}
+  PORTFOLIO_ALLOW_INDEXING: ${{ inputs.production && vars.PORTFOLIO_ALLOW_INDEXING == 'true' && '1' || '0' }}
+  PORTFOLIO_REQUIRE_LIVE: ${{ inputs.production && '1' || '0' }}
+  PORTFOLIO_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
   site:
     name: Static site
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
+      build_sha: ${{ steps.bundle.outputs.sha }}
       pages_enabled: ${{ steps.pages.outputs.enabled }}
-    env:
-      ASTRO_TELEMETRY_DISABLED: '1'
-      PORTFOLIO_BASE: ${{ inputs.legacy_pages && '/hans-portfolio-web/' || '/' }}
-      PORTFOLIO_CANONICAL_URL: ${{ inputs.legacy_pages && 'https://yoruxyv.github.io/hans-portfolio-web/' || 'https://yoruxyv.dev/' }}
-      PORTFOLIO_ALLOW_INDEXING: ${{ inputs.production && vars.PORTFOLIO_ALLOW_INDEXING == 'true' && '1' || '0' }}
-      PORTFOLIO_REQUIRE_LIVE: ${{ inputs.production && '1' || '0' }}
-      PORTFOLIO_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,26 +44,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run sync
-      - name: Record browser environment
-        run: |
-          cat /etc/os-release
-          printf 'Runner image %s\n' "${ImageVersion:-unknown}"
-          id
-          stat -c 'HOME owner: %U (%u)' "$HOME"
-          node --version
-          npm --version
-          google-chrome --version
-          npx --no-install playwright install --dry-run --only-shell chromium firefox webkit
-      - name: Install Playwright system dependencies and browsers
+      - run: npm run quality:static
         env:
-          PORTFOLIO_ISOLATE_MICROSOFT_APT: '1'
-        run: node scripts/quality/browser-runtime.ts
-      - name: Provide a virtual audio output for headless Firefox
+          PORTFOLIO_INDEXING_AT_EDGE: '1'
+      - name: Bundle the release and its client graph for browser checks
+        id: bundle
         run: |
-          sudo apt-get install -y --no-install-recommends pulseaudio
-          pulseaudio --start --exit-idle-time=-1 --load=module-null-sink
-          pulseaudio --check
-      - run: npm run quality
+          tar -cf "$RUNNER_TEMP/site.tar" dist .quality/client-*.json
+          echo "sha=$(sha256sum "$RUNNER_TEMP/site.tar" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-input
+          path: ${{ runner.temp }}/site.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
       - name: Reconcile the rendered production artifact
         if: inputs.production
         shell: bash
@@ -108,7 +104,6 @@ jobs:
             .quality/
             !.quality/production-release/**
             coverage/coverage-summary.json
-            test-results/
           if-no-files-found: warn
           retention-days: 14
       - name: Read current GitHub Pages status
@@ -129,6 +124,101 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
+  browser:
+    name: Browser checks (${{ matrix.task }})
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [1, 2, lighthouse]
+    env:
+      PORTFOLIO_INDEXING_AT_EDGE: '1'
+      SHARD: ${{ matrix.task }}/2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: browser-input
+          path: ${{ runner.temp }}/browser-input
+      - name: Verify build identity before extraction
+        env:
+          BUILD_SHA: ${{ needs.site.outputs.build_sha }}
+        run: |
+          bundle="$RUNNER_TEMP/browser-input/site.tar"
+          [[ "$BUILD_SHA" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$BUILD_SHA" "$bundle" | sha256sum --check
+          tar -xf "$bundle"
+      - name: Record browser environment
+        run: |
+          cat /etc/os-release
+          printf 'Runner image %s\n' "${ImageVersion:-unknown}"
+          id
+          nproc
+          free -h
+          stat -c 'HOME owner: %U (%u)' "$HOME"
+          node --version
+          npm --version
+          google-chrome --version
+          npx --no-install playwright install --dry-run --only-shell chromium firefox webkit
+      - name: Discover the engines assigned to this shard
+        id: engines
+        if: matrix.task != 'lighthouse'
+        run: |
+          npx --no-install playwright test --list --shard="$SHARD" --reporter=json > "$RUNNER_TEMP/tests.json"
+          only=$(jq -r '[.. | objects | .projectName? // empty] | unique == ["chromium"]' "$RUNNER_TEMP/tests.json")
+          echo "chromium_only=$only" >> "$GITHUB_OUTPUT"
+      - name: Install Playwright system dependencies and browsers
+        if: matrix.task != 'lighthouse'
+        env:
+          PORTFOLIO_CHROMIUM_ONLY: ${{ steps.engines.outputs.chromium_only }}
+          PORTFOLIO_ISOLATE_MICROSOFT_APT: '1'
+        run: node scripts/quality/browser-runtime.ts
+      - name: Provide a virtual audio output for headless Firefox
+        if: matrix.task != 'lighthouse' && steps.engines.outputs.chromium_only != 'true'
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1 --load=module-null-sink
+          pulseaudio --check
+      - name: Run Playwright
+        if: matrix.task != 'lighthouse'
+        run: |
+          /usr/bin/time -v npm run test:e2e -- --workers=2 --forbid-only --shard="$SHARD" --reporter=line,./scripts/quality/playwright-report.ts
+      - name: Preserve shard results
+        if: "!cancelled() && matrix.task != 'lighthouse'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-shard-${{ matrix.task }}
+          path: playwright-${{ matrix.task }}.json
+          if-no-files-found: error
+          retention-days: 2
+      - if: failure() && matrix.task != 'lighthouse'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-diagnostics-${{ matrix.task }}
+          path: test-results/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+      - if: matrix.task == 'lighthouse'
+        run: npm run lighthouse:check
+      - if: always() && matrix.task == 'lighthouse'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portfolio-lighthouse
+          path: .quality/lighthouse/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
   security:
     name: Security verification
     permissions:
@@ -139,7 +229,7 @@ jobs:
   required:
     name: Required verification
     if: ${{ always() }}
-    needs: [site, security]
+    needs: [site, security, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -147,4 +237,27 @@ jobs:
         env:
           JOBS: ${{ toJSON(needs) }}
         shell: bash
-        run: jq -e 'length == 2 and all(.[]; .result == "success")' <<< "$JOBS"
+        run: jq -e 'length == 3 and all(.[]; .result == "success")' <<< "$JOBS"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: playwright-shard-*
+          path: ${{ runner.temp }}/reports
+      - name: Require each discovered test exactly once
+        run: |
+          npx --no-install playwright test --forbid-only --list --reporter=./scripts/quality/playwright-report.ts
+          node scripts/quality/merge-playwright.ts "$RUNNER_TEMP"/reports/playwright-shard-*/playwright-*.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: playwright-results.json
+          if-no-files-found: error
+          retention-days: 14
