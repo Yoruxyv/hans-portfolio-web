@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { clickVillageWindow } from './village-window';
+import { clickVillageWindow, expectVillageFocus } from './village-window';
 
 const opener = '[aria-controls="nursery-dialog"]';
 const scene = '[data-nursery]';
@@ -470,6 +470,13 @@ test.describe('touch with still skies', () => {
       await dialog.getByRole('button', { name: releaseName }).tap();
       await expect(dialog).toBeHidden();
       await expect(page.locator(opener)).toHaveAttribute('data-starlight', '✦');
+      const star = () =>
+        page.locator(opener).evaluate((el) => getComputedStyle(el, '::after').content);
+      expect(await star()).toContain('✦');
+      await page.locator('#window-discovery').focus();
+      await page.keyboard.press('Tab');
+      await expectVillageFocus(page.locator(opener));
+      expect(await star()).toContain('✦');
       await expect(page.locator('.painted-meteor')).toHaveCount(0);
     });
   }

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import en from '@/i18n/locales/en/home.json' with { type: 'json' };
 import id from '@/i18n/locales/id/home.json' with { type: 'json' };
 import zh from '@/i18n/locales/zh/home.json' with { type: 'json' };
+import { expectVillageFocus } from './village-window';
 
 test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
@@ -224,7 +225,7 @@ test('village windows show names except the unlabeled belfry light', async ({
       await expect(entry).toHaveAccessibleName(en.atlasTitle);
       await page.keyboard.press('Tab');
       await entry.focus();
-      await expect(entry).toHaveCSS('outline-style', 'solid');
+      await expectVillageFocus(entry);
       continue;
     }
     await entry.hover();
@@ -232,7 +233,7 @@ test('village windows show names except the unlabeled belfry light', async ({
     await page.mouse.move(0, 0);
     await page.keyboard.press('Tab');
     await entry.focus();
-    await expect(entry).toHaveCSS('outline-style', 'solid');
+    await expectVillageFocus(entry);
     await expect(label).toHaveCSS('opacity', '1');
     await expect(label).not.toHaveText('');
   }
