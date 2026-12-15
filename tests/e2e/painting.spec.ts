@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
+import { expectVillageFocus } from './village-window';
 
 // Mark both responsive variants of the desk and the new belfry.
 // The production depth texture, shader, animation and DOM controls stay intact.
@@ -146,8 +147,7 @@ test('all seven lights and targets follow the rendered openings through steering
       )
       .toBe(true);
   }
-  await expect(train).toBeFocused();
-  await expect(train).toHaveCSS('outline-style', 'solid');
+  await expectVillageFocus(train);
   for (const width of [1024, 768, 700, 699, 390, 320, 1440]) {
     await page.setViewportSize({ width, height: 960 });
     await check();

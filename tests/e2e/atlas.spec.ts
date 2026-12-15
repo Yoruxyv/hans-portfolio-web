@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { clickVillageWindow } from './village-window';
+import { clickVillageWindow, expectVillageFocus } from './village-window';
 
 const key = 'hans-valerie:atlas:v1';
 const tower = '.belfry';
@@ -94,8 +94,7 @@ test('the unmarked belfry retains its touch target and keyboard focus', async ({
   await button.tap();
   await expect(page.locator('.fa-open')).toBeFocused();
   await exit(page);
-  await expect(button).toBeFocused();
-  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expectVillageFocus(button);
 });
 
 test('the belfry glints after three seconds and follows the Atlas discovery state', async ({

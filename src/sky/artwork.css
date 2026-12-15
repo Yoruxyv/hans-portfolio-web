@@ -383,9 +383,12 @@
   left: calc(var(--window-x) + var(--dx));
   top: calc(var(--window-y) + var(--dy));
 }
-.sky-discovery-village::before {
+.sky-discovery-village::before,
+.sky-discovery-village:focus-visible::after {
   inset: calc(50% - var(--dy)) auto auto calc(50% - var(--dx));
   translate: -50% -50%;
+}
+.sky-discovery-village::before {
   width: max(4px, var(--pane-width));
   height: max(5px, var(--pane-height));
   border: 0;
@@ -410,8 +413,20 @@
   filter: brightness(1.2);
 }
 .sky-discovery-village:focus-visible {
+  z-index: 4;
+  outline: none;
+}
+/* The ring follows the pane even when the belfry glint is paused. */
+.sky-discovery-village:focus-visible::after {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+  width: clamp(20px, 3cqw, 46px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #08132c;
   outline: 2px solid #fff5bc;
-  outline-offset: -3px;
+  box-shadow: 0 0 0 3px #08132c;
 }
 .belfry {
   --dy: min(0px, 4cqw - 45px);
@@ -490,7 +505,8 @@
 }
 .sky-discovery-village .discovery-label {
   top: auto;
-  bottom: calc(100% + 7px);
+  bottom: calc(100% + 7px + var(--dy));
+  left: calc(50% - var(--dx));
 }
 .sky-discovery-moon .discovery-label {
   left: auto;
@@ -860,20 +876,6 @@
     display: none !important;
   }
 }
-.sky-discovery-village[data-starlight]::after {
-  position: absolute;
-  inset: -34px auto auto 50%;
-  translate: -50%;
-  content: attr(data-starlight);
-  color: #fff1ba;
-  background: none;
-  box-shadow: none;
-  text-shadow: 0 0 12px #a8c6ff;
-  font-size: 22px;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
 .desk-dialog:has([data-loading])::backdrop {
   backdrop-filter: saturate(0.8);
 }

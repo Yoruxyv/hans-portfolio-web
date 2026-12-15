@@ -157,6 +157,24 @@
 .painted-hero:has(.painted-creation) .sky-discovery-village .discovery-label {
   opacity: 0;
 }
+.sky-discovery-village[data-starlight]::after {
+  content: attr(data-starlight);
+  color: #fff1ba;
+  text-shadow: 0 0 12px #a8c6ff;
+  font-size: 22px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-starlight]:not(:focus-visible)::after {
+  position: absolute;
+  inset: -34px auto auto 50%;
+  translate: -50%;
+}
+[data-starlight]:focus-visible::after {
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
 .nursery-scene:not([data-creation]) .nursery-shape {
   display: none;
 }

@@ -1,5 +1,27 @@
 import { expect, test } from '@playwright/test';
 import profile from '@/content/profile.json' with { type: 'json' };
+import { expectVillageFocus } from './village-window';
+
+test('Tab follows all seven painted windows without moving their tap targets', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const windows = page.locator('.sky-discovery-village');
+  await expect(windows).toHaveCount(7);
+  for (const width of [1440, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: 960 });
+    await page.locator('#moon-discovery').focus();
+    for (const button of await windows.all()) {
+      const before = await button.boundingBox();
+      await page.keyboard.press('Tab');
+      await expectVillageFocus(button);
+      expect(await button.boundingBox()).toEqual(before);
+      expect(before?.width).toBeGreaterThanOrEqual(44);
+      expect(before?.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
 
 for (const viewport of [
   { width: 1440, height: 960 },
