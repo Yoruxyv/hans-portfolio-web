@@ -1,0 +1,331 @@
+.painted-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.painting-map {
+  container-type: inline-size;
+  z-index: 3;
+  pointer-events: none;
+}
+.painting-map,
+.painting-surface {
+  position: absolute;
+  height: calc(100% + 60px);
+  width: auto;
+  aspect-ratio: 1879 / 1500;
+  max-width: none;
+  top: -30px;
+  right: -32px;
+  transform-origin: 68% 43%;
+  --mask: linear-gradient(90deg, transparent 0%, #00000012 9%, #000000a6 25%, #000 39%);
+  transform: scale(1.014);
+}
+.painting-surface,
+.painted-scene {
+  mask-image: var(--mask, none);
+  -webkit-mask-image: var(--mask, none);
+}
+.night-painting {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.painting-tools,
+.painting-credit {
+  position: absolute;
+  z-index: 4;
+  bottom: 16px;
+}
+.painting-tools {
+  right: 24px;
+  display: flex;
+  padding: 1px;
+}
+.painting-credit {
+  right: 130px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #bcc7dd;
+  text-align: right;
+  text-shadow: 0 2px 14px #020919;
+}
+.painting-credit-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-style: italic;
+  color: #eee1bc;
+  letter-spacing: 0.01em;
+}
+.painting-credit:hover .painting-credit-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.painting-credit svg {
+  width: 10px;
+  height: 10px;
+  vertical-align: baseline;
+  margin-left: 5px;
+  opacity: 0.8;
+}
+@media (max-width: 1100px) and (min-width: 801px) {
+  .painting-map,
+  .painting-surface {
+    right: -60px;
+    --mask: linear-gradient(
+      90deg,
+      transparent 0%,
+      #00000010 17%,
+      #00000091 35%,
+      #000 53%
+    );
+  }
+  /* Keep the localized links clear of the full village parallax range. */
+  :lang(id).hero-actions {
+    gap: 6px;
+  }
+  :lang(id).belfry {
+    --dx: 19px;
+  }
+  :lang(id)[aria-controls='nursery-dialog'] {
+    --dy: 3px;
+  }
+  :lang(id)[aria-controls='train-dialog'] {
+    --dy: 9px;
+  }
+}
+@media (max-width: 800px) {
+  .painted-scene {
+    bottom: auto;
+    height: var(--village-height);
+    --mask: linear-gradient(#000 78%, #000d 89%, transparent 95%);
+  }
+  .painting-map,
+  .painting-surface {
+    height: auto;
+    /* Keep the painted panes reachable even at 320px. */
+    width: max(100% + 28px, 382px);
+    top: -14px;
+    right: min(-10px, -2.8vw);
+    --mask: none;
+    transform-origin: 65% 38%;
+  }
+  .painting-tools,
+  .painting-credit {
+    top: var(--village-height);
+    right: 5vw;
+    bottom: auto;
+  }
+  .painting-credit {
+    right: calc(5vw + 104px);
+    display: flex;
+    gap: 7px;
+    min-height: 44px;
+    align-items: center;
+    font-size: 11px;
+  }
+  .painting-credit-title {
+    font-size: 14px;
+  }
+  .painting-credit svg {
+    margin: 0;
+  }
+}
+@media (max-width: 410px) {
+  .painting-credit {
+    display: block;
+  }
+}
+@media print {
+  .painted-scene,
+  .painting-tools,
+  .painting-credit {
+    display: none !important;
+  }
+}
+
+.portfolio-night {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout paint style;
+  background: transparent;
+}
+.portfolio-night::before {
+  --night-haze:
+    radial-gradient(ellipse at 10% 24%, rgba(43, 66, 127, 0.11), transparent 48%),
+    radial-gradient(ellipse at 92% 70%, rgba(53, 65, 105, 0.09), transparent 45%);
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--night-haze);
+  pointer-events: none;
+}
+/* Keep the lower-sky texture out of the initial hero load. */
+@media (forced-colors: none) {
+  body:has(#site-header.scrolled) .portfolio-night.is-ready::before {
+    background:
+      url('../../assets/night-currents.webp') 53% 50% / cover no-repeat,
+      var(--night-haze);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    body:has(#site-header.scrolled):not(.motion-off, .studio-open)
+      .portfolio-night.is-ready::before {
+      animation: night-drift linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+@keyframes night-drift {
+  from {
+    transform: translateX(-1%) scale(1.07);
+  }
+  to {
+    transform: translate(2%, -2%) scale(1.07);
+  }
+}
+.living-painting,
+.sky-planet,
+.portfolio-night canvas,
+.night-sky-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.portfolio-night canvas,
+.living-painting {
+  opacity: 0;
+}
+.portfolio-night.is-ready canvas {
+  opacity: 1;
+}
+.portfolio-night.is-ready .night-sky-fallback {
+  visibility: hidden;
+}
+@media print {
+  .sky-planet,
+  .portfolio-night {
+    display: none !important;
+  }
+}
+
+[data-painting-renderer]:not([data-painting-renderer='static']) .living-painting {
+  opacity: 1;
+}
+[data-painting-renderer]:not([data-painting-renderer='static']) .night-painting {
+  opacity: 0;
+}
+
+.sky-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 13px;
+  white-space: nowrap;
+  border: 1px solid #dac9926b;
+  border-radius: 999px;
+  background: #101c3e70;
+  color: #f0e1b6;
+  font-size: 12px;
+  line-height: 1.5;
+  backdrop-filter: blur(8px);
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    transform 0.25s;
+}
+.sky-send svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.sky-send:hover:not(:disabled) {
+  background: #172647ee;
+  border-color: #eddaa9b0;
+  transform: translateY(-2px);
+}
+.sky-send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.painted-meteor {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  rotate: var(--angle);
+  filter: hue-rotate(var(--tint, 0deg));
+}
+.painted-meteor {
+  animation: celestial-flight 2.8s ease-out both;
+  --flight-x: min(38vw, 350px);
+  --flight-y: min(15vh, 150px);
+}
+@keyframes celestial-flight {
+  0% {
+    opacity: 0;
+    scale: calc(var(--flight-size) * 0.6);
+  }
+  22% {
+    opacity: 1;
+  }
+  67% {
+    opacity: 0.94;
+    scale: var(--flight-size);
+    translate: calc(var(--flight-x) * var(--flight-side) * 0.71)
+      calc(var(--flight-y) * 0.83);
+  }
+  100% {
+    opacity: 0;
+    scale: calc(var(--flight-size) * 1.12);
+    translate: calc(var(--flight-x) * var(--flight-side)) var(--flight-y);
+  }
+}
+@media (max-width: 800px) {
+  .sky-send {
+    margin-top: 7px;
+    padding: 9px 14px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 580px) {
+  .sky-send {
+    min-height: 44px;
+    font-size: 11px;
+    padding: 8px 12px;
+    gap: 7px;
+    background: #0b1534cc;
+  }
+  .sky-send svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painted-meteor {
+    display: none !important;
+  }
+}
+@media print {
+  .living-painting,
+  .sky-send,
+  .painted-meteor {
+    display: none !important;
+  }
+}

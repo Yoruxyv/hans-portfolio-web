@@ -2,7 +2,10 @@ import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
-import { checkPerformance, windTextureLimit } from '../quality/performance-contract';
+import {
+  checkPerformance,
+  windTextureLimit,
+} from '../performance/performance-contract';
 import { gzipSync } from 'node:zlib';
 import provenance from '@/content/provenance.json';
 import { loadProfile } from '@/profile/load';
@@ -25,6 +28,11 @@ const budgets = {
   lazyImages: lazyImageBudget,
   windTexture: windTextureLimit,
 };
+
+for (const file of await readdir('src/shared', { recursive: true })) {
+  if (imageExtension.test(file) || /\.(?:ogg|wav|mp3|svg)$/i.test(file))
+    throw new Error('Media needs a feature owner: src/shared/' + file);
+}
 
 const assets = await readdir('dist/_astro');
 // Only this exact fingerprinted texture has a separate allowance. The full
@@ -116,7 +124,7 @@ if (
   width !== 1152 ||
   height !== 1776 ||
   !hasAlpha ||
-  !texture.equals(await readFile('src/shared/moonkeeper.webp'))
+  !texture.equals(await readFile('src/sky/moonkeeper/moonkeeper.webp'))
 )
   throw new Error('Invalid Moonkeeper texture.');
 
@@ -125,7 +133,7 @@ if (
   facts.width !== 2240 ||
   facts.height !== 2496 ||
   !facts.hasAlpha ||
-  !valley.equals(await readFile('src/shared/wind.webp'))
+  !valley.equals(await readFile('src/sky/wind/wind.webp'))
 )
   throw new Error('Invalid Wind texture.');
 

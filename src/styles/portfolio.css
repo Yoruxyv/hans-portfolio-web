@@ -2,7 +2,8 @@
 @import './tokens.css';
 @import './base.css';
 @import './site-frame.css';
-@import '../sky/artwork.css';
+@import '../sky/painting/artwork.css';
+@import '../sky/village/village.css';
 @import './hero.css';
 @import '../projects/projects.css';
 @import '../contributions/archive.css';

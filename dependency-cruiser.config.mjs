@@ -1,14 +1,32 @@
 export default {
   forbidden: [
+    {
+      name: 'shared-primitives-only',
+      severity: 'error',
+      from: { path: '^src/shared/' },
+      to: { path: '^(?:src/(?!shared/)|scripts/)' },
+    },
+    {
+      name: 'sky-core-stays-portable',
+      severity: 'error',
+      from: { path: '^src/sky/core/' },
+      to: { path: '^src/(?!sky/core/|shared/)' },
+    },
+    {
+      name: 'source-does-not-import-tools',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { path: '^(?:tests|scripts)/' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
       name: 'browser-stays-client-side',
       severity: 'error',
       from: {
-        path: '^src/(?:browser/|sky/(?!artwork\\.ts$)[^/]+\\.ts$|(?:profile|projects|contributions|evidence)/[^/]+\\.browser\\.ts$)',
+        path: '^src/(?:browser/|sky/(?!build/|moonkeeper/moonkeeper-paths\\.ts$)(?!.*\\.d\\.ts$).+\\.ts$|(?:profile|projects|contributions|evidence)/[^/]+\\.browser\\.ts$)',
       },
       to: {
-        path: '^(?:scripts/|src/(?:activity|content|components|contributions|evidence|pages|profile|projects)/(?![^/]+\\.browser\\.ts$)|src/sky/artwork\\.ts$)',
+        path: '^(?:scripts/|src/(?:activity|content|components|contributions|evidence|pages|profile|projects)/(?![^/]+\\.browser\\.ts$)|src/sky/(?:build/|moonkeeper/moonkeeper-paths\\.ts$))',
       },
     },
     {

@@ -1,10 +1,10 @@
 import { listeners } from '@/shared/listen';
-import { mountDiscovery } from '@/sky/discovery';
-import { listen, preference } from '@/sky/cues';
+import { mountDiscovery } from '@/sky/village/discovery';
+import { listen, preference } from '@/sky/audio/cues';
 import { byId } from '@/shared/by-id';
-import { mountNight } from '@/sky/night';
-import { mountPainting } from '@/sky/painting';
-import { reducedMotionQuery } from '@/sky/preference';
+import { mountNight } from '@/sky/night/night';
+import { mountPainting } from '@/sky/painting/painting';
+import { reducedMotionQuery } from '@/sky/core/preference';
 import { mountArchive } from '@/contributions/archive.browser';
 import { mountContact } from '@/profile/contact.browser';
 import { mountLightbox } from '@/projects/screenshot.browser';
@@ -28,7 +28,7 @@ function mountPage() {
 
   if (listen && preference.name) {
     const loadSound = (press?: Event) => {
-      import('@/sky/soundscape')
+      import('@/sky/audio/soundscape')
         .then((audio) => audio.toggle(signal, !press))
         .catch(() => {
           /* Optional device or module unavailable. */

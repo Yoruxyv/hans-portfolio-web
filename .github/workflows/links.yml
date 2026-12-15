@@ -63,7 +63,7 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import { appendFileSync, readFileSync } from 'node:fs';
-          import { renderedInventory } from './scripts/quality/external-links.ts';
+          import { renderedInventory } from './scripts/links/external-links.ts';
           try {
             renderedInventory(JSON.parse(readFileSync(process.env.INVENTORY, 'utf8')), process.env.GITHUB_SHA, true);
             appendFileSync(process.env.GITHUB_OUTPUT, 'verified=true\n');
@@ -76,7 +76,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx --no-install tsx scripts/quality/rendered-links.ts
+          npx --no-install tsx scripts/links/rendered-links.ts
       - name: Read the current Pages publishing status
         id: pages
         if: github.repository == 'Yoruxyv/hans-portfolio-web' && vars.VERCEL_PUBLISH_ENABLED != 'true'
@@ -136,4 +136,4 @@ jobs:
           LINK_INVENTORY: ${{ env.LINK_MODE == 'full' && steps.reuse.outputs.verified != 'true' && '.quality/rendered-links.json' || steps.inventory.outcome == 'success' && format('{0}/portfolio-link-input/rendered-links.json', runner.temp) || '' }}
           LINK_REUSED_PRODUCTION: ${{ steps.reuse.outputs.verified }}
           LINK_PAGES_DISABLED: ${{ steps.pages.outputs.disabled }}
-        run: node scripts/quality/external-links.ts
+        run: node scripts/links/external-links.ts
