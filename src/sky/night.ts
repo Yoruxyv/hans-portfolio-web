@@ -167,7 +167,8 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   // The hero needs the base starfield on phones. Defer lower-sky code until
   // the first scroll, including deep links, without starting a second clock.
   function loadEncounters() {
-    if (requested || !context || !scrollY || heroBottom >= height - 12) return;
+    if (requested || !context) return;
+    if (!scrollY || heroBottom >= height - 12) return;
     requested = true;
     import('./encounters').then(attachEncounters).catch(() => {
       if (!signal.aborted) data('encounters', 'unavailable');
