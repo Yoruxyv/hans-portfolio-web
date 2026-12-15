@@ -9,9 +9,8 @@ test('switches languages and restores focus when closing the selector', async ({
   await page.goto('./');
   const selector = page.locator('#language-selector');
   const summary = selector.locator('summary');
-  await expect(
-    page.locator('.github-link + #motion-toggle + #language-selector'),
-  ).toBeVisible();
+  await expect(page.locator('.github-link + #language-selector')).toBeVisible();
+  await expect(page.locator('#site-header :is(#motion-toggle,#listen)')).toHaveCount(0);
   await summary.focus();
   await page.keyboard.press('Enter');
   await expect(selector).toHaveAttribute('open', '');
@@ -31,16 +30,26 @@ test('switches languages and restores focus when closing the selector', async ({
   await expect(page.locator('#results-status')).not.toContainText('merged PRs');
 });
 
-for (const [locale, path] of [
-  ['en', './'],
-  ['id', 'id/'],
-  ['zh-Hans', 'zh/'],
+for (const [locale, path, label] of [
+  ['en', './', 'Source'],
+  ['id', 'id/', 'Kode sumber'],
+  ['zh-Hans', 'zh/', '源代码'],
 ] as const) {
   test(`${locale} navigation and content fit a 320px viewport`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await page.evaluate(async () => document.fonts.ready.then(() => undefined));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const source = page.locator('#site-header .github-link');
+    await expect(source).toHaveAccessibleName(label);
+    await expect(source).toHaveAttribute(
+      'href',
+      'https://github.com/Yoruxyv/hans-portfolio-web',
+    );
+    await expect(source.locator('svg[aria-hidden="true"]')).toBeVisible();
+    await expect(
+      page.locator('#about').getByRole('link', { name: 'GitHub', exact: true }),
+    ).toHaveAttribute('href', 'https://github.com/Yoruxyv');
     const initialFonts = await page.evaluate(() =>
       performance
         .getEntriesByType('resource')
@@ -57,6 +66,13 @@ for (const [locale, path] of [
     expect(initialFonts[0]?.encodedBodySize).toBeGreaterThan(0);
     expect(initialFonts[0]?.encodedBodySize).toBeLessThanOrEqual(74 * 1024);
     const selector = page.locator('#language-selector');
+    expect(
+      await selector.locator('summary span').evaluate((label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return range.getClientRects().length;
+      }),
+    ).toBe(1);
     await selector.locator('summary').click();
     await expect(selector.locator('[aria-current="page"]')).toBeVisible();
     const box = await selector.locator('ul').boundingBox();
@@ -66,6 +82,7 @@ for (const [locale, path] of [
     expect(box.x + box.width).toBeLessThanOrEqual(320);
     const report = await new AxeBuilder({ page })
       .include('#site-header')
+      .include('.painting-tools')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
     expect(report.violations).toEqual([]);

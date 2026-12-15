@@ -38,6 +38,7 @@ const pageModules = [
   'src/shared/painting-depth.ts',
   'src/shared/media.ts',
   'src/sky/celestial-shape.ts',
+  'src/sky/cues.ts',
   'src/sky/discovery.ts',
   'src/sky/memories.ts',
   'src/sky/night.ts',
@@ -51,6 +52,7 @@ const pageModules = [
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
   (name) => 'src/sky/' + name + '.ts',
 );
+const musicTracks = ['river', 'windows', 'blue'];
 const recordings = new Map([
   ['wind-audio', ['grove', 'rain', 'summer', 'festival', 'dry']],
   ['train-audio', ['rail', 'pane', 'tide', 'surf']],
@@ -88,6 +90,12 @@ const modules = new Map<string, string>([
   ['src/sky/atlas.ts', 'atlas'],
   ['src/sky/binding.ts', 'atlas'],
   ['src/sky/sound.ts', 'sound'],
+  ...['soundscape', 'timbre', 'paper', 'voices'].map(
+    (name) => ['src/sky/' + name + '.ts', 'soundscape'] as const,
+  ),
+  ['src/shared/kitten.wav', 'soundscape'],
+  ['src/sky/music.ts', 'music'],
+  ...musicTracks.map((name) => ['src/shared/music/' + name + '.ogg', 'music'] as const),
   ['src/sky/environment.ts', 'environment'],
   ...[
     'train',
@@ -277,6 +285,7 @@ function checkImports(report: Report, scripts: Set<string>, files: Ownership['fi
     'train:train-audio',
     'wind:wind-audio',
     'sound:environment',
+    'soundscape:music',
   ]);
   const isEntry = (path: string) => report.routes.every((r) => r.entry.includes(path));
   for (const module of report.modules) {
@@ -301,6 +310,9 @@ const sharedOwners = new Map([
 
 function assignAudio(paths: string[], assign: (path: string, owner: string) => void) {
   assign(one(paths, /^_astro\/sound\.[\w-]{8}\.js$/), 'sound');
+  assign(one(paths, /^_astro\/music\.[\w-]{8}\.js$/), 'music');
+  for (const name of musicTracks)
+    assign(one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.ogg$')), 'music');
   for (const [owner, names] of recordings) {
     assign(one(paths, new RegExp('^_astro/' + owner + '\\.[\\w-]{8}\\.js$')), owner);
     for (const name of names)
@@ -370,7 +382,11 @@ function ownership(
   assign(common, 'experience');
   const encounters = one(paths, /^_astro\/encounters\.[\w-]{8}\.js$/);
   assign(encounters, 'encounters');
+  const soundscape = one(paths, /^_astro\/soundscape\.[\w-]{8}\.js$/);
+  assign(soundscape, 'soundscape');
+  assign(one(paths, /^_astro\/kitten\.[\w-]{8}\.wav$/), 'soundscape');
   const scripts = new Set([
+    soundscape,
     common,
     encounters,
     one(paths, /^_astro\/sound\.[\w-]{8}\.js$/),
@@ -452,7 +468,12 @@ function checkTexture(
   const media = report.modules.find((m) => m.path === path)?.media ?? [];
   if (
     new Set(media).size !== media.length ||
-    media.length !== (recordings.get(owner)?.length ?? 0)
+    media.length !==
+      (owner === 'music'
+        ? musicTracks.length
+        : owner === 'soundscape'
+          ? 1
+          : (recordings.get(owner)?.length ?? 0))
   )
     throw new Error('Missing ' + owner + ' media');
   for (const url of media) {
@@ -547,6 +568,25 @@ export function checkPerformance(
   const audio = audioCost('wind-audio'),
     trainAudio = audioCost('train-audio');
   const sky = distribution.find((item) => item.owner === 'encounters');
+  const effects = distribution.find((item) => item.owner === 'soundscape')?.total;
+  const music = distribution.find((item) => item.owner === 'music')?.total;
+  if (
+    !music ||
+    music.files !== 4 ||
+    music.js > 2048 ||
+    music.decodedJs > 5120 ||
+    music.binary > 6656 * 1024 ||
+    report.files.some((file) => file.path.endsWith('.ogg') && file.raw > 2350 * 1024)
+  )
+    issues.push('Deferred music exceeds budget');
+  if (
+    !effects ||
+    effects.files !== 2 ||
+    effects.js > 3584 ||
+    effects.decodedJs > 8192 ||
+    effects.binary > 160 * 1024
+  )
+    issues.push('Deferred soundscape exceeds budget');
   if (!sky) throw new Error('Missing lower-sky encounters');
   issues.push(...encounterIssues(sky.total));
   const activations = experiences.map((name) => {
@@ -557,5 +597,14 @@ export function checkPerformance(
   });
   if (issues.length) throw new Error(issues.join('\n'));
   checkSources(directory, report, review, base);
-  return { report, activations, review, audio, trainAudio, encounters: sky.total };
+  return {
+    report,
+    activations,
+    review,
+    audio,
+    trainAudio,
+    effects,
+    music,
+    encounters: sky.total,
+  };
 }

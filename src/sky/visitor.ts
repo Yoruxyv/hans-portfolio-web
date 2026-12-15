@@ -2,15 +2,9 @@ import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import { illustrator } from './visitor-art';
 import { remember, progress, write } from './memories';
+import { cue } from './cues';
 import { visitorMotion, clamp } from './visitor-motion';
 
-function pet() {
-  const data = progress();
-  if (data[3 /* Cat */] !== '0') return;
-  const count = Number(data[14 /* Pets */]) + 1;
-  if (count >= 3) remember(3 /* Cat */);
-  else write(data.slice(0, 14) + String(count) + data.slice(15));
-}
 export function mount({ scene, signal, dialog, still }: Visit) {
   const field = scene.querySelector<HTMLElement>('.visitor-field');
   const room = scene.querySelector('svg');
@@ -22,6 +16,14 @@ export function mount({ scene, signal, dialog, still }: Visit) {
   const visitor = visitorMotion();
   const draw = illustrator(art, visitor);
   const on = listeners(signal);
+  function pet() {
+    cue?.('kitten', signal);
+    const data = progress();
+    if (data[3 /* Cat */] !== '0') return;
+    const count = Number(data[14 /* Pets */]) + 1;
+    if (count >= 3) remember(3 /* Cat */);
+    else write(data.slice(0, 14) + String(count) + data.slice(15));
+  }
   let pressed: number | undefined;
   let petted = false;
   let paused = false,
@@ -29,8 +31,9 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     frame = 0,
     last = 0;
   const fixed = () => still() || paused;
+  const inactive = () => suspended || document.hidden || !dialog.open || signal.aborted;
   function request(action = false) {
-    if (suspended || !dialog.open || signal.aborted) return;
+    if (inactive()) return;
     // A still pose and its live description must not wait for a throttled frame.
     if (action && fixed()) {
       cancelAnimationFrame(frame);
@@ -39,15 +42,16 @@ export function mount({ scene, signal, dialog, still }: Visit) {
   }
   const tick = (now: number) => {
     frame = 0;
-    if (!dialog.open || document.hidden || signal.aborted) return;
+    if (inactive()) return;
     const elapsed = now - last;
-    if (last && elapsed < 15 && !fixed()) {
+    const stillFrame = fixed();
+    if (last && elapsed < 15 && !stillFrame) {
       request();
       return;
     }
     const state = visitor.step(
       last ? Math.min(0.055, elapsed / 1000) : 1 / 60,
-      fixed(),
+      stillFrame,
       pressed !== undefined,
     );
     last = now;
@@ -55,18 +59,16 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     if (message && message !== status.textContent) {
       status.textContent = message;
       // Let a story beat linger through the smaller tracking movements.
-      if (state === 'bat' || state === 'pet' || state === 'doze')
-        scene.dataset.moment = state;
+      if (['bat', 'pet', 'doze'].includes(state)) scene.dataset.moment = state;
       else if (scene.dataset.moment === 'doze') delete scene.dataset.moment;
     }
-    draw(fixed());
-    if (!fixed()) request();
+    draw(stillFrame);
+    if (!stillFrame) request();
   };
   const cancel = () => {
-    const id = pressed;
+    if (pressed !== undefined && field.hasPointerCapture(pressed))
+      field.releasePointerCapture(pressed);
     pressed = undefined;
-    if (id !== undefined && field.hasPointerCapture(id))
-      field.releasePointerCapture(id);
   };
   const sync = (hidden: boolean) => {
     suspended = hidden;
@@ -74,14 +76,11 @@ export function mount({ scene, signal, dialog, still }: Visit) {
     last = frame = 0;
     toggle.hidden = still();
     toggle.toggleAttribute('data-still', paused);
-    const label = paused ? toggle.dataset.resume : toggle.dataset.pause;
-    toggle.setAttribute('aria-label', label ?? '');
+    toggle.ariaLabel = toggle.dataset[paused ? 'resume' : 'pause'] ?? '';
     if (!hidden) tick(performance.now());
   };
   const resize = () => {
-    const width = field.clientWidth || 1,
-      height = field.clientHeight || 1;
-    const W = (900 * width) / height;
+    const W = (900 * (field.clientWidth || 1)) / (field.clientHeight || 1);
     if (W === visitor.window.W) return;
     cancel();
     const { R, sill, compact } = visitor.resize(W);
@@ -131,9 +130,8 @@ export function mount({ scene, signal, dialog, still }: Visit) {
   };
   on(field, 'pointerdown', point);
   on(field, 'pointermove', point);
-  on(field, 'pointerup', release);
-  on(field, 'pointercancel', release);
-  on(field, 'lostpointercapture', release);
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    on(field, end, release);
   on(window, 'blur', cancel);
   on(field, 'keydown', (event) => {
     const { key } = event;

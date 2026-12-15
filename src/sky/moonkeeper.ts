@@ -3,6 +3,7 @@ import type { Visit } from './experience';
 import { context2D, pixelRatio, sizeCanvas } from './starlight';
 import { keeper, abs, min, hypot } from './moonkeeper-motion';
 import { remember } from './memories';
+import { cue } from './cues';
 import { painter } from './moonkeeper-art';
 
 export function mount({ scene, signal, dialog, still, ink: art }: Visit) {
@@ -14,6 +15,7 @@ export function mount({ scene, signal, dialog, still, ink: art }: Visit) {
   const mirror = context2D(document.createElement('canvas'));
   if (!field || !c || !toggle || !status || !mirror) throw new Error('Moonkeeper');
   const model = keeper(() => {
+    cue?.('koi', signal);
     remember(1 /* Koi */);
   });
   const { sky } = model;

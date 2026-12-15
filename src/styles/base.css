@@ -235,6 +235,9 @@ svg {
     }
   }
 }
+:root:has(> body.motion-off) {
+  scroll-behavior: auto;
+}
 body.motion-off *,
 body.motion-off *::before,
 body.motion-off *::after {
