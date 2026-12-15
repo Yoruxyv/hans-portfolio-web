@@ -116,7 +116,7 @@ if (
   width !== 1152 ||
   height !== 1776 ||
   !hasAlpha ||
-  !texture.equals(await readFile('src/shared/moonkeeper.webp'))
+  !texture.equals(await readFile('src/sky/moonkeeper/moonkeeper.webp'))
 )
   throw new Error('Invalid Moonkeeper texture.');
 
@@ -125,7 +125,7 @@ if (
   facts.width !== 2240 ||
   facts.height !== 2496 ||
   !facts.hasAlpha ||
-  !valley.equals(await readFile('src/shared/wind.webp'))
+  !valley.equals(await readFile('src/sky/wind/wind.webp'))
 )
   throw new Error('Invalid Wind texture.');
 

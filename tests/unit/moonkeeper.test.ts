@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { keeper } from '@/sky/moonkeeper-motion';
+import { keeper } from '@/sky/moonkeeper/moonkeeper-motion';
 
 function lake(width = 1500, onCross?: () => void) {
   const model = keeper(onCross);

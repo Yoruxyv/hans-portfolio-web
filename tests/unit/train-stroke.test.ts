@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { destination, extend, loop, tapFlight, zone } from '@/sky/train-stroke';
+import { destination, extend, loop, tapFlight, zone } from '@/sky/train/train-stroke';
 
 const view = { W: 1000, H: 500, D: 1, U: 1 };
 const start = { x: 750, y: 90 };

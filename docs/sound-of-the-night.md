@@ -62,4 +62,4 @@ Both excerpts are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 | [Cat trilling by jsbarrett](https://freesound.org/people/jsbarrett/sounds/200336/) | [MP3](https://cdn.freesound.org/previews/200/200336_3159560-hq.mp3) | 9.780–10.310 s | 152–6,500 Hz |
 | [Cat Purring by Worldsday](https://freesound.org/people/Worldsday/sounds/449926/)  | [MP3](https://cdn.freesound.org/previews/449/449926_1227830-hq.mp3) | 2.240–4.550 s  | 62–4,600 Hz  |
 
-The cuts were mixed down to mono, filtered, levelled, faded and joined in order as 24 kHz, 16-bit PCM. The resulting `src/shared/kitten.wav` is 136,364 bytes and lasts 2.84 seconds. Existing [Train](train-recordings.md) and [Wind](wind-recordings.md) recording credits still apply.
+The cuts were mixed down to mono, filtered, levelled, faded and joined in order as 24 kHz, 16-bit PCM. The resulting `src/sky/audio/kitten.wav` is 136,364 bytes and lasts 2.84 seconds. Existing [Train](train-recordings.md) and [Wind](wind-recordings.md) recording credits still apply.

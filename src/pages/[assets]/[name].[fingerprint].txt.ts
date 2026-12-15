@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { sceneContent, sceneNames } from '@/components/scene-content';
+import { sceneContent, sceneNames } from '@/sky/build/scene-content';
 import { languages } from '@/i18n/locales';
 
 export function getStaticPaths() {

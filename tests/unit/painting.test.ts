@@ -8,7 +8,7 @@ import {
   trainWindow,
   visitorWindow,
   windWindow,
-} from '@/sky/artwork';
+} from '@/sky/build/artwork';
 
 it('keeps every moving opening on the flat village contour, including bilinear neighbours', async () => {
   const {

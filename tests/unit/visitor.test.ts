@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { visitorMotion } from '@/sky/visitor-motion';
+import { visitorMotion } from '@/sky/visitor/visitor-motion';
 
 function visit(width = 1350) {
   const cat = visitorMotion();

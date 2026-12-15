@@ -13,20 +13,20 @@ const pageModules = [
   'src/shared/observe-size.ts',
   'src/shared/painting-depth.ts',
   'src/shared/media.ts',
-  'src/sky/celestial-shape.ts',
-  'src/sky/cues.ts',
-  'src/sky/discovery.ts',
-  'src/sky/memories.ts',
-  'src/sky/night.ts',
-  'src/sky/experience-loader.ts',
-  'src/sky/painting.ts',
-  'src/sky/preference.ts',
-  'src/sky/starlight.ts',
-  'src/sky/village.ts',
-  'src/sky/verified.ts',
+  'src/sky/core/celestial-shape.ts',
+  'src/sky/audio/cues.ts',
+  'src/sky/village/discovery.ts',
+  'src/sky/core/memories.ts',
+  'src/sky/night/night.ts',
+  'src/sky/experience/experience-loader.ts',
+  'src/sky/painting/painting.ts',
+  'src/sky/core/preference.ts',
+  'src/sky/core/starlight.ts',
+  'src/sky/village/village.ts',
+  'src/sky/core/verified.ts',
 ];
 const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passage'].map(
-  (name) => 'src/sky/' + name + '.ts',
+  (name) => 'src/sky/nursery/' + name + '.ts',
 );
 export const musicTracks = ['river', 'windows', 'blue'];
 export const recordings = new Map([
@@ -47,32 +47,34 @@ export const modules = new Map<string, string>([
   ...[
     'encounters',
     'night-brush',
-    'night-comet',
+    'visitors/night-comet',
     'night-controls',
     'night-field',
     'night-input',
-    'night-jelly',
-    'night-kite',
-    'night-letter',
+    'visitors/night-jelly',
+    'visitors/night-kite',
+    'visitors/night-letter',
     'night-links',
     'night-openings',
-    'night-planet',
-    'night-ray',
+    'visitors/night-planet',
+    'visitors/night-ray',
     'night-routes',
-    'night-swallow',
+    'visitors/night-swallow',
     'night-travel',
     'night-visitors',
-  ].map((name) => ['src/sky/' + name + '.ts', 'encounters'] as const),
-  ['src/sky/atlas.ts', 'atlas'],
-  ['src/sky/binding.ts', 'atlas'],
-  ['src/sky/sound.ts', 'sound'],
+  ].map((name) => ['src/sky/night/' + name + '.ts', 'encounters'] as const),
+  ['src/sky/atlas/atlas.ts', 'atlas'],
+  ['src/sky/atlas/binding.ts', 'atlas'],
+  ['src/sky/audio/sound.ts', 'sound'],
   ...['soundscape', 'timbre', 'paper', 'voices'].map(
-    (name) => ['src/sky/' + name + '.ts', 'soundscape'] as const,
+    (name) => ['src/sky/audio/' + name + '.ts', 'soundscape'] as const,
   ),
-  ['src/shared/kitten.wav', 'soundscape'],
-  ['src/sky/music.ts', 'music'],
-  ...musicTracks.map((name) => ['src/shared/music/' + name + '.ogg', 'music'] as const),
-  ['src/sky/environment.ts', 'environment'],
+  ['src/sky/audio/kitten.wav', 'soundscape'],
+  ['src/sky/audio/music.ts', 'music'],
+  ...musicTracks.map(
+    (name) => ['src/sky/audio/music/' + name + '.ogg', 'music'] as const,
+  ),
+  ['src/sky/audio/environment.ts', 'environment'],
   ...[
     'train',
     'train-paint',
@@ -81,20 +83,26 @@ export const modules = new Map<string, string>([
     'train-stroke',
     'train-motion',
     'train-coast',
-  ].map((name) => ['src/sky/' + name + '.ts', 'train'] as const),
+  ].map((name) => ['src/sky/train/' + name + '.ts', 'train'] as const),
   ...['train-audio', 'train-recordings'].map(
-    (name) => ['src/sky/' + name + '.ts', 'train-audio'] as const,
+    (name) => ['src/sky/train/' + name + '.ts', 'train-audio'] as const,
   ),
-  ...['wind', 'wind-art'].map((name) => ['src/sky/' + name + '.ts', 'wind'] as const),
+  ...['wind', 'wind-art'].map(
+    (name) => ['src/sky/wind/' + name + '.ts', 'wind'] as const,
+  ),
   ...['wind-audio', 'wind-recordings'].map(
-    (name) => ['src/sky/' + name + '.ts', 'wind-audio'] as const,
+    (name) => ['src/sky/wind/' + name + '.ts', 'wind-audio'] as const,
   ),
   ...[...recordings].flatMap(([owner, names]) =>
     names.map(
       (name) =>
         [
-          'src/shared/' +
-            (owner === 'train-audio' ? 'train' : 'wind') +
+          'src/sky/' +
+            (owner === 'environment'
+              ? 'audio/environment'
+              : owner === 'train-audio'
+                ? 'train/recordings'
+                : 'wind/recordings') +
             '/' +
             name +
             '.mp3',
@@ -102,12 +110,12 @@ export const modules = new Map<string, string>([
         ] as const,
     ),
   ),
-  ['src/sky/experience.ts', 'experience'],
+  ['src/sky/experience/experience.ts', 'experience'],
   ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(
-    (name) => ['src/sky/' + name + '.ts', 'moonkeeper'] as const,
+    (name) => ['src/sky/moonkeeper/' + name + '.ts', 'moonkeeper'] as const,
   ),
   ...['visitor', 'visitor-art', 'visitor-motion'].map(
-    (name) => ['src/sky/' + name + '.ts', 'visitor'] as const,
+    (name) => ['src/sky/visitor/' + name + '.ts', 'visitor'] as const,
   ),
   ...pageModules.map((id) => [id, 'page'] as const),
   ...nurseryModules.map((id) => [id, 'nursery'] as const),

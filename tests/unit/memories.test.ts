@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { progress, remember, fallback, write } from '@/sky/memories';
+import { progress, remember, fallback, write } from '@/sky/core/memories';
 
 const key = 'hans-valerie:atlas:v1';
 

@@ -26,7 +26,10 @@ const virtualModules = new Set([
   'astro:transitions',
 ]);
 const posix = (value: string) => value.split(sep).join('/');
-const owner = (value: string) => value.split('/')[0];
+const owner = (value: string) =>
+  value.startsWith('sky/')
+    ? value.split('/').slice(0, 2).join('/')
+    : value.split('/')[0];
 
 export async function walk(dir: string): Promise<string[]> {
   const files = [];

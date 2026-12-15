@@ -13,7 +13,9 @@ import {
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const browser =
-  /^src\/(?:browser\/|sky\/(?!artwork\.ts$)[^/]+\.ts$|(?:profile|projects|contributions|evidence)\/[^/]+\.browser\.ts$)/;
+  /^src\/(?:browser\/|sky\/(?!build\/|moonkeeper\/moonkeeper-paths\.ts$)(?!.*\.d\.ts$).+\.ts$|(?:profile|projects|contributions|evidence)\/[^/]+\.browser\.ts$)/;
+const skyMedia =
+  /^src\/sky\/(?:audio\/(?:kitten\.wav|music\/[^/]+\.ogg|environment\/[^/]+\.mp3)|(?:train|wind)\/recordings\/[^/]+\.mp3)$/;
 const shared = /^src\/shared\//;
 // CLI entrypoints orchestrate acquisition and can read build-time snapshots.
 const acquisition =
@@ -106,7 +108,8 @@ function clientViolation(edge: Edge, from: string) {
     return 'Unapproved browser dependency';
   if (
     edge.authored &&
-    ((!browser.test(edge.to) && !shared.test(edge.to)) || edge.to.endsWith('.astro'))
+    ((!browser.test(edge.to) && !shared.test(edge.to) && !skyMedia.test(edge.to)) ||
+      edge.to.endsWith('.astro'))
   )
     return 'Build-time dependency in browser';
   if (

@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { filament } from '@/sky/artwork';
-import { formFrom, guideTrace, startTrace, turnBetween } from '@/sky/nursery-formation';
-import type { Point } from '@/sky/nursery-formation';
-import { makeDust, moveDust } from '@/sky/nursery-light';
+import { filament } from '@/sky/build/artwork';
+import {
+  formFrom,
+  guideTrace,
+  startTrace,
+  turnBetween,
+} from '@/sky/nursery/nursery-formation';
+import type { Point } from '@/sky/nursery/nursery-formation';
+import { makeDust, moveDust } from '@/sky/nursery/nursery-light';
 
 function draw(points: Point[], aspect = 1) {
   const [first = { x: 0.5, y: 0.5 }, ...rest] = points;

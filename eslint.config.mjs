@@ -58,6 +58,7 @@ export default defineConfig(
   },
   {
     files: ['src/browser/**/*.{ts,js}', 'src/sky/**/*.{ts,js}'],
+    ignores: ['src/sky/build/**', 'src/sky/moonkeeper/moonkeeper-paths.ts'],
     languageOptions: { globals: globals.browser },
   },
   {
@@ -68,6 +69,8 @@ export default defineConfig(
       'tests/**/*.ts',
       '**/*.astro',
       'src/contributions/load.ts',
+      'src/sky/build/**',
+      'src/sky/moonkeeper/moonkeeper-paths.ts',
     ],
     languageOptions: { globals: globals.node },
   },
