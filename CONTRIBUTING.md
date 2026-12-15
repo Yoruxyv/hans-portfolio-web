@@ -1,8 +1,14 @@
-# Working on A Living Starry Night
+# Feedback and maintenance
 
-Hans maintains this portfolio personally. Please send public suggestions and reproducible bugs to [Issues](https://github.com/Yoruxyv/hans-portfolio-web/issues) and follow [private reporting](SECURITY.md) for security concerns. Include the locale, viewport, input method, browser and motion setting for rendering problems. Remove tokens, local paths and private account data from reports.
+If something goes wrong or you have a suggestion, **[open a GitHub Issue](https://github.com/Yoruxyv/hans-portfolio-web/issues)**. Hans Valerie (@Yoruxyv) is the sole maintainer of this personal portfolio. Only Hans opens pull requests here. Please share proposed fixes in an issue.
 
-## First change for an authorized collaborator
+For bugs, include the page URL, steps to reproduce, what you expected and what happened. For rendering problems, include the locale, viewport, input method, browser and motion setting. Remove tokens, local paths and private account data from reports.
+
+For security vulnerabilities, use the [private reporting channel](SECURITY.md). Keep details out of public issues.
+
+## Owner-only maintenance workflow
+
+These steps describe how Hans reviews changes to the original portfolio. Independently maintained forks set their own contribution policies.
 
 1. Start from clean, current main in the original checkout. Use one conventional branch per change, such as `docs/scene-guide`. Leave unrelated work intact.
 2. Use [the pinned Node 24 version](.nvmrc) and npm. Run `npm ci` then `npm run dev`. Open the printed URL and compare the same section at `/`, `/id/` and `/zh/`. No account is needed. For a static smoke test run `npm run build` then `npm run preview`.

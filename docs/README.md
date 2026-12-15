@@ -27,7 +27,7 @@ For links written before the E8.5 reorganization, find the original filename und
 
 ## Task shortcuts
 
-- [First change and review expectations](../CONTRIBUTING.md)
+- [Report a problem or read the owner-only maintenance workflow](../CONTRIBUTING.md)
 - [Subsystems, entry points, assets and tests](architecture/subsystems.md)
 - [Scene activation, rendering and audio](architecture/sky.md)
 - [Command guide, regression tests and troubleshooting](engineering/development.md)
