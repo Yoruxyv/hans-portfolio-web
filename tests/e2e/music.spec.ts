@@ -151,9 +151,15 @@ test('discovery sounds and Atlas turns keep the same music playing at a steady l
   await expect(toggle).toHaveAttribute('data-playing', '');
   await waitForSound(page, 1);
   await expect(toggle).not.toHaveAttribute('data-playing', '');
+  // The cover sound can end before the opening animation releases keyboard input.
+  await expect(page.locator('.fa-index')).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(toggle).toHaveAttribute('data-playing', '');
   await waitForSound(page, 1);
+  await expect(page.locator('.fa-list [data-icon]').nth(1)).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   expect(await gain()).toBeCloseTo(0.18, 2);
   const end = await page.evaluate(() => {
     const audio = window.soundtrack.players[0];

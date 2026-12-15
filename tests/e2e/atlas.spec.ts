@@ -212,11 +212,11 @@ test('the belfry glints after three seconds and follows the Atlas discovery stat
   ]);
 });
 
-test('tower stays clear of the windows and fixed actions in every locale', async ({
-  page,
-}) => {
-  const collisions: string[] = [];
-  for (const route of ['./', './id/', './zh/']) {
+for (const route of ['./', './id/', './zh/']) {
+  test(`tower stays clear of the windows and fixed actions at ${route}`, async ({
+    page,
+  }) => {
+    const collisions: string[] = [];
     await page.goto(route);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [
@@ -227,7 +227,7 @@ test('tower stays clear of the windows and fixed actions in every locale', async
       const errors = await page.evaluate(() => {
         const panes = [
           ...document.querySelectorAll(
-            '.sky-discovery-village,.hero-actions a,.painting-credit',
+            '.sky-discovery-village,.hero-actions a,.painting-credit,.painting-tools',
           ),
         ];
         const surface = document
@@ -268,9 +268,9 @@ test('tower stays clear of the windows and fixed actions in every locale', async
       if (errors.length)
         collisions.push(route + String(width) + ' ' + errors.join(','));
     }
-  }
-  expect(collisions).toEqual([]);
-});
+    expect(collisions).toEqual([]);
+  });
+}
 
 test('deferred, accessible book, hidden folio, keyboard, touch and confirmed reset', async ({
   page,
