@@ -1,5 +1,23 @@
 export default {
   forbidden: [
+    {
+      name: 'shared-primitives-only',
+      severity: 'error',
+      from: { path: '^src/shared/' },
+      to: { path: '^(?:src/(?!shared/)|scripts/)' },
+    },
+    {
+      name: 'sky-core-stays-portable',
+      severity: 'error',
+      from: { path: '^src/sky/core/' },
+      to: { path: '^src/(?!sky/core/|shared/)' },
+    },
+    {
+      name: 'source-does-not-import-tools',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { path: '^(?:tests|scripts)/' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
       name: 'browser-stays-client-side',

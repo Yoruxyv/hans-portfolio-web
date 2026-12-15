@@ -161,3 +161,53 @@ it('allows sync entrypoints to load snapshots while acquisition modules stay iso
     'UI or content dependency in GitHub acquisition: scripts/github/activity/observe.ts → src/profile/load.ts (scripts/github/activity/observe.ts:1)',
   ]);
 });
+
+it('allows lazy scene entry, erased visit types and owned audio', async () => {
+  expect(
+    await fixture({
+      'src/sky/experience/experience-loader.ts':
+        "export const open = () => import('../train/train')",
+      'src/sky/train/train.ts':
+        "import type { Visit } from '../experience/experience'; export const play = () => import('./train-audio')",
+      'src/sky/train/train-audio.ts': "import './train-recordings'",
+      'src/sky/train/train-recordings.ts':
+        "import rail from './recordings/rail.mp3?url&no-inline'",
+      'src/sky/train/recordings/rail.mp3': '',
+      'src/sky/experience/experience.ts': 'export interface Visit {}',
+    }),
+  ).toEqual([]);
+});
+
+it('rejects nested build leaks, eager entry points, private assets and unowned sky files', async () => {
+  expect(
+    await fixture({
+      'src/sky/experience/experience-loader.ts': "import '../train/train'",
+      'src/sky/train/train.ts':
+        "import '../wind/wind-art'; import '../build/artwork'; import '../audio/kitten.wav?url'",
+      'src/sky/build/artwork.ts': '',
+      'src/sky/audio/kitten.wav': '',
+      'src/sky/wind/wind-art.ts': '',
+      'src/sky/misc.ts': '',
+    }),
+  ).toEqual([
+    'Build-time dependency in browser: src/sky/experience/experience-loader.ts → src/sky/train/train.ts → src/sky/build/artwork.ts (src/sky/train/train.ts:1)',
+    'Build-time dependency in browser: src/sky/train/train.ts → src/sky/build/artwork.ts (src/sky/train/train.ts:1)',
+    'Invalid deferred entry: src/sky/experience/experience-loader.ts → src/sky/train/train.ts',
+    'Private audio resource: src/sky/train/train.ts → src/sky/audio/kitten.wav',
+    'Private experience dependency: src/sky/train/train.ts → src/sky/wind/wind-art.ts',
+    'Unknown sky owner: src/sky/misc.ts',
+  ]);
+});
+
+it('keeps nested cycles and Astro frontmatter phase violations visible', async () => {
+  expect(
+    await fixture({
+      'src/sky/night/NightLayer.astro': "---\nimport './night';\n---",
+      'src/sky/night/night.ts': "import './visitors/planet'",
+      'src/sky/night/visitors/planet.ts': "import '../night'",
+    }),
+  ).toEqual([
+    'Browser dependency in Astro frontmatter: src/sky/night/NightLayer.astro → src/sky/night/night.ts (src/sky/night/NightLayer.astro:2)',
+    'Circular authored imports: src/sky/night/night.ts → src/sky/night/visitors/planet.ts → src/sky/night/night.ts',
+  ]);
+});

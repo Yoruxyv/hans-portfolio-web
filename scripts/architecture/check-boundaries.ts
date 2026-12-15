@@ -44,6 +44,7 @@ type Edge = {
   client: boolean;
   typeOnly: boolean;
   authored: boolean;
+  dynamic: boolean;
   line: number;
 };
 type Graph = Map<string, Edge[]>;
@@ -145,6 +146,80 @@ function acquisitionEntries(file: string, edges: Edge[]) {
   return acquisition.test(file) ? edges : [];
 }
 
+const scenes = ['atlas', 'moonkeeper', 'nursery', 'train', 'visitor', 'wind'];
+const skyOwners = new Set([
+  ...scenes,
+  'audio',
+  'build',
+  'core',
+  'experience',
+  'night',
+  'painting',
+  'village',
+]);
+const loader = 'experience/experience-loader.ts';
+const deferred = new Map<string, string>([
+  ...scenes.map((name) => [name + '/' + name + '.ts', loader] as const),
+  ['experience/experience.ts', loader],
+  ['audio/sound.ts', loader],
+  ['audio/environment.ts', 'audio/sound.ts'],
+  ['audio/music.ts', 'audio/soundscape.ts'],
+  ['audio/soundscape.ts', 'src/browser/start.ts'],
+  ['night/encounters.ts', 'night/night.ts'],
+  ['wind/wind-audio.ts', 'wind/wind.ts'],
+  ['train/train-audio.ts', 'train/train.ts'],
+]);
+const recordingOwners = new Map([
+  ['audio/environment', 'audio/environment.ts'],
+  ['audio/music', 'audio/music.ts'],
+  ['audio', 'audio/soundscape.ts'],
+  ['train/recordings', 'train/train-recordings.ts'],
+  ['wind/recordings', 'wind/wind-recordings.ts'],
+]);
+
+function skyViolation(from: string, edge: Edge) {
+  const source = from.replace(/^src\/sky\//, '');
+  const target = edge.to.slice('src/sky/'.length);
+  if (scenes.includes(source.split('/')[0] ?? '') && target.startsWith('village/'))
+    return 'Experience imports village';
+  const entry = deferred.get(target);
+  if (entry && !edge.typeOnly && (entry !== source || !edge.dynamic))
+    return 'Invalid deferred entry';
+  if (
+    skyMedia.test(edge.to) &&
+    recordingOwners.get(target.slice(0, target.lastIndexOf('/'))) !== source
+  )
+    return 'Private audio resource';
+  return privateScene(source, target, entry);
+}
+
+function privateScene(source: string, target: string, entry: string | undefined) {
+  const [owner] = target.split('/');
+  if (!owner || !scenes.includes(owner) || source.startsWith(owner + '/')) return;
+  if (entry && source === loader) return;
+  if (source === 'build/scene-content.ts' && target.endsWith('Scene.astro')) return;
+  if (
+    source === 'village/VillageScenes.astro' &&
+    [owner + '/' + owner + '.css', owner + '/' + owner + '.webp'].includes(target)
+  )
+    return;
+  return 'Private experience dependency';
+}
+
+function checkSky(graph: Graph, errors: Set<string>) {
+  for (const [from, edges] of graph) {
+    if (!from.startsWith('src/')) continue;
+    const owner = from.split('/')[2] ?? '';
+    if (from.startsWith('src/sky/') && !skyOwners.has(owner))
+      errors.add('Unknown sky owner: ' + from);
+    for (const edge of edges) {
+      if (!edge.to.startsWith('src/sky/')) continue;
+      const reason = skyViolation(from, edge);
+      if (reason) errors.add(reason + ': ' + from + ' → ' + edge.to);
+    }
+  }
+}
+
 function enforceOwnership(graph: Graph, errors: Set<string>) {
   checkPolicy(graph, errors, clientEntries, clientViolation);
   checkPolicy(graph, errors, frontmatterEntries, (edge) =>
@@ -157,6 +232,7 @@ function enforceOwnership(graph: Graph, errors: Set<string>) {
   );
 
   checkPortable(graph, errors);
+  checkSky(graph, errors);
 }
 
 function checkPortable(graph: Graph, errors: Set<string>) {
@@ -204,6 +280,7 @@ async function readEdges(
     edges.push({
       to: authored ? path : value,
       authored,
+      dynamic: reference.dynamic === true,
       line,
       client: reference.client,
       typeOnly: reference.typeOnly,

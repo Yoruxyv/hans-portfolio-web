@@ -70,3 +70,27 @@ it('rejects incomplete, duplicate, unexpected and failed shard results', () => {
     ]),
   ).toThrow('Missing');
 });
+
+it('requires exact current IDs and nested paths even with matching leaf names', () => {
+  const nested = ['chromium', 'sky/village/example.spec.ts', 'touch', 'opens'];
+  const other = ['chromium', 'portfolio/example.spec.ts', 'touch', 'opens'];
+  const tests = [nested, other].map((title, index) => ({
+    ...first.tests[0],
+    id: 'new-' + String(index),
+    title,
+  }));
+  const discovery = { ...inventory, tests: [...tests, ...last.tests] };
+  const merge = (rows: unknown[]) =>
+    mergePlaywright(discovery, [{ ...first, tests: rows }, last]);
+  expect(merge(tests)).toHaveLength(3);
+  expect(() => merge([{ ...tests[0], id: 'old' }, tests[1]])).toThrow('unknown');
+  expect(() => merge([{ ...tests[0], title: other }, tests[1]])).toThrow('Mismatched');
+  expect(() => merge([tests[0]])).toThrow('Missing');
+  expect(() => merge([tests[0], tests[0]])).toThrow('Duplicate');
+  expect(() =>
+    mergePlaywright(discovery, [
+      { ...first, tests: [tests[0]] },
+      { ...last, tests: [...last.tests, tests[1]] },
+    ]),
+  ).toThrow('Misassigned');
+});

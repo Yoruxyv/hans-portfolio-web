@@ -50,6 +50,7 @@ type Reference = {
   client: boolean;
   typeOnly: boolean;
   attribute?: boolean;
+  dynamic?: boolean;
 };
 
 type SyntaxReference = {
@@ -105,6 +106,9 @@ function syntaxReferences(text: string, file: string, offset: number, client: bo
         start: offset + literal.getStart(tree) + 1,
         end: offset + literal.end - 1,
         value: literal.text,
+        dynamic:
+          ts.isCallExpression(node) &&
+          node.expression.kind === ts.SyntaxKind.ImportKeyword,
         client,
         typeOnly,
       });
