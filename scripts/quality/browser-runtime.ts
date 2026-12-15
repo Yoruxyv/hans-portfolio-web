@@ -17,10 +17,21 @@ export function transientAptFailure(output: string) {
   );
 }
 
-async function installSystemDependencies(cli: string) {
+export function provisioningArgs(group?: string) {
+  if (!group) return { dependencies: dependencyArgs, browsers: browserArgs };
+  if (group !== 'chromium' && group !== 'compatibility')
+    throw new Error('Unknown browser group');
+  const selected = group === 'chromium' ? ['chromium'] : ['firefox', 'webkit'];
+  return {
+    dependencies: ['install-deps', ...selected],
+    browsers: ['install', '--only-shell', ...selected],
+  };
+}
+
+async function installSystemDependencies(cli: string, args: string[]) {
   let installed = false;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = spawnSync(process.execPath, [cli, ...dependencyArgs], {
+    const result = spawnSync(process.execPath, [cli, ...args], {
       encoding: 'utf8',
       timeout: 180_000,
       maxBuffer: 8 * 1024 * 1024,
@@ -49,12 +60,15 @@ async function installSystemDependencies(cli: string) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cli = 'node_modules/@playwright/test/cli.js';
-  const install = () => installSystemDependencies(cli);
+  const { dependencies, browsers } = provisioningArgs(
+    process.env.PORTFOLIO_BROWSER_GROUP,
+  );
+  const install = () => installSystemDependencies(cli, dependencies);
   if (process.env.PORTFOLIO_ISOLATE_MICROSOFT_APT === '1')
     await isolateMicrosoftAptSource(install);
   else await install();
 
-  const result = spawnSync(process.execPath, [cli, ...browserArgs], {
+  const result = spawnSync(process.execPath, [cli, ...browsers], {
     stdio: 'inherit',
     timeout: 180_000,
   });

@@ -7,6 +7,14 @@ const scene = '[data-nursery]';
 const field = '.nursery-field';
 const release = '.nursery-release';
 
+async function visitVillage(page: Page) {
+  await page.goto('./');
+  await expect(page.locator('#motion-toggle')).toHaveAttribute(
+    'data-sky-playing',
+    /^(true|false)$/,
+  );
+}
+
 async function expectCreation(svg: Locator, kind: string) {
   await expect(svg.locator('.disc use')).toHaveAttribute('href', `#creation-${kind}`);
   await expect(svg.locator('.core')).toHaveAttribute('href', `#creation-${kind}-core`);
@@ -26,7 +34,7 @@ async function gesture(page: Page, path: [number, number][]) {
 test('the nursery creates distinct silhouettes and releases the same shapes into the painting', async ({
   page,
 }) => {
-  await page.goto('./', { waitUntil: 'networkidle' });
+  await visitVillage(page);
   await expect(page.locator(field)).toHaveCount(0);
   await expect(page.locator('[data-passages]')).toHaveCount(0);
   const loop: [number, number][] = Array.from({ length: 21 }, (_, i) => {
@@ -160,7 +168,7 @@ test('the nursery creates distinct silhouettes and releases the same shapes into
 test('the twin carries its position and orbital phase into the painting', async ({
   page,
 }) => {
-  await page.goto('./', { waitUntil: 'networkidle' });
+  await visitVillage(page);
   await page.locator(opener).press('Enter');
   await gesture(page, [[0.2, 0.15]]);
   await gesture(page, [[0.62, 0.38]]);
@@ -201,7 +209,7 @@ test('a tilted ring and a turning spiral stay inside a narrow dialog', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('./', { waitUntil: 'networkidle' });
+  await visitVillage(page);
   for (const kind of ['ring', 'nebula']) {
     await page.locator(opener).press('Enter');
     const box = await page.locator(field).boundingBox();
@@ -244,7 +252,7 @@ test('a tilted ring and a turning spiral stay inside a narrow dialog', async ({
 });
 
 test('an interrupted flight leaves the manual meteor independent', async ({ page }) => {
-  await page.goto('./', { waitUntil: 'networkidle' });
+  await visitVillage(page);
   await page.locator(opener).press('Enter');
   await gesture(page, [
     [0.8, 0.5],
