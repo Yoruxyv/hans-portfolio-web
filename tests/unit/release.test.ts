@@ -11,6 +11,7 @@ import {
 
 const step = z.object({
   run: z.string().optional(),
+  if: z.string().optional(),
   env: z.record(z.string(), z.string()).optional(),
 });
 const workflow = async (name: string): Promise<unknown> =>
@@ -83,7 +84,7 @@ it('provisions all three headless browser engines and runs full static quality',
           needs: z.string(),
           strategy: z.object({
             'fail-fast': z.boolean(),
-            matrix: z.object({ task: z.array(z.union([z.number(), z.string()])) }),
+            matrix: z.object({ task: z.array(z.string()) }),
           }),
           steps: z.array(step),
         }),
@@ -96,24 +97,36 @@ it('provisions all three headless browser engines and runs full static quality',
     })
     .parse(await workflow('verify')).jobs;
   const siteCommands = site.steps.flatMap(({ run }) => run ?? []);
-  expect(siteCommands).toContain('npm run quality:static');
-  expect(manifest.scripts['quality:checks']).toBe(
-    'npm run quality:static && npm run test:e2e && npm run lighthouse:check',
+  expect(siteCommands).toContain('npm run quality:build');
+  expect(site.steps.find((step) => step.run === 'npm run quality:source')?.if).toBe(
+    'inputs.production',
   );
-  expect(manifest.scripts['quality:static']).toContain(
-    'npm test && npm run build:release && npm run links:check && npm run assets:check',
+  expect(browser.steps.find((step) => step.run === 'npm run quality:source')?.if).toBe(
+    "matrix.task == 'lighthouse' && !inputs.production",
+  );
+  expect(manifest.scripts['quality:checks']).toBe(
+    'npm run quality:source && npm run quality:build && npm run test:e2e && npm run lighthouse:check',
+  );
+  expect(manifest.scripts['quality:source']).toContain('npm run typecheck && npm test');
+  expect(manifest.scripts['quality:build']).toBe(
+    'npm run build:release && npm run links:check && npm run assets:check',
   );
   expect(browser.needs).toBe('site');
   expect(browser['runs-on']).toBe('ubuntu-24.04');
   expect(browser.strategy).toEqual({
     'fail-fast': false,
-    matrix: { task: [1, 2, 'lighthouse'] },
+    matrix: { task: ['chromium', 'compatibility', 'lighthouse'] },
   });
-  expect(provisioningArgs(true)).toEqual({
+  expect(provisioningArgs('chromium')).toEqual({
     dependencies: ['install-deps', 'chromium'],
     browsers: ['install', '--only-shell', 'chromium'],
   });
-  expect(provisioningArgs(false)).toEqual({
+  expect(provisioningArgs('compatibility')).toEqual({
+    dependencies: ['install-deps', 'firefox', 'webkit'],
+    browsers: ['install', '--only-shell', 'firefox', 'webkit'],
+  });
+  expect(() => provisioningArgs('unknown')).toThrow();
+  expect(provisioningArgs()).toEqual({
     dependencies: dependencyArgs,
     browsers: browserArgs,
   });
@@ -140,9 +153,13 @@ it('provisions all three headless browser engines and runs full static quality',
   const audio = commands.findIndex((run) => run.includes('--load=module-null-sink'));
   expect(audio).toBeGreaterThan(provision);
   const run = commands.findIndex((command) =>
-    command.includes('npm run test:e2e -- --workers=2 --forbid-only --shard="$SHARD"'),
+    command.includes(
+      'npm run test:e2e -- --workers=2 --forbid-only --project "${projects[@]}"',
+    ),
   );
   expect(run).toBeGreaterThan(audio);
+  expect(commands[run]).toContain('chromium) projects=(chromium)');
+  expect(commands[run]).toContain('compatibility) projects=(firefox webkit)');
   expect(commands).toContain('npm run lighthouse:check');
   expect(commands.join('\n')).toMatch(/sha256sum --check\s+tar -xf/);
   expect(required.if).toBe('${{ always() }}');

@@ -10,15 +10,16 @@ import type {
 // The list run and real runs use the same project-specific Playwright IDs.
 export default class InventoryReporter implements Reporter {
   private suite?: Suite;
-  private shard?: FullConfig['shard'];
 
-  onBegin(config: FullConfig, suite: Suite) {
+  onBegin(_config: FullConfig, suite: Suite) {
     this.suite = suite;
-    this.shard = config.shard;
   }
 
   onEnd(result: FullResult) {
     if (!this.suite) throw new Error('Missing Playwright suite');
+    const shard = process.env.PORTFOLIO_BROWSER_GROUP ?? null;
+    if (shard !== null && shard !== 'chromium' && shard !== 'compatibility')
+      throw new Error('Unknown browser group');
     const tests = this.suite.allTests().map((test) => ({
       id: test.id,
       title: test.titlePath().slice(1),
@@ -27,8 +28,8 @@ export default class InventoryReporter implements Reporter {
       attempts: test.results.length,
     }));
     writeFileSync(
-      `playwright-${this.shard?.current ?? 'inventory'}.json`,
-      JSON.stringify({ shard: this.shard, status: result.status, tests }),
+      `playwright-${shard ?? 'inventory'}.json`,
+      JSON.stringify({ shard, status: result.status, tests }),
     );
   }
 }

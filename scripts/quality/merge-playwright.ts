@@ -9,7 +9,7 @@ const inventory = z.object({
   tests: z.array(identity).min(1),
 });
 const report = z.object({
-  shard: z.object({ current: z.int().positive(), total: z.int().positive() }),
+  shard: z.enum(['chromium', 'compatibility']),
   status: z.literal('passed'),
   tests: z
     .array(
@@ -24,17 +24,29 @@ const report = z.object({
 
 export function mergePlaywright(discovery: unknown, reports: unknown[]) {
   const expected = inventory.parse(discovery).tests;
-  const remaining = new Set(expected.map((test) => test.id));
+  const remaining = new Map(expected.map((test) => [test.id, test.title]));
   if (remaining.size !== expected.length) throw new Error('Duplicate discovered test');
-  const tests = reports.flatMap((input, index) => {
+  const groups = new Set(report.shape.shard.options);
+  const tests = reports.flatMap((input) => {
     const { shard, tests } = report.parse(input);
-    if (shard.current !== index + 1 || shard.total !== reports.length)
-      throw new Error('Unexpected Playwright shard');
+    if (!groups.delete(shard)) throw new Error('Unexpected Playwright shard');
     for (const test of tests) {
-      if (!remaining.delete(test.id)) throw new Error('Duplicate or unknown test');
+      const project = test.title[0];
+      if (
+        shard === 'chromium'
+          ? project !== 'chromium'
+          : project !== 'firefox' && project !== 'webkit'
+      )
+        throw new Error('Misassigned browser project');
+      const title = remaining.get(test.id);
+      if (!title) throw new Error('Duplicate or unknown test');
+      if (JSON.stringify(title) !== JSON.stringify(test.title))
+        throw new Error('Mismatched test identity');
+      remaining.delete(test.id);
     }
-    return tests.map((test) => ({ ...test, shard: shard.current }));
+    return tests.map((test) => ({ ...test, shard }));
   });
+  if (groups.size) throw new Error('Missing Playwright shard');
   if (remaining.size) throw new Error('Missing Playwright results');
   return tests;
 }

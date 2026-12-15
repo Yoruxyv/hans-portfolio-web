@@ -17,13 +17,15 @@ export function transientAptFailure(output: string) {
   );
 }
 
-export function provisioningArgs(chromiumOnly: boolean) {
-  return chromiumOnly
-    ? {
-        dependencies: ['install-deps', 'chromium'],
-        browsers: ['install', '--only-shell', 'chromium'],
-      }
-    : { dependencies: dependencyArgs, browsers: browserArgs };
+export function provisioningArgs(group?: string) {
+  if (!group) return { dependencies: dependencyArgs, browsers: browserArgs };
+  if (group !== 'chromium' && group !== 'compatibility')
+    throw new Error('Unknown browser group');
+  const selected = group === 'chromium' ? ['chromium'] : ['firefox', 'webkit'];
+  return {
+    dependencies: ['install-deps', ...selected],
+    browsers: ['install', '--only-shell', ...selected],
+  };
 }
 
 async function installSystemDependencies(cli: string, args: string[]) {
@@ -59,7 +61,7 @@ async function installSystemDependencies(cli: string, args: string[]) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cli = 'node_modules/@playwright/test/cli.js';
   const { dependencies, browsers } = provisioningArgs(
-    process.env.PORTFOLIO_CHROMIUM_ONLY === 'true',
+    process.env.PORTFOLIO_BROWSER_GROUP,
   );
   const install = () => installSystemDependencies(cli, dependencies);
   if (process.env.PORTFOLIO_ISOLATE_MICROSOFT_APT === '1')

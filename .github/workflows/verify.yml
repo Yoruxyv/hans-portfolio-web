@@ -44,7 +44,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: npm run sync
-      - run: npm run quality:static
+      # Production checks must see the synchronized data. Offline checks can
+      # share the Lighthouse runner while the other runners exercise the build.
+      - run: npm run quality:source
+        if: inputs.production
+        env:
+          PORTFOLIO_INDEXING_AT_EDGE: '1'
+      - run: npm run quality:build
         env:
           PORTFOLIO_INDEXING_AT_EDGE: '1'
       - name: Bundle the release and its client graph for browser checks
@@ -132,10 +138,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [1, 2, lighthouse]
+        task: [chromium, compatibility, lighthouse]
     env:
       PORTFOLIO_INDEXING_AT_EDGE: '1'
-      SHARD: ${{ matrix.task }}/2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -146,6 +151,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run quality:source
+        if: matrix.task == 'lighthouse' && !inputs.production
+      - name: Preserve offline coverage
+        if: always() && matrix.task == 'lighthouse' && !inputs.production
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portfolio-coverage
+          path: coverage/coverage-summary.json
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: browser-input
@@ -170,29 +185,29 @@ jobs:
           npm --version
           google-chrome --version
           npx --no-install playwright install --dry-run --only-shell chromium firefox webkit
-      - name: Discover the engines assigned to this shard
-        id: engines
-        if: matrix.task != 'lighthouse'
-        run: |
-          npx --no-install playwright test --list --shard="$SHARD" --reporter=json > "$RUNNER_TEMP/tests.json"
-          only=$(jq -r '[.. | objects | .projectName? // empty] | unique == ["chromium"]' "$RUNNER_TEMP/tests.json")
-          echo "chromium_only=$only" >> "$GITHUB_OUTPUT"
       - name: Install Playwright system dependencies and browsers
         if: matrix.task != 'lighthouse'
         env:
-          PORTFOLIO_CHROMIUM_ONLY: ${{ steps.engines.outputs.chromium_only }}
+          PORTFOLIO_BROWSER_GROUP: ${{ matrix.task }}
           PORTFOLIO_ISOLATE_MICROSOFT_APT: '1'
         run: node scripts/quality/browser-runtime.ts
       - name: Provide a virtual audio output for headless Firefox
-        if: matrix.task != 'lighthouse' && steps.engines.outputs.chromium_only != 'true'
+        if: matrix.task == 'compatibility'
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio
           pulseaudio --start --exit-idle-time=-1 --load=module-null-sink
           pulseaudio --check
       - name: Run Playwright
         if: matrix.task != 'lighthouse'
+        env:
+          PORTFOLIO_BROWSER_GROUP: ${{ matrix.task }}
         run: |
-          /usr/bin/time -v npm run test:e2e -- --workers=2 --forbid-only --shard="$SHARD" --reporter=line,./scripts/quality/playwright-report.ts
+          case "$PORTFOLIO_BROWSER_GROUP" in
+            chromium) projects=(chromium) ;;
+            compatibility) projects=(firefox webkit) ;;
+            *) exit 1 ;;
+          esac
+          /usr/bin/time -v npm run test:e2e -- --workers=2 --forbid-only --project "${projects[@]}" --reporter=line,./scripts/quality/playwright-report.ts
       - name: Preserve shard results
         if: "!cancelled() && matrix.task != 'lighthouse'"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
