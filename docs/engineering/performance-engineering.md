@@ -1,6 +1,6 @@
 # E8-B performance engineering
 
-15 December 2026 · [Base acab88f](https://github.com/Yoruxyv/hans-portfolio-web/commit/acab88fff4493e7eb1026aa639df0b233169e544) · [Previous activation study](experience-activation.md) · [Delivery and ownership rules](verification-and-release.md#delivery-budgets)
+15 December 2026 · [Base acab88f](https://github.com/Yoruxyv/hans-portfolio-web/commit/acab88fff4493e7eb1026aa639df0b233169e544) · [Previous activation study](experience-activation.md) · [Delivery and ownership rules](../operations/verification-and-release.md#delivery-budgets)
 
 ## What changed for a visitor
 
@@ -118,7 +118,7 @@ Forcing CPU-oriented canvas readback on detached Train sheets raised a developme
 
 ## Sound of the Night
 
-All [18 sound moments and three original compositions](sound-of-the-night.md) remain. The score cycles from Where the River Keeps the Sky to Two Windows Away to The Far Side of Blue and back. The approved Opus recordings total 6,738,605 bytes for 508 seconds (about 106 kbps including container overhead). Full-track decoded stereo at 48 kHz and 32-bit samples would take about 195 MB across the three. That is an illustrative cost, not a measurement of the browser's media buffers. Streaming playback from verified compressed blobs avoids an application-owned PCM album. Each track is still verified in full before playback.
+All [18 sound moments and three original compositions](../provenance/sound-of-the-night.md) remain. The score cycles from Where the River Keeps the Sky to Two Windows Away to The Far Side of Blue and back. The approved Opus recordings total 6,738,605 bytes for 508 seconds (about 106 kbps including container overhead). Full-track decoded stereo at 48 kHz and 32-bit samples would take about 195 MB across the three. That is an illustrative cost, not a measurement of the browser's media buffers. Streaming playback from verified compressed blobs avoids an application-owned PCM album. Each track is still verified in full before playback.
 
 One fresh desktop context per window started the waveform, waited for actual playback and another 200 ms, then opened and reopened the scene. Times in ms. Compare with the silent matrix above. The separate sample includes fresh GPU initialization and excludes waiting for the first track from the activation clock.
 
@@ -190,7 +190,7 @@ Decoded Train JS fell from 26,540 to 26,338 of 26,624 bytes. The lower sky remai
 
 A separate fixed-readback Chrome probe seeded random draws and used reduced motion at both viewport sizes. It compared PNG hashes for cold and warm Train, Wind, Moonkeeper and Nursery canvases, all four Train stops and the five Wind buttons. All **34 pairs** matched in the final run. In an earlier run six desktop Train hashes differed. Readback showed 50–54 of 726,160 pixels differing by at most 5/255 per channel. The unchanged control also produced both initial hashes in separate runs. This evidence is limited to sampled stills. It cannot establish perceived motion or listening quality.
 
-The [activation tests](../tests/e2e/sky/village/activation.spec.ts) now check single initial painting and subsequent resize at two widths. The [music tests](../tests/e2e/sky/audio/music.spec.ts) include unsupported playback and failed overlap recovery. Existing coverage exercises late decodes, interrupted drawing, loading failure and retry, cached image fallback, crossfades, visibility, language changes, gestures, focus and accessible dialog behavior. The implementation adds no endpoint, storage key, dependency, credential, cross-origin request or unverified markup. It keeps the original integrity checks and abort signals. No reference images, evidence locks, thresholds, audio, editorial content or CI settings changed.
+The [activation tests](../../tests/e2e/sky/village/activation.spec.ts) now check single initial painting and subsequent resize at two widths. The [music tests](../../tests/e2e/sky/audio/music.spec.ts) include unsupported playback and failed overlap recovery. Existing coverage exercises late decodes, interrupted drawing, loading failure and retry, cached image fallback, crossfades, visibility, language changes, gestures, focus and accessible dialog behavior. The implementation adds no endpoint, storage key, dependency, credential, cross-origin request or unverified markup. It keeps the original integrity checks and abort signals. No reference images, evidence locks, thresholds, audio, editorial content or CI settings changed.
 
 Local verification covered the release build, asset and link checks, strict TypeScript, import and style checks, changed-file linting, 27 unit tests and 52 Chromium integration tests. The draft's hosted checks own the full browser matrix, pinned visual comparisons, source and release gates and Lighthouse audits. Review their results on the PR for the exact revision. The local traces and one-off probes stay outside the distribution.
 

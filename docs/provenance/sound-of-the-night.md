@@ -6,13 +6,13 @@ Use the waveform at the lower right of the painting to enable music and effects.
 
 The three original stereo Ogg Opus files are the approved listening-room exports. The score runs in this order and returns to the first track with the same six-second equal-power crossfade.
 
-| Composition                   | Length | File in `src/shared/music` |     Bytes | Integrated loudness |
-| ----------------------------- | -----: | -------------------------- | --------: | ------------------: |
-| Where the River Keeps the Sky |   2:48 | river.ogg                  | 2,211,570 |          −20.5 LUFS |
-| Two Windows Away              |   2:36 | windows.ogg                | 2,135,213 |          −20.6 LUFS |
-| The Far Side of Blue          |   3:04 | blue.ogg                   | 2,391,822 |          −20.6 LUFS |
+| Composition                   | Length | File in `src/sky/audio/music` |     Bytes | Integrated loudness |
+| ----------------------------- | -----: | ----------------------------- | --------: | ------------------: |
+| Where the River Keeps the Sky |   2:48 | river.ogg                     | 2,211,570 |          −20.5 LUFS |
+| Two Windows Away              |   2:36 | windows.ogg                   | 2,135,213 |          −20.6 LUFS |
+| The Far Side of Blue          |   3:04 | blue.ogg                      | 2,391,822 |          −20.6 LUFS |
 
-These AI-assisted compositions were scored and synthesized for Hans Valerie’s portfolio in December 2026. Piano, strings, water, wind, rain and reverberation were synthesized offline. The listening reference supplied artistic direction only. No third-party recordings, sample packs or instrument libraries are included in the music. The recordings are portfolio assets under the [licensing scope](licensing.md). No additional software dependency is required for playback.
+These AI-assisted compositions were scored and synthesized for Hans Valerie’s portfolio in December 2026. Piano, strings, water, wind, rain and reverberation were synthesized offline. The listening reference supplied artistic direction only. No third-party recordings, sample packs or instrument libraries are included in the music. The recordings are portfolio assets under the [licensing scope](../licensing.md). No additional software dependency is required for playback.
 
 The music uses a separate gain stage on the effects device. Normal gain is 0.36, about −29.4 LUFS for a single piece. Opening an experience gently lowers it to 0.18, about 6 dB below normal. Train and Wind use 0.14, about 8 dB below normal, to leave room for their environmental audio. Dismissing the experience restores the normal level. Individual effects keep their approved levels and do not change the soundtrack volume or playback position.
 
