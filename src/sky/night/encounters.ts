@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners } from '@/shared/listen';
 import {
   at,
@@ -18,6 +21,7 @@ import { visitors } from './night-visitors';
 import { makeControls, labels } from './night-controls';
 import { drawLinks } from './night-links';
 export type EncounterLayer = ReturnType<typeof mountEncounters>;
+/** Attach interactions to the existing starfield clock. Dispose with the host. */
 export function mountEncounters(host: Night) {
   const lifetime = new AbortController();
   const dispose = () => {

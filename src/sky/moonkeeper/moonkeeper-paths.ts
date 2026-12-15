@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 // Generate the fine detail once for the integrity-checked scene fragment.
 // Shore and stars use the landscape's 1536 × 900 coordinates. Rays use solar radii of 100.
 const { sin, cos, round, PI } = Math;

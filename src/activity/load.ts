@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { projectSelections } from '@/projects/definition';
@@ -9,6 +12,13 @@ import {
   type RecentMerge,
 } from './model';
 
+/**
+ * Skip read and return undefined outside live mode. Otherwise read serialized
+ * JSON and return a copy with the newest merges first, possibly empty.
+ * @param now - Epoch milliseconds for freshness. Merge eligibility is relative
+ * to the snapshot's own observation time.
+ * @throws On invalid or stale data, duplicate merges or unapproved projects.
+ */
 export async function loadActivity(
   requireLive: boolean,
   read = () => readFile(resolve('src/activity/live.json'), 'utf8'),

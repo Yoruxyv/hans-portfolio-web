@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { byId } from '@/shared/by-id';
 function fill(template: string | undefined, values: Record<string, string>) {
   return (
@@ -5,6 +8,7 @@ function fill(template: string | undefined, values: Record<string, string>) {
   );
 }
 
+/** Filter rendered contributions in place. Register once per document lifetime. */
 export function mountArchive(signal: AbortSignal) {
   const root = byId('contributions');
   const status = byId('results-status');

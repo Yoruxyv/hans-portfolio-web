@@ -1,7 +1,11 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { pixelRatio, sizeCanvas } from '@/sky/core/starlight';
 
 const { sin, cos, exp, min, max, random, hypot } = Math;
 const clamp = (n: number, f: number) => min(f, max(-f, n));
+/** Use the borrowed atlas to paint bells aligned with the supplied controls. */
 export function windArt(
   c: CanvasRenderingContext2D,
   ink: ImageBitmap,

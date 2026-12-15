@@ -24,3 +24,11 @@ Start with the [page and renderer overview](architecture/overview.md). Use the [
 - [Licensing scope](licensing.md), [repository notice](../NOTICE) and [third-party notices](../THIRD_PARTY_NOTICES.md)
 
 For links written before the E8.5 reorganization, find the original filename under its topic above. The former architecture page is now the overview. The site footer and release verifier continue to use `docs/licensing.md` at the source revision.
+
+## Task shortcuts
+
+- [Report a problem or read the owner-only maintenance workflow](../CONTRIBUTING.md)
+- [Subsystems, entry points, assets and tests](architecture/subsystems.md)
+- [Scene activation, rendering and audio](architecture/sky.md)
+- [Command guide, regression tests and troubleshooting](engineering/development.md)
+- [File-level licensing decisions](licensing.md#file-level-policy)

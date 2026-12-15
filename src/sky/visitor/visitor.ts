@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from '@/sky/experience/experience';
 import { illustrator } from './visitor-art';
@@ -5,6 +8,10 @@ import { remember, progress, write } from '@/sky/core/memories';
 import { cue } from '@/sky/audio/cues';
 import { visitorMotion, clamp } from './visitor-motion';
 
+/**
+ * Bind the cloned room to one kitten motion model and count accepted strokes.
+ * @throws If the required SVG or controls are absent.
+ */
 export function mount({ scene, signal, dialog, still }: Visit) {
   const field = scene.querySelector<HTMLElement>('.visitor-field');
   const room = scene.querySelector('svg');

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, relative, sep } from 'node:path';
@@ -36,6 +39,9 @@ export function graphPath(directory: string) {
   return join('.quality', 'client-' + key + '.json');
 }
 
+/**
+ * Collect the client graph during Astro build and write evidence outside the deployed tree.
+ */
 export function captureClientChunks(): AstroIntegration {
   let graph: Chunk[] = [];
   const root = process.cwd().replaceAll('\\', '/') + '/';
@@ -176,6 +182,7 @@ function checkMembership(chunks: Chunk[], review: Ownership, issues: string[]) {
   for (const id of missing) issues.push('Missing module: ' + id);
 }
 
+/** Test whether the asset participates in the requested owner's delivery. */
 export function serves(asset: Asset, owner: string) {
   return asset.owner === owner || Boolean(asset.consumers?.includes(owner));
 }
@@ -214,6 +221,12 @@ function nextSelection(
 
 // Keep automatic work observable until the last request, even after an idle window.
 // Selections come from the interaction harness, never from a downloaded resource.
+/**
+ * Replay browser events in capture order against reviewed resource ownership.
+ * The route identifies the initial page. Selection events from the harness
+ * authorize deferred work, so preserve their order relative to requests.
+ * @returns Violations for the session, empty when every event is allowed.
+ */
 export function requestIssues(
   review: Ownership,
   route: string,
@@ -266,7 +279,11 @@ function checkRoute(
   }
 }
 
-/** Compare the recursive inventory, browser entry closures and Vite output. */
+/**
+ * Compare the emitted inventory with the client chunks from that build and
+ * the independent ownership review. Return diagnostics and costs by owner
+ * so callers can check delivery budgets separately.
+ */
 export function performanceAccounting(
   report: Report,
   chunks: Chunk[],

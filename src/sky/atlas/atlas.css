@@ -1,3 +1,8 @@
+/* Copyright (c) 2026 Hans Valerie (Yoruxyv)
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * Original implementation only. See docs/licensing.md for exclusions.
+ */
+/* Scope book sizing to the mounted folio. The pending dialog still uses the shared loading shell. */
 #atlas-dialog.atlas-dialog {
   --gold: #e3c58a;
   --ink: #182f48;

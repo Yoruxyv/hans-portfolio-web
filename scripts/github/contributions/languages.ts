@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { posix } from 'node:path';
 import registry from './linguist/registry.json' with { type: 'json' };
 
@@ -38,7 +41,11 @@ function byInterpreter(patch: string | undefined) {
   return interpreters.get(name) ?? interpreters.get(name.replace(/\d+(?:\.\d+)*$/, ''));
 }
 
-/** Return Linguist candidates rather than choosing a language from ambiguous evidence. */
+/**
+ * Return all Linguist candidates for a repository-relative POSIX path.
+ * Use the optional patch for interpreter evidence only when neither filename
+ * nor extension matched. No evidence yields an empty array.
+ */
 export function detectLanguages(path: string, patch?: string) {
   const name = posix.basename(path).toLowerCase();
   const ids = filenames.get(name) ?? byExtension(name) ?? byInterpreter(patch) ?? [];

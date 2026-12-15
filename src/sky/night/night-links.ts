@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Night } from './night-field';
 // Nearby stars on one depth plane, all within the minimum viewport count.
 const constellations = (
@@ -8,6 +11,7 @@ const constellations = (
     [48, 66, 69, 60, 54],
   ] as const
 ).map(([first, ...rest]) => ({ first, rest }));
+/** Draw connections using the host frame and its existing context. */
 export function drawLinks(night: Night) {
   const { context, readability, renderedStars, data } = night;
   const { width, height, stars, elapsed, heroBottom, shooting, enabled, nextMeteor } =

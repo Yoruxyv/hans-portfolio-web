@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Wing, Frame, Point, Link, Reply, Arc } from '../night-field';
 import {
   clamp,
@@ -14,6 +17,12 @@ import {
 } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin, cos, PI } = Math;
+/**
+ * Build flight and focus painters against the live frame and pointer.
+ * The room and runway callbacks measure clearance at a point and along an arc.
+ * Read still and fine at interaction time so the same painters can adapt to
+ * changes in motion preference and pointer capability.
+ */
 export function makeFlights(
   brush: Brush,
   view: Frame,

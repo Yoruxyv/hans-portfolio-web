@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type * as SkyEncounters from './encounters';
 import { sequence } from '@/shared/sequence';
 import { listeners } from '@/shared/listen';
@@ -28,6 +31,8 @@ const meteorInterval = () => 7 + Math.random() * 5;
 /**
  * Owns the lower starfield frame loop and canvas resources.
  * The page controller coordinates motion and calls dispose on a real teardown.
+ * @param playing - Initial motion permission before visibility and layout checks.
+ * @returns Page controls, or undefined when the layer or canvas is missing.
  */
 export function mountNight(playing: boolean) {
   const layer = byId('portfolio-night');

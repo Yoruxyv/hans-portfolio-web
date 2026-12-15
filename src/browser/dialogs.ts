@@ -1,5 +1,12 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners } from '@/shared/listen';
-/** Owns backdrop dismissal and focus restoration for native modal dialogs. */
+/**
+ * Bind backdrop and close-button dismissal until the page signal aborts.
+ * @returns An opener taking the trigger to focus before showModal so native
+ * dismissal restores it. An already open dialog is left alone.
+ */
 export function bindDialog(
   dialog: HTMLDialogElement,
   close: HTMLElement,

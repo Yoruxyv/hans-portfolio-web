@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { githubAccount } from '@/profile/identity';
@@ -119,7 +122,14 @@ async function optimizedAvatar(input: Buffer) {
   throw new GitHubError('Optimized avatar exceeds its byte budget.');
 }
 
-/** Download an image without the API token and decode it under independent limits. */
+/**
+ * Fetch the approved avatar URL without forwarding GitHub API credentials.
+ * @param fetcher - Independent image transport, including for redirect checks.
+ * @param signal - Cancels network work. The default expires after 12 seconds.
+ * Image processing has separate size limits and does not consume this signal.
+ * @returns Optimized avatar data and metadata for the profile snapshot.
+ * @throws GitHubError for an untrusted source, failed transfer or invalid image.
+ */
 export async function acquireAvatar(
   source: string,
   fetcher = fetch,

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -10,6 +13,7 @@ import {
   type ProfileSnapshot,
 } from './snapshot';
 
+/** Decode the snapshot avatar and reject bytes that disagree with its metadata. */
 export function avatarBytes(data: ProfileSnapshot['avatar']) {
   const bytes = Buffer.from(data.webp, 'base64');
   if (
@@ -46,7 +50,12 @@ function verifyRepositories(observed: ProfileSnapshot['repositories']) {
   }
 }
 
-/** Fixture builds use the bundled avatar and curated repository destinations. */
+/**
+ * Return undefined without reading a file when requireLive is false.
+ * Otherwise parse the JSON supplied by readLive and check freshness against
+ * now in epoch milliseconds before returning the validated snapshot.
+ * @throws On stale data, wrong identity, repository mismatch or invalid avatar.
+ */
 export async function loadProfile(
   requireLive: boolean,
   readLive = () => readFile(resolve('src/profile/live.json'), 'utf8'),

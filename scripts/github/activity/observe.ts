@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import {
   activityLimit,
@@ -124,6 +127,13 @@ async function verifyMerge(
   };
 }
 
+/**
+ * Verify recent public merges through the API client.
+ * @param profile - Supplies the account login and observed project identities
+ * to intersect with the catalog's recent-work selection.
+ * @param clock - Epoch milliseconds sampled once for this observation.
+ * @returns A validated feed of up to four items. An empty result is valid.
+ */
 export async function observeActivity(
   client: Client,
   profile: ProfileSnapshot,

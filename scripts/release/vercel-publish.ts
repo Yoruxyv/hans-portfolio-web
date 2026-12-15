@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import assert from 'node:assert/strict';
 import { localizedPages } from '#portfolio-site';
 import { spawnSync } from 'node:child_process';
@@ -71,6 +74,7 @@ function requestSignal(timeout: number, deadline?: AbortSignal) {
   return deadline ? AbortSignal.any([deadline, signal]) : signal;
 }
 
+/** Validate the deployment origin before using a preview credential. */
 export function immutableDeploymentUrl(value: string) {
   const url = URL.parse(value);
   assert(
@@ -146,6 +150,14 @@ async function assetFailure(error: unknown, path: string, response?: Response) {
   );
 }
 
+/**
+ * Verify each manifest-listed static response against the release.
+ * @param url - Production root or validated immutable deployment URL.
+ * @param bypass - Optional preview credential omitted on production requests.
+ * @param request - Transport for checking responses without following redirects.
+ * @param deadline - Phase cancellation signal shared across requests.
+ * @throws On transport, content or indexing policy failure. Retry belongs to the phase.
+ */
 export async function smokeDeployment(
   url: string,
   release: Release,
@@ -193,6 +205,14 @@ export async function smokeDeployment(
   }
 }
 
+/**
+ * Check one staging or production URL against its release under a 45-second deadline.
+ * The optional identity callback runs before each pass. Alias checks bracket
+ * the asset requests. All checks must respect the shared cancellation signal.
+ * The save callback records pending retries and the terminal outcome.
+ * @throws After an ineligible failure, exhausted fingerprinted-asset 404 retries
+ * or expiry. Callers must stop promotion when verification rejects.
+ */
 export async function verifyDeployment({
   url,
   release,
@@ -329,6 +349,7 @@ async function verifyDomains() {
   );
 }
 
+/** Return the serving deployment ID only for a direct alias in the expected project. */
 export function servingDeployment(alias: Record<string, unknown>, project: string) {
   const id = alias['deploymentId'];
   assert(

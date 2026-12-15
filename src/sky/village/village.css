@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 Hans Valerie (Yoruxyv)
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * Original implementation only. See docs/licensing.md for exclusions.
+ */
 .sky-discovery {
   position: absolute;
   z-index: 3;
@@ -571,6 +575,8 @@
 }
 
 /* Keyboard and touch access to the same painted star. */
+/* Keep lower-sky focus and forced-color overrides after the village controls. */
+
 .sky-whisper:not([hidden]) {
   display: block;
   position: fixed;

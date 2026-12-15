@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { writeFileSync } from 'node:fs';
 import type {
   FullConfig,
@@ -6,8 +9,10 @@ import type {
   Suite,
 } from '@playwright/test/reporter';
 
-// Keep traces, screenshots and error details on their originating runner.
-// The list run and real runs use the same project-specific Playwright IDs.
+/**
+ * Write discovery or execution evidence keyed by project-specific Playwright IDs.
+ * Keep traces, screenshots and error details on their originating runner.
+ */
 export default class InventoryReporter implements Reporter {
   private suite?: Suite;
 

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { onAbort } from '@/shared/listen';
 import { formFrom, guideTrace, startTrace } from './nursery-formation';
 import type { Visit } from '@/sky/experience/experience';
@@ -25,6 +28,12 @@ function removeDefinitions(node: HTMLElement, spiral: boolean) {
 const middle = { x: 0.5, y: 0.5 };
 const clamp = (n: number) => Math.max(0.07, Math.min(0.93, n));
 
+/**
+ * Bind the cloned dust field until visit abort. Launch from the creation's
+ * viewport center. The hero owns accepted flights. Otherwise mark the opener.
+ * @returns Lifecycle hooks using window resize rather than a dedicated surface.
+ * @throws For missing scene markers or controls.
+ */
 export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
   const defs = scene.querySelector<HTMLElement>('[data-passages]');
   const messages = scene.querySelector<HTMLElement>('[data-reward]');

@@ -129,3 +129,25 @@ During staging and after promotion, a `404` for a manifest-listed fingerprinted 
 The receipt retains sanitized staging diagnostics under `stagingVerification`, post-promotion diagnostics under `verification`, and the original rollback target. Verification retries only make read requests. Run recovery checks against the recorded deployment first. Rerunning the publication job creates another staged deployment and can promote again.
 
 If the active deployment needs rollback, set `VERCEL_PUBLISH_ENABLED=false` and cancel pending publication runs before using **Vercel → Deployments → Instant Rollback**. Confirm the previous ID from the receipt is still eligible, because Hobby permits rollback only to the immediately previous production deployment. Verify the apex after rollback and retain the receipt. [Vercel rollback](https://vercel.com/docs/instant-rollback)
+
+## Reading an Actions run
+
+```mermaid
+flowchart TD
+  Site[Static site and discovery] --> Browser[Chromium and compatibility reports]
+  Site --> LH[Lighthouse]
+  Browser --> Required[Required verification]
+  LH --> Required
+  Site --> Required
+  Security[Scans and CodeQL] --> Required
+  Required --> Gate[PR quality gate]
+  Live[Eligible live synchronization] --> Gate
+  Visual[Visual regression] --> Gate
+  Required --> Links[External links]
+  Required -->|Eligible production run| Stage[Verify release archive and stage]
+  Stage -->|Promotion enabled and checks pass| Verify[Promote and verify production alias]
+```
+
+Read [quality.yml](../../.github/workflows/quality.yml) for event conditions and title checks, [verify.yml](../../.github/workflows/verify.yml) for the shared build and browser matrix and [security.yml](../../.github/workflows/security.yml) for workflow validation, secret scanning and CodeQL. External links have a separate result. On a report mismatch compare the discovery revision, project, native test ID and full title path before rerunning. A second attempt cannot repair missing evidence in the first report.
+
+For deployment failures distinguish [archive preparation](../../scripts/release/vercel-release.ts) from [staging and promotion](../../scripts/release/vercel-publish.ts). Preserve deployment and rollback identities and follow [recovery](#recovery). A PR release artifact is verification evidence. Only the separately conditioned production job can promote through this workflow.

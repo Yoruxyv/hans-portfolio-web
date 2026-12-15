@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import authored from '@/content/projects.json';
 import provenance from '@/content/provenance.json';
@@ -117,6 +120,10 @@ function checkProjects(projects: Project[]) {
   if (errors.length) throw new Error(errors.join('\n'));
 }
 
+/**
+ * Validate untrusted JSON and cross-project constraints before selecting cards.
+ * @throws For malformed entries or inconsistent project definitions.
+ */
 export function parseProjectCatalog(input: unknown) {
   const parsed = projectCatalogSchema.safeParse(input);
   if (!parsed.success)
@@ -132,10 +139,15 @@ export function parseProjectCatalog(input: unknown) {
   return parsed.data;
 }
 
+/** Extract a case-insensitive owner boundary including the slash from owner/repo. */
 export function repositoryOwnerPrefix(slug: string) {
   return slug.slice(0, slug.indexOf('/') + 1).toLowerCase();
 }
 
+/**
+ * Separate display cards from repositories approved for observation.
+ * A recent-work project need not have a highlighted card.
+ */
 export function selectProjects(definition: ReturnType<typeof parseProjectCatalog>) {
   const highlighted = definition.projects.flatMap((project) =>
     project.highlighted && project.card ? [{ ...project, card: project.card }] : [],

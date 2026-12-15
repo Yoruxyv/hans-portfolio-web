@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 
 export const profiles = ['desktop', 'mobile'] as const;
@@ -25,6 +28,12 @@ const report = z.object({
   }),
 });
 
+/**
+ * Validate five distinct raw Lighthouse reports for the requested profile and URL.
+ * @param started - Earliest allowed fetch timestamp in epoch milliseconds.
+ * @returns Category scores on a 0–100 scale, mean performance and a pass flag.
+ * @throws For invalid evidence. A valid run below budget returns passed=false.
+ */
 export function evaluateAudits(
   raw: unknown[],
   profile: (typeof profiles)[number],

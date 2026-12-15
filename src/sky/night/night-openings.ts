@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { mix, phase, type Frame, type Block } from './night-field';
 type Lane = { key: Element; owner: number; a: number; b: number };
 export type Opening = {
@@ -13,6 +16,7 @@ export type Opening = {
   full: number;
   center: number;
 };
+/** Track candidate gaps between content blocks as the viewport scrolls. */
 export function openings(view: Frame) {
   let lanes: Lane[] = [],
     dy = 0,

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   type Point,
   type Brush,
@@ -87,8 +90,10 @@ function maskLine(g: Brush, pts: Point[], radius: number, U: number) {
   }
 }
 
-// Activation yields between layers. Later gesture previews and resizes must
-// finish within their event so that hit testing uses the correct scene.
+/**
+ * Drain synchronous drawing steps for immediate hit testing. Only use this
+ * outside opening recovery because yielded promises are never awaited here.
+ */
 export function finish<T>(steps: Generator<void | Promise<void>, T>) {
   let step = steps.next();
   while (!step.done) step = steps.next();
@@ -103,6 +108,18 @@ export type Carriage =
   ReturnType<typeof carriage> extends Generator<void | Promise<void>, infer T>
     ? T
     : never;
+/**
+ * Build a visit's glass and offscreen layers in batches.
+ * @param c - Visible glass context. Resizing its backing store clears its pixels.
+ * @param view - CSS dimensions and effective scale. Only an exact W, H, D
+ * match can restore the stop-zero coast, foreground and rain on opening.
+ * @param initial - Start at zero on open. A synchronous resize keeps the active stop.
+ * @param surfaces - Caller-owned list for releasing sheets even if setup stops early.
+ * @param opening - Visit signal for opening only. Await each yielded decode and
+ * check cancellation before resuming. A failed decode falls back to painting.
+ * @returns The generator completes with drawing and gesture controls. Call
+ * snapshot before shrinking the canvases to allow reuse in this document.
+ */
 export function* carriage(
   c: Brush,
   view: View,
@@ -326,6 +343,11 @@ export function* carriage(
     });
   }
   return {
+    /**
+     * Publish this size before releasing the surfaces. Encode only missing
+     * sheets, without waiting for PNG callbacks. A quick reopen copies the
+     * available slots and can repaint the rest, including an evicted coast.
+     */
     snapshot() {
       saved = { key, sheets };
       [pages.get(0)?.canvas, front, rain].forEach((canvas, i) => {

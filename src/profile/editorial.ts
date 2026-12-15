@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import authored from '@/content/profile.json';
 import { publicLink, text } from '@/content/editorial-schema';
@@ -39,6 +42,7 @@ export const profileContentSchema = z.strictObject({
   socials: z.strictObject({ linkedin: publicLink, instagram: publicLink }),
 });
 
+/** Validate editorial input for the requested locale before building the profile. */
 export function parseProfileContent(input: unknown, locale: Locale = 'en') {
   const result = profileContentSchema.safeParse(input);
   if (!result.success)
@@ -101,6 +105,7 @@ export function parseProfileContent(input: unknown, locale: Locale = 'en') {
 
 export const profile = parseProfileContent(authored);
 
+/** Resolve profile copy for the route locale, including the desk note. */
 export function localizedProfile(locale: Locale) {
   return locale === 'en' ? profile : parseProfileContent(authored, locale);
 }

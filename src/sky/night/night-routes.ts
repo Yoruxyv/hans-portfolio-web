@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   at,
   bezier,
@@ -11,6 +14,7 @@ import {
   type Frame,
 } from './night-field';
 const { cos, sin, PI } = Math;
+/** Measure page obstacles for the current frame before testing flight clearance. */
 export function makeRoutes(view: Frame) {
   const obstacles = document.querySelectorAll(
     '#top,.hero-proof,.section-heading,.project,#recent-work,.contribution-intro,.story-shelf,.scope-line,.archive-controls,.archive-status,.ledger,.archive-note,.archive-bottom,.profile,.about-copy,.about-interests,.collaboration-note,.closing-emblem,.closing-note h2,.closing-quote,.closing-attribution,.site-footer',

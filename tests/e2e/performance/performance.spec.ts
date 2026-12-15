@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { expect, test, type Page } from '@playwright/test';
 import { checkPerformance } from '../../../scripts/performance/performance-contract';
 import {
@@ -10,6 +13,8 @@ import {
 const windowButton = '[aria-controls="nursery-dialog"]';
 const scene = '.nursery-field';
 
+// Observe successful context acquisition before startup. Probing a canvas ourselves
+// could select its rendering mode and change the fallback under test.
 async function watchGraphics(page: Page) {
   await page.addInitScript(() => {
     const contexts = new Set<HTMLCanvasElement>();

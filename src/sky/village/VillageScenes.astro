@@ -1,4 +1,7 @@
 ---
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { pageLanguage } from '@/i18n/index';
 import { sceneContent, sceneNames } from '@/sky/build/scene-content';
 import Meteor from '@/sky/painting/Meteor.astro';
@@ -12,6 +15,10 @@ import nursery from '@/sky/nursery/nursery.css?url&no-inline';
 import windInk from '@/sky/wind/wind.webp?url&no-inline';
 import moonInk from '@/sky/moonkeeper/moonkeeper.webp?url&no-inline';
 
+/**
+ * Emit stable dialog shells with locale-specific fragment metadata. Keep the
+ * close, status and retry elements in loader order and the scene body deferred.
+ */
 const { locale, t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 const textures = new Map([
   ['wind', [windInk, 'sha256-FfxVdTRvNIxrj+7MqIvBMfEEwApZKY6BpPILWrX/Wl0=']],

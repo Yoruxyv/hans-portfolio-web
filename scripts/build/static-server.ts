@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -24,6 +27,11 @@ const mime: Record<string, string> = {
   '.svg': 'image/svg+xml',
 };
 
+/**
+ * Serve a static directory on loopback under the configured URL base.
+ * @param port - Zero asks the OS for an available port.
+ * @returns The bound URL and a close function to await in a finally block.
+ */
 export async function startServer(folder = 'dist', port = 0, base = '/') {
   const dir = resolve(folder);
   const prefix = siteBase(base);

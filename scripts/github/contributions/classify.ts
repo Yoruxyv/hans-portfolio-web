@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { posix } from 'node:path';
 import { z } from 'zod';
 import { categories, type Category } from '@/contributions/model';
@@ -402,6 +405,7 @@ export function classifyAutomatically(files: ChangedFile[]): Category[] {
   return categories.filter((category) => result.has(category));
 }
 
+/** Apply a reviewed override keyed by stable PR ID or classify the changed files. */
 export function classify(id: string, files: ChangedFile[]): Category[] {
   const override = Object.hasOwn(reviewed, id) ? reviewed[id] : undefined;
   return override?.categories ?? classifyAutomatically(files);

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { validateProjectMedia } from '@/projects/media';
 
@@ -6,6 +9,9 @@ const screenshotDirectory =
     ? 'tests/fixtures/visual/media'
     : undefined;
 
+/**
+ * Pass verified screenshot bytes through route props so GET needs no path-based file lookup.
+ */
 export const getStaticPaths: GetStaticPaths = async () =>
   [...(await validateProjectMedia(undefined, screenshotDirectory))].map(
     ([screenshot, data]) => ({

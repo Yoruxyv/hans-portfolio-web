@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { byId } from '@/shared/by-id';
 
 // Stable v1 slots. 0 = absent, 1 = unread, 2 = read.
@@ -8,6 +11,7 @@ type Page = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 const key = 'hans-valerie:atlas:v1';
 export let fallback: string | undefined;
 
+/** Return validated v1 progress or an empty record if storage is unreadable. */
 export function progress() {
   try {
     const data = fallback ?? localStorage.getItem(key);
@@ -18,10 +22,15 @@ export function progress() {
   return '0000000000000000';
 }
 
+/** Reflect unread pages on the belfry without changing their read state. */
 export function refresh() {
   byId('belfry')?.toggleAttribute('data-unread', progress().slice(0, 14).includes('1'));
 }
 
+/**
+ * Store a complete v1 record or omit data to reset. Refresh the belfry even
+ * when storage fails and progress is limited to this document.
+ */
 export function write(data?: string) {
   try {
     if (!data) {
@@ -35,6 +44,7 @@ export function write(data?: string) {
   refresh();
 }
 
+/** Mark a stable zero-based Atlas slot unread once. Never downgrade a read page. */
 export function remember(page: Page) {
   const before = progress();
   if (before[page] !== '0') return;

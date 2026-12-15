@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from '@/sky/experience/experience';
 import { context2D, pixelRatio, sizeCanvas } from '@/sky/core/starlight';
@@ -6,6 +9,12 @@ import { remember } from '@/sky/core/memories';
 import { cue } from '@/sky/audio/cues';
 import { painter } from './moonkeeper-art';
 
+/**
+ * Use the visit's borrowed bitmap to draw the lake and its reflection.
+ * The returned surface tracks the visible field. Abort cancels input and
+ * shrinks both the field and the offscreen mirror before the visit ends.
+ * @throws If artwork, controls or either drawing context are unavailable.
+ */
 export function mount({ scene, signal, dialog, still, ink: art }: Visit) {
   if (!art) throw Error('Incomplete scene');
   const field = scene.querySelector('canvas');

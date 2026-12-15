@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { media } from '@/shared/media';
@@ -15,6 +18,10 @@ type PrepareFlight = (hero: HTMLElement) =>
       dispose: (completed: boolean) => void;
     }
   | undefined;
+/**
+ * Try to launch from viewport CSS pixels. A successful launch transfers cleanup
+ * of the prepared artwork to the painting even if the originating dialog closes.
+ */
 export type LaunchStar = (x: number, y: number, prepare?: PrepareFlight) => boolean;
 
 type Patch = {
@@ -32,6 +39,11 @@ type Uniforms = Record<'frame' | 'pointer' | 'pulse' | 'texel', WebGLUniformLoca
 // All initialization failures select the existing fallback renderer.
 const unavailable = () => new Error('Painting unavailable');
 
+/**
+ * Load shader text alongside the supplied depth image. The renderer signal
+ * and five-second timeout cancel the fetch. Image decoding can finish later,
+ * so the caller must still check context ownership before using the result.
+ */
 async function loadShader(mask: HTMLImageElement, signal: AbortSignal) {
   const request = new AbortController();
   try {
@@ -65,6 +77,10 @@ function afterPosterPaint(
 /**
  * Owns the painted hero surface until the page controller disposes it.
  * Keep the poster visible until the active renderer presents a frame.
+ * @param reduced - Live system motion query shared with page startup.
+ * @param syncMotion - Recheck page motion when a frame detects inactivity.
+ * @param launchFromNight - Optional fallback for very short viewports.
+ * @returns Controls for the page owner, or undefined without the required markup.
  */
 export function mountPainting(
   reduced: MediaQueryList,
@@ -393,6 +409,9 @@ function createPainting(
       staticFallback();
     }
   }
+  /**
+   * Yield for delay milliseconds and reject if teardown or fallback retired this context.
+   */
   async function nextBootTask(context: WebGLRenderingContext, delay = 0) {
     await new Promise<void>((done) => {
       window.setTimeout(done, delay);
@@ -607,6 +626,7 @@ function createPainting(
       if (!signal.aborted && context === gl) boot2d();
     }
   }
+  // Hit targets follow the displayed painting even when the GPU buffer is downscaled.
   function uvAt(clientX: number, clientY: number) {
     const box = surface.getBoundingClientRect();
     return { x: (clientX - box.left) / box.width, y: (clientY - box.top) / box.height };
@@ -662,6 +682,10 @@ function createPainting(
     recordInteraction('shooting-star');
     return true;
   }
+  /**
+   * Attach prepared artwork from a viewport origin in CSS pixels. The painting
+   * owns disposal on completion, eviction or cancellation. Missing artwork returns false.
+   */
   function playFlight(
     x: number,
     y: number,

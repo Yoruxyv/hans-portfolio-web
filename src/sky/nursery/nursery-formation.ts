@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 export type Creation = 'gold' | 'blue' | 'comet' | 'twin' | 'ring' | 'nebula';
 export type Point = { x: number; y: number };
 export type Form = {
@@ -8,6 +11,7 @@ export type Form = {
   turn: number;
 };
 
+/** Begin a normalized gesture using the field width divided by its height as aspect. */
 export function startTrace(point: Point, aspect: number) {
   return { points: [point], aspect };
 }
@@ -20,6 +24,7 @@ function delta(from: Point, to: Point, aspect: number) {
   return { distance: Math.hypot(x, y), angle: Math.atan2(y, x) };
 }
 
+/** Mutate the trace with a normalized sample. Ignore jitter and thin dense paths. */
 export function guideTrace(trace: Trace, point: Point) {
   const last = trace.points.at(-1);
   if (!last) return;
@@ -31,6 +36,7 @@ export function guideTrace(trace: Trace, point: Point) {
 }
 
 // Signed shortest turn across the -π/π seam.
+/** Return the signed shortest rotation from one heading to another in radians. */
 export function turnBetween(from: number, to: number) {
   const turn = to - from;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
@@ -66,6 +72,13 @@ function pathKind(length: number, span: number, turn: number, samples: number) {
   return undefined;
 }
 
+/**
+ * Classify a completed trace without changing its samples.
+ * Supply normalized points in gesture order and the field width-to-height
+ * ratio recorded at trace start.
+ * @param seed - Previous dust position used when the path alone has no shape.
+ * @returns A normalized center and angle in radians, or undefined if incomplete.
+ */
 export function formFrom({ points, aspect }: Trace, seed?: Point): Form | undefined {
   const first = points[0];
   if (!first) return;

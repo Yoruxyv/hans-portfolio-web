@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import { githubAccount } from './identity';
 
@@ -38,6 +41,7 @@ export const profileSnapshotSchema = z.strictObject({
 
 export type ProfileSnapshot = z.infer<typeof profileSnapshotSchema>;
 
+/** Derive the public avatar path from its content digest. */
 export function avatarPath(sha256: string) {
   return 'profile/' + sha256 + '.webp';
 }

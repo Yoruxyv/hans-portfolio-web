@@ -1,7 +1,11 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { mix, spot, rot, clamp, type Point, type Night } from './night-field';
 const { sin, PI } = Math;
 type Paint = string | CanvasGradient;
 export type Brush = ReturnType<typeof makeBrush>;
+/** Borrow the night context and release cached drawing surfaces on host abort. */
 export function makeBrush({ context, sprites, signal }: Night) {
   let ink = context;
   const cache = new Map<string, HTMLCanvasElement>();
@@ -196,7 +200,11 @@ export function makeBrush({ context, sprites, signal }: Night) {
       ink = old;
     }
   }
-  // Small, reusable pigment stamps. No image loads, separate frames or layout nodes.
+  /**
+   * Cache by name alone. Use a stable radius and drawing for each name since
+   * subsequent calls scale the first stamp without invoking draw again.
+   * A refused offscreen context draws directly on the current surface.
+   */
   function stamp(name: string, r: number, draw: () => void) {
     let cached = cache.get(name);
     if (!cached) {

@@ -1,9 +1,13 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { ZodType } from 'zod';
 import { apiVersion } from '@/contributions/model';
 
 const origin = 'https://api.github.com';
 const defaultSleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
+/** Report an acquisition failure without embedding the API response body. */
 export class GitHubError extends Error {
   constructor(message: string) {
     super(message);
@@ -60,7 +64,12 @@ async function retryDelay(response: Response, fallback: number, now: number) {
   return undefined;
 }
 
-/** Acquires and validates one API payload. No response bodies, URLs, or headers are echoed. */
+/**
+ * Create a schema-validating GitHub reader with bounded attempts.
+ * @param options - Optional token, transport, clock and sleep. timeoutMs applies per attempt.
+ * @returns A reader taking an API path, response schema and safe diagnostic label.
+ * Keep credentials out of the label. Failures omit response bodies and headers.
+ */
 export function createClient(options: Options = {}) {
   const fetcher = options.fetch ?? fetch;
   const sleep = options.sleep ?? defaultSleep;

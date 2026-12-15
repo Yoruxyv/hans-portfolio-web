@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import river from './music/river.ogg?url&no-inline';
 import windows from './music/windows.ogg?url&no-inline';
@@ -126,7 +129,10 @@ async function prepare(
   return deck(ctx, bus, part, part.blob);
 }
 
-// A short equal-power curve runs on the audio clock, independent of paint frames.
+/**
+ * Schedule complementary sine and cosine gains over the remaining overlap.
+ * Both decks must share the context clock. Restoration can begin mid-fade.
+ */
 function crossfade(ctx: AudioContext, from: Deck, to: Deck) {
   const left = Math.max(0.05, from.media.duration - from.media.currentTime);
   const now = ctx.currentTime;
@@ -270,6 +276,13 @@ function sequence(ctx: AudioContext, bus: GainNode, signal: AbortSignal) {
   check();
 }
 
+/**
+ * Start optional Opus playback on the running effects context.
+ * @param ctx - Borrowed audio clock and destination shared with foreground cues.
+ * @param lifetime - Device signal. Abort releases players, URLs and the gain observer.
+ * Hiding the document stops the playback session. Showing it can start another
+ * within this lifetime. Unsupported codecs skip playback before fetching any track.
+ */
 export function music(ctx: AudioContext, lifetime: AbortSignal) {
   if (lifetime.aborted) return;
   if (!document.createElement('audio').canPlayType('audio/ogg; codecs="opus"')) return;

@@ -1,9 +1,17 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { observeSize } from '@/shared/observe-size';
 import { listeners, onAbort } from '@/shared/listen';
 import { reducedMotionQuery } from '@/sky/core/preference';
 import type { LaunchStar } from '@/sky/painting/painting';
 import type { soundControl } from '@/sky/audio/sound';
 
+/**
+ * One mounted clone. Borrow the bitmap until abort and register cleanup before
+ * awaiting further setup. The opener and dialog survive the clone.
+ * Only textured scenes receive ink. Only Wind and Train receive control.
+ */
 export interface Visit {
   ink: ImageBitmap | undefined;
   control: typeof soundControl | undefined;
@@ -12,23 +20,44 @@ export interface Visit {
   launch: LaunchStar;
   signal: AbortSignal;
   scene: HTMLElement;
+  /** Read the current motion preference separately from visibility suspension. */
   still: () => boolean;
 }
+/**
+ * Reusable lifecycle hooks. Omit surface to track window resizes.
+ */
 interface Controls {
+  /** Stop transient work without destroying state needed on resume. */
   cancel: () => void;
+  /** Paused means page suspension or hidden document. Read still() separately. */
   sync: (paused: boolean) => void;
+  /** Called once after setup and again on observed size or window changes. */
   resize: () => void;
   surface?: Element;
 }
+/** Return hooks only after initial setup. A rejected mount triggers loader cleanup. */
 export type Setup = (visit: Visit) => Controls | Promise<Controls>;
 
+/** Reusable localized source. Optional clear retires the prior visit's fading clone. */
 export interface Package {
   template: HTMLTemplateElement;
   blob: Blob | undefined;
   clear?: () => void;
 }
-// A dialog can reopen before its previous transition ends. Keep a clean
-// template per locale and let the temporary clone go when the fade ends.
+/**
+ * Mount a fresh clone in an open dialog. The caller owns rollback on failure.
+ * @param mount - Scene setup that must register partial cleanup before awaiting.
+ * @param dialog - Localized shell that outlives the visit.
+ * @param opener - Trigger used as the origin for scene interactions.
+ * @param launch - Transfers accepted flights to the longer-lived painting.
+ * @param signal - Visit lifetime for bitmap, clone and observers. Abort on failure.
+ * @param resource - Verified plain-text Astro fragment or this dialog's package.
+ * @param texture - Verified compressed artwork for a cold textured visit.
+ * @param control - Optional scene audio factory for Train and Wind.
+ * @returns A reusable package after setup, or undefined if closed or aborted
+ * at the pre-clone check. A late bitmap is closed before that early return.
+ * @throws On invalid markup, failed decode or setup, or abort during mount.
+ */
 export async function present(
   mount: Setup,
   dialog: HTMLDialogElement,

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   type Point,
   type View,
@@ -23,6 +26,10 @@ import {
   floor,
   max,
 } from './train-paint';
+/**
+ * Composite the selected stop's moving details in the glass view. Strength is
+ * the layer's transition weight and t is elapsed animation time in seconds.
+ */
 export function effects(c: Brush, view: View, id: Stop, strength: number, t: number) {
   const { W, H, U } = view;
   if (strength <= 0) return;
@@ -194,6 +201,7 @@ function route(c: Brush, points: Point[]) {
   for (const a of points) c.lineTo(a.x, a.y);
   if (points.length === 1) c.lineTo(first.x + 0.1, first.y);
 }
+/** Draw a sampled stroke with opacity a at the current drawing scale U. */
 export function trace(c: Brush, U: number, points: Point[], a: number) {
   if (a <= 0) return;
   c.save();
@@ -207,6 +215,10 @@ export function trace(c: Brush, U: number, points: Point[], a: number) {
   }
   c.restore();
 }
+/**
+ * Animate birds along the sampled flight in glass coordinates at drawing scale U.
+ * Scene selects contrast. Both t and flight age are in seconds. An empty path draws nothing.
+ */
 export function flock(
   c: Brush,
   U: number,

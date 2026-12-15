@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Locale } from '@/i18n/locales';
 import type { MessageKey } from '@/i18n/types';
 
@@ -36,6 +39,9 @@ const checkedAt = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+/**
+ * Preserve the original PR title unless a recognized conventional prefix can be split out.
+ */
 export function formatActivityTitle(rawTitle: string) {
   const match =
     /^(?<prefix>[a-z]+)(?:\((?<scope>[^()\r\n]+)\))?(?<breaking>!)?: (?<title>\S.*)$/.exec(
@@ -54,6 +60,7 @@ export function formatActivityTitle(rawTitle: string) {
   };
 }
 
+/** Format an observation instant in the user's locale while keeping the time zone UTC. */
 export function formatSyncTime(instant: string, locale: Locale = 'en') {
   const format =
     locale === 'en'

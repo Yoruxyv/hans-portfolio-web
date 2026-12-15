@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Discovery } from '@/sky/night/night-field';
 import { byId } from '@/shared/by-id';
 
@@ -23,6 +26,7 @@ export const preference = {
   fallback: true,
 };
 
+/** Replace the document cue handler or clear it when its audio session ends. */
 export function install(play?: Player) {
   cue = play;
 }

@@ -1,3 +1,7 @@
+/* Copyright (c) 2026 Hans Valerie (Yoruxyv)
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * Original implementation only. See docs/licensing.md for exclusions.
+ */
 .desk-dialog.train-dialog {
   width: min(1220px, 96vw);
   height: min(860px, 92dvh, 205vw);

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Brush } from './night-brush';
 import { at, clamp, phase, mix, lang, type Point } from './night-field';
 import type { Opening } from './night-openings';
@@ -48,6 +51,14 @@ function departure(g: Encounter, paused: boolean) {
   if (g.leaving === null) return 0;
   return paused ? 1 : phase(g.age - g.leaving, 0, 1.55);
 }
+/**
+ * Update the encounter's scale, lean and position inside the current opening.
+ * @param dt - Elapsed seconds used for smoothing. Paused placement snaps to target.
+ * @param heights - Unscaled artwork heights indexed by traveller.
+ * @param bobTime - Motion clock in seconds, using travel time for the mobile planet.
+ * @returns Drawing position and opacity. Departure can offset drawnX from the
+ * stored position used for the next update.
+ */
 export function place(
   g: Encounter,
   box: Opening,
@@ -78,6 +89,7 @@ export function place(
 
   return { x, y, drawnX, s, alpha, replyAge, bye, answered };
 }
+/** Bind the ordered traveller renderers to the host brush for reuse across frames. */
 export function painter(brush: Brush) {
   const { stroke, layerAt } = brush;
   const art = [

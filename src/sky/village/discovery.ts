@@ -1,8 +1,15 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { bindVillageWindows } from './village';
 import type { LaunchStar } from '@/sky/painting/painting';
 
+/**
+ * Bind the moon, village and desk. Stir uses normalized painting coordinates
+ * while launch receives viewport coordinates from the releasing scene.
+ */
 export function mountDiscovery(
   stir: (x: number, y: number) => void,
   launch: LaunchStar,

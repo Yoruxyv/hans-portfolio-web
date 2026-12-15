@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { isolateMicrosoftAptSource } from './browser-apt.ts';
@@ -6,6 +9,7 @@ const engines = ['chromium', 'firefox', 'webkit'];
 export const dependencyArgs = ['install-deps', ...engines];
 export const browserArgs = ['install', '--only-shell', ...engines];
 
+/** Decide whether captured package-manager output warrants a provisioning retry. */
 export function transientAptFailure(output: string) {
   return (
     !/Unable to locate package|no installation candidate|unmet dependencies|NO_PUBKEY|Hash Sum mismatch/i.test(
@@ -17,6 +21,9 @@ export function transientAptFailure(output: string) {
   );
 }
 
+/**
+ * Select dependency and browser arguments for a CI group. Omission selects all engines.
+ */
 export function provisioningArgs(group?: string) {
   if (!group) return { dependencies: dependencyArgs, browsers: browserArgs };
   if (group !== 'chromium' && group !== 'compatibility')

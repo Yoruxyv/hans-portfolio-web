@@ -13,7 +13,7 @@ This is Hans Valerie's personally maintained portfolio.
 ## Maintenance
 
 - Preserve architectural boundaries, accessibility, performance, security, and evidence integrity.
-- This repository does not accept unsolicited external pull requests. Public feedback belongs in [GitHub Issues](https://github.com/Yoruxyv/hans-portfolio-web/issues).
+- Only Hans Valerie (@Yoruxyv) opens pull requests in this repository. Direct anyone else with a bug, correction or suggestion to [open a GitHub Issue](https://github.com/Yoruxyv/hans-portfolio-web/issues). Follow [SECURITY.md](SECURITY.md) for private vulnerability reports.
 - Changes to the original repository require maintainer authorization and must follow its existing protected-branch workflow.
 - Avoid unnecessary validation and repeated CI runs.
 

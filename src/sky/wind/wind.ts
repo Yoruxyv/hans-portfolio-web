@@ -1,9 +1,17 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { bindDialog } from '@/browser/dialogs';
 import { remember } from '@/sky/core/memories';
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from '@/sky/experience/experience';
 import { windArt } from './wind-art';
 
+/**
+ * Bind the borrowed bell artwork and visit audio controls to the scene.
+ * Abort cancels the gesture, closes the invitation and releases drawing buffers.
+ * @throws If the bitmap, sound factory, required markup or canvas is missing.
+ */
 export function mount({ scene, signal, dialog, still, ink, control }: Visit) {
   if (!ink || !control) throw Error('Incomplete scene');
   function need<T extends Element>(el: T | null): T {

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   modules,
   sharedOwners,
@@ -39,6 +42,7 @@ type Distribution = ReturnType<typeof performanceAccounting>['distribution'][num
 
 export const windTextureLimit = 256 * 1024;
 
+/** Collect byte-limit violations for the routes and one deferred distribution. */
 export function budgetIssues(routes: Route[], owner: Distribution) {
   const issues: string[] = [];
   const check = (label: string, value: number, limit: number) => {
@@ -69,6 +73,7 @@ export function budgetIssues(routes: Route[], owner: Distribution) {
 }
 
 // One deferred procedural renderer. No fragment, font, audio or texture requests.
+/** Check both the module count and compressed and decoded cost of lower-sky code. */
 export function encounterIssues(
   cost: Pick<Distribution['total'], 'files' | 'js' | 'decodedJs'>,
 ) {
@@ -84,6 +89,11 @@ export function encounterIssues(
     return ['Lower sky must fit one deferred module (20 KiB Brotli, 48 KiB decoded)'];
   return [];
 }
+/**
+ * Check the scene and shared environment together. Pass raw recording byte
+ * lengths excluding tide. Supplying tide separately in bytes selects the Train
+ * limits. Omit it for Wind. An empty result means the costs fit.
+ */
 export function audioIssues(
   total: Pick<Distribution['total'], 'binary' | 'js' | 'decodedJs'>,
   lengths: number[],
@@ -380,6 +390,12 @@ function checkSources(
   }
 }
 
+/**
+ * Validate a complete build against source evidence, ownership and byte limits.
+ * @param prefix - Deployment base used when resolving emitted URLs.
+ * @param fixture - Select visual fixture locks only for the matching build.
+ * @throws On graph, inventory, approval or delivery violations.
+ */
 export function checkPerformance(
   directory = 'dist',
   prefix = releaseBase(),

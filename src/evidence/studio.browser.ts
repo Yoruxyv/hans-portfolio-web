@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { byId } from '@/shared/by-id';
 import { bindDialog } from '@/browser/dialogs';
 
@@ -127,6 +130,7 @@ function bindControls(content: HTMLElement, signal: AbortSignal) {
   return benchmark.restore;
 }
 
+/** Bind the rendered evidence dialogs for the lifetime of the page signal. */
 export function mountEvidence(signal: AbortSignal) {
   const dialog = byId('work-dialog');
   const close = byId('work-close');

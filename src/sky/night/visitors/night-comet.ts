@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { mix, at, phase } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin, cos, PI } = Math;
+/** Bind comet and sunflower rendering to the shared sky brush. */
 export function makeComet(brush: Brush) {
   const {
     layerAt,

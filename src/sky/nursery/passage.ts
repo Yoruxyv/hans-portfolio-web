@@ -1,5 +1,9 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Creation } from './nursery-formation';
 
+/** Update SVG references and map normalized variation to a tint within eleven degrees. */
 export function selectShape(node: SVGSVGElement, kind: string, variation: number) {
   const name = `#creation-${kind}`;
   node.querySelector('.disc use')?.setAttribute('href', name);
@@ -7,6 +11,14 @@ export function selectShape(node: SVGSVGElement, kind: string, variation: number
   node.style.setProperty('--tint', `${variation * 22 - 11}deg`);
 }
 
+/**
+ * Prepare a detached SVG for the selected creation in the hero's village.
+ * @param x - Horizontal origin in viewport CSS pixels.
+ * @param y - Vertical origin in viewport CSS pixels.
+ * @param appearance - Trusted preview style declarations copied into the SVG.
+ * @returns Parent, stamp and animated body, or undefined if the template,
+ * village geometry or visible area cannot support the flight.
+ */
 export function passage(
   hero: HTMLElement,
   x: number,

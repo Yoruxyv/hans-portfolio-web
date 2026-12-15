@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import kitten from './kitten.wav?url&no-inline';
 import { verified } from '@/sky/core/verified';
@@ -20,6 +23,7 @@ async function chirrup(ctx: AudioContext, out: GainNode, signal: AbortSignal) {
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(850)]);
     const bytes = await (await verified(kitten, digest, deadline)).arrayBuffer();
     deadline.throwIfAborted();
+    // Decoding cannot take a signal. Recheck the deadline before publishing to the document cache.
     const clip = await ctx.decodeAudioData(bytes);
     deadline.throwIfAborted();
     recording = clip;
@@ -33,6 +37,10 @@ async function chirrup(ctx: AudioContext, out: GainNode, signal: AbortSignal) {
   return source;
 }
 
+/**
+ * Share noise across a device session. A new foreground voice supersedes
+ * the previous one while a visit signal can end its own voice early.
+ */
 function foreground(ctx: AudioContext, button: HTMLElement) {
   const noise = grain(ctx);
   let active: AbortController | undefined;
@@ -152,6 +160,11 @@ function standby(button: HTMLElement, lifetime: AbortSignal) {
   });
 }
 
+/**
+ * Handle a waveform press or restore a remembered switch.
+ * @param restore - Arm trusted input without starting the device when true.
+ * @param lifetime - Page signal that also bounds pending device initialization.
+ */
 export async function toggle(lifetime: AbortSignal, restore: boolean) {
   const button = listen;
   if (!button || lifetime.aborted) return;

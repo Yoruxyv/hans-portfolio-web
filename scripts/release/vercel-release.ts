@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -48,6 +51,7 @@ const config = (allowIndexing: boolean) => ({
 export const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex');
 
+/** Reject arrays and null before copying an untrusted JSON object's own entries. */
 export function object(value: unknown): Record<string, unknown> {
   assert(
     value && typeof value === 'object' && !Array.isArray(value),
@@ -56,6 +60,7 @@ export function object(value: unknown): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value));
 }
 
+/** Reject stale release observations using an epoch-millisecond reference clock. */
 export function assertFresh(observations: string[], now = Date.now()) {
   for (const timestamp of observations) {
     const age = now - Date.parse(timestamp);
@@ -187,6 +192,14 @@ function manifest(
   return { revision, observations, avatarSha256, pageSha256, allowIndexing, files };
 }
 
+/**
+ * Copy dist into a new release directory and write Vercel configuration and manifest.
+ * @param directory - Must not exist. A failure can leave partial output here.
+ * @param revision - Full commit SHA required in the HTML source and licensing links.
+ * @param evidence - Live observation and digest records for the exact static build.
+ * @param allowIndexing - Opt in to indexing at the edge. Defaults to noindex.
+ * @returns The release manifest after validation. Never deploy a partial directory.
+ */
 export function packageRelease(
   dist: string,
   directory: string,
@@ -215,6 +228,10 @@ export function packageRelease(
   return release;
 }
 
+/**
+ * Reconstruct the release from disk for the expected revision. Any manifest
+ * mismatch rejects the artifact before deployment.
+ */
 export function verifyRelease(directory: string, revision: string) {
   const stored = readFileSync(join(directory, 'manifest.json'), 'utf8');
   const metadata = object(JSON.parse(stored));
