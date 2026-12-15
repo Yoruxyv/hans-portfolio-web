@@ -206,17 +206,15 @@ function privateScene(source: string, target: string, entry: string | undefined)
   return 'Private experience dependency';
 }
 
-function checkSky(graph: Graph, errors: Set<string>) {
-  for (const [from, edges] of graph) {
-    if (!from.startsWith('src/')) continue;
-    const owner = from.split('/')[2] ?? '';
-    if (from.startsWith('src/sky/') && !skyOwners.has(owner))
-      errors.add('Unknown sky owner: ' + from);
-    for (const edge of edges) {
-      if (!edge.to.startsWith('src/sky/')) continue;
-      const reason = skyViolation(from, edge);
-      if (reason) errors.add(reason + ': ' + from + ' → ' + edge.to);
-    }
+function checkSky(from: string, edges: Edge[], errors: Set<string>) {
+  if (!from.startsWith('src/')) return;
+  const owner = from.split('/')[2] ?? '';
+  if (from.startsWith('src/sky/') && !skyOwners.has(owner))
+    errors.add('Unknown sky owner: ' + from);
+  for (const edge of edges) {
+    if (!edge.to.startsWith('src/sky/')) continue;
+    const reason = skyViolation(from, edge);
+    if (reason) errors.add(reason + ': ' + from + ' → ' + edge.to);
   }
 }
 
@@ -232,7 +230,6 @@ function enforceOwnership(graph: Graph, errors: Set<string>) {
   );
 
   checkPortable(graph, errors);
-  checkSky(graph, errors);
 }
 
 function checkPortable(graph: Graph, errors: Set<string>) {
@@ -295,10 +292,10 @@ export async function boundaryViolations(project = root) {
   const graph: Graph = new Map();
   const errors = new Set<string>();
   for (const file of files) {
-    graph.set(
-      relativePath(project, file),
-      await readEdges(file, project, options, errors),
-    );
+    const owner = relativePath(project, file);
+    const edges = await readEdges(file, project, options, errors);
+    checkSky(owner, edges, errors);
+    graph.set(owner, edges);
   }
   checkCycles(graph, errors);
   enforceOwnership(graph, errors);
