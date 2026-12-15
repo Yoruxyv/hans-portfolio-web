@@ -73,14 +73,14 @@ for (const [path, copy] of [
   ['./zh/', zh],
 ] as const) {
   test(
-    'header motion follows manual and system preferences at ' + path,
+    'painting controls follow manual and system preferences at ' + path,
     async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(path);
-      const control = page.locator(
-        '.github-link + #motion-toggle:has(+ .language-selector)',
-      );
+      const group = page.locator('#top .painting-tools');
+      await expect(group).toHaveAccessibleName(copy.paintingTitle);
+      const control = group.locator('#motion-toggle:has(+ #listen)');
       const state = async (label: string, title: string, icon: number) => {
         await expect(control).toHaveAccessibleName(label);
         await expect(control).toHaveAttribute('title', title);
@@ -88,7 +88,7 @@ for (const [path, copy] of [
         await expect(control.locator('path').nth(icon)).toBeVisible();
       };
       await state(copy.pauseAnimation, copy.pauseMotionTitle, 0);
-      await control.tap();
+      await tap(page, control);
       await state(copy.resumeAnimation, copy.resumeMotionTitle, 1);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(control).toBeDisabled();
@@ -98,10 +98,22 @@ for (const [path, copy] of [
       await state(copy.resumeAnimation, copy.resumeMotionTitle, 1);
       await page.locator('.github-link').focus();
       await page.keyboard.press('Tab');
+      await expect(page.locator('#language-selector summary')).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(control).toBeFocused();
       await expect(control).toHaveCSS('outline-style', 'solid');
       await page.keyboard.press('Space');
       await state(copy.pauseAnimation, copy.pauseMotionTitle, 0);
+      const sound = group.locator('#listen');
+      await tap(page, sound);
+      await expect(sound).toHaveAttribute('aria-pressed', 'true');
+      await tap(page, sound);
+      await expect(sound).toHaveAttribute('aria-pressed', 'false');
+      await page.evaluate(() =>
+        document.querySelector('#projects')?.scrollIntoView({ behavior: 'instant' }),
+      );
+      await expect(group).not.toBeInViewport();
+      await expect(page.locator('#site-header')).toBeInViewport();
     },
   );
 
@@ -143,7 +155,9 @@ for (const [path, copy] of [
         const dx = surface.width * 0.0064;
         const dy = surface.height * 0.00263;
         const fixed = [
-          ...document.querySelectorAll('.hero-actions a,.painting-credit'),
+          ...document.querySelectorAll(
+            '.hero-actions a,.painting-credit,.painting-tools',
+          ),
         ].map((el) => el.getBoundingClientRect());
         for (const pane of document.querySelectorAll('.sky-discovery-village')) {
           const box = pane.getBoundingClientRect();
@@ -162,7 +176,7 @@ for (const [path, copy] of [
         }
         const boxes = [
           ...document.querySelectorAll(
-            '.sky-discovery,.painting-credit,.header-right > *,.brand',
+            '.sky-discovery,.painting-credit,.painting-tools,.header-right > *,.brand',
           ),
         ].map((el) => el.getBoundingClientRect());
         const toggle = document

@@ -1,5 +1,6 @@
 import { listeners, onAbort } from '@/shared/listen';
 import { verified } from './verified';
+import { cue, preference } from './cues';
 import type { environment } from './environment';
 interface Mix {
   stop: () => void;
@@ -17,9 +18,8 @@ export function soundControl(
   hear: HTMLElement,
   status: HTMLElement,
 ) {
-  const on = listeners(signal),
-    preference = 'midnight-frequencies.environment.v1';
-  let enabled = true,
+  const on = listeners(signal);
+  let enabled = preference.fallback,
     scene = initial,
     latest = -1,
     context: AudioContext | undefined;
@@ -27,12 +27,12 @@ export function soundControl(
     frame = 0,
     timer = 0;
   try {
-    enabled = localStorage.getItem(preference) !== 'off';
+    if (preference.name) enabled = localStorage.getItem(preference.name) !== 'off';
   } catch {
     /* Storage is optional. */
   }
   function update() {
-    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.ariaPressed = String(enabled);
     hear.hidden = !enabled || !!context;
   }
   function cancelStart() {
@@ -42,7 +42,10 @@ export function soundControl(
   }
   function stop() {
     cancelStart();
-    sound?.stop();
+    if (sound) {
+      cue?.('stop');
+      sound.stop();
+    }
     sound = undefined;
     if (context) {
       context.onstatechange = null;
@@ -105,6 +108,8 @@ export function soundControl(
           clearTimeout(timer);
           sound = module.mix(ctx, shared.environment, verified);
           sound.play(scene, latest);
+          // Only the live mix takes over the waveform from the flight.
+          cue?.('ambient');
         })
         .catch(failed);
     } catch {
@@ -113,13 +118,18 @@ export function soundControl(
   }
   function choose() {
     enabled = !enabled;
+    preference.fallback = enabled;
     try {
-      localStorage.setItem(preference, enabled ? 'on' : 'off');
+      if (preference.name)
+        localStorage.setItem(preference.name, enabled ? 'on' : 'off');
     } catch {
-      /* Session only. */
+      /* The document still owns the current preference. */
     }
     if (enabled) play(scene);
-    else stop();
+    else {
+      cue?.('mute');
+      stop();
+    }
   }
   on(toggle, 'click', choose);
   on(hear, 'click', () => {
@@ -127,7 +137,7 @@ export function soundControl(
     toggle.focus();
   });
   on(window, 'storage', (e) => {
-    if (e.key === preference && e.newValue === 'off') {
+    if (e.key === preference.name && e.newValue === 'off') {
       enabled = false;
       stop();
     }

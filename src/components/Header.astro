@@ -25,42 +25,24 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
     <div class="header-right">
       <a
         class="github-link"
-        href={githubProfileUrl}
+        href={`${githubProfileUrl}/hans-portfolio-web`}
         target="_blank"
         rel="noopener noreferrer"
       >
-        GitHub
-      </a>
-      <button
-        class="motion-toggle"
-        id="motion-toggle"
-        type="button"
-        aria-label={t('home.pauseAnimation')}
-        title={t('home.pauseMotionTitle')}
-        data-pause={t('home.pauseAnimation')}
-        data-resume={t('home.resumeAnimation')}
-        data-off-label={t('home.reducedMotionLabel')}
-        data-off-title={t('home.reducedMotionTitle')}
-        data-pause-title={t('home.pauseMotionTitle')}
-        data-resume-title={t('home.resumeMotionTitle')}
-      >
+        {t('common.sourceNav')}
         <svg
-          width="18"
-          height="18"
-          viewBox="0 0 20 20"
-          fill="currentColor"
+          width="11"
+          height="11"
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.3"
+          opacity=".75"
           aria-hidden="true"
         >
-          <path d="M5 3h3v14H5zm7 0h3v14h-3z" />
-          <path d="M5 2l13 8-13 8z" />
-          <path
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 4l12 12"
-          />
+          <path d="M3 9 9 3M3 3h6v6" />
         </svg>
-      </button>
+      </a>
       <LanguageSelector />
     </div>
   </div>

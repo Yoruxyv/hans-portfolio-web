@@ -36,11 +36,19 @@
   user-select: none;
   -webkit-user-drag: none;
 }
+.painting-tools,
 .painting-credit {
   position: absolute;
   z-index: 4;
-  right: clamp(38px, 6vw, 90px);
-  bottom: 27px;
+  bottom: 16px;
+}
+.painting-tools {
+  right: 24px;
+  display: flex;
+  padding: 1px;
+}
+.painting-credit {
+  right: 130px;
   font-size: 12px;
   line-height: 1.7;
   color: #bcc7dd;
@@ -79,9 +87,6 @@
     );
   }
   /* Keep the localized links clear of the full village parallax range. */
-  :lang(zh).painting-credit {
-    right: 5.5vw;
-  }
   :lang(id).hero-actions {
     gap: 6px;
   }
@@ -111,10 +116,14 @@
     --mask: none;
     transform-origin: 65% 38%;
   }
+  .painting-tools,
   .painting-credit {
     top: var(--village-height);
     right: 5vw;
     bottom: auto;
+  }
+  .painting-credit {
+    right: calc(5vw + 104px);
     display: flex;
     gap: 7px;
     min-height: 44px;
@@ -128,8 +137,14 @@
     margin: 0;
   }
 }
+@media (max-width: 410px) {
+  .painting-credit {
+    display: block;
+  }
+}
 @media print {
   .painted-scene,
+  .painting-tools,
   .painting-credit {
     display: none !important;
   }

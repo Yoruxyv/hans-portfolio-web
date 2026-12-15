@@ -61,6 +61,62 @@ const profile = localizedProfile(locale);
       data-rendered-frames="0"
     ></canvas>
   </div>
+  <div class="painting-tools" role="group" aria-label={t('home.paintingTitle')}>
+    <button
+      class="motion-toggle"
+      id="motion-toggle"
+      type="button"
+      aria-label={t('home.pauseAnimation')}
+      title={t('home.pauseMotionTitle')}
+      data-pause={t('home.pauseAnimation')}
+      data-resume={t('home.resumeAnimation')}
+      data-off={t('home.reducedMotionLabel')}
+      data-off-title={t('home.reducedMotionTitle')}
+      data-pause-title={t('home.pauseMotionTitle')}
+      data-resume-title={t('home.resumeMotionTitle')}
+    >
+      <svg width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M5 3h3v14H5zm7 0h3v14h-3z" />
+        <path d="M5 2l13 8-13 8z" />
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16M4 4l12 12"
+        />
+      </svg>
+    </button>
+    <button
+      class="motion-toggle"
+      id="listen"
+      type="button"
+      data-preference="midnight-frequencies.environment.v1"
+      aria-pressed="false"
+      aria-label={t('home.windSound')}
+      title={t('home.windSound')}
+    >
+      <svg
+        width="20"
+        height="20"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        {[3, 7, 13, 6, 10, 5, 2].map((height, i) => (
+          <path
+            d={`M${1 + i * 3} ${10 - height / 2}v${height}`}
+            vector-effect="non-scaling-stroke"
+            style={`animation-delay:${(i - 6) * 170}ms`}
+          />
+        ))}
+        <g>
+          <path d="M3 3 17 17" stroke="#121213" stroke-width="4" />
+          <path d="M3 3 17 17" />
+        </g>
+      </svg>
+    </button>
+  </div>
   <div class="painting-map" hidden>
     <button
       class="sky-discovery sky-discovery-moon"

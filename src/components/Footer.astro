@@ -24,10 +24,10 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
   <button
     type="button"
     class="sky-send"
-    data-send-star="night"
-    data-star-ready={t('home.starReady')}
-    data-star-reduced={t('home.starReduced')}
-    data-star-paused={t('home.starPaused')}
+    id="send-star"
+    data-pause={t('home.starReady')}
+    data-off={t('home.starReduced')}
+    data-resume={t('home.starPaused')}
   >
     <svg
       viewBox="0 0 24 24"
