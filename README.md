@@ -1,5 +1,7 @@
 # A Living Starry Night
 
+This is my interactive developer portfolio, inspired by Vincent van Gogh’s _The Starry Night_.
+
 **[Visit the village at yoruxyv.dev](https://yoruxyv.dev/)**
 
 <p align="center">
@@ -9,7 +11,7 @@
   </picture>
 </p>
 
-I built my portfolio around Vincent van Gogh’s _The Starry Night_. You can go straight to the projects, or stay a while in the painting. A few windows are still lit.
+You can go straight to my projects, or stay a while in the painting. A few windows are still lit.
 
 ## An interactive painting
 
@@ -108,7 +110,11 @@ The Atlas keeps a record of discoveries in this browser. Come back to the villag
 
 The village starts quiet. [Turn on the waveform at the lower right of the painting](https://yoruxyv.dev/) to listen.
 
-_Where the River Keeps the Sky_ fades into _Two Windows Away_, then _The Far Side of Blue_ leads back to the river. These three original, AI-assisted compositions were synthesized for the portfolio. The music continues underneath each visit, dipping to leave room for sounds close at hand.
+_Where the River Keeps the Sky_ fades into _Two Windows Away_, then _The Far Side of Blue_ leads back to the river. These three original, AI-assisted compositions form the portfolio’s ambient soundtrack. The music continues underneath each visit, dipping to leave room for sounds close at hand.
+
+I’ve paired the memories in two village windows with songs by Yorushika (ヨルシカ). In _What the Wind Kept_, the glass bells carry the seasons from cherry blossoms to snow. A pressed petal still marks a page in a yearbook. In _The Sea Between Stops_, rain on the glass brings back a coastal train ride and someone who always saved me the window seat.
+
+Each listening invitation credits n-buna for the words and music and links to one of Yorushika’s original releases. The site doesn’t bundle those recordings, lyrics or translations.
 
 Web Audio gives the glass bells their voices and the Atlas its rustle. The kitten’s trill, rain on glass and the rhythm of the rails come from separately credited CC0 recordings. [Music and effects](docs/provenance/sound-of-the-night.md) · [Wind recordings](docs/provenance/wind-recordings.md) · [Train recordings](docs/provenance/train-recordings.md)
 
