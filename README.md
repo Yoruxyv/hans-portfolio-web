@@ -17,7 +17,9 @@ You can go straight to my projects, or stay a while in the painting. A few windo
 
 Move slowly across the sky. The cypress and the distant hills shift at different depths, and light follows the brushstrokes around the moon.
 
-The page chooses a painting sized for your screen. WebGL uses a depth map to move it, with Canvas 2D and finally the still painting as fallbacks. The windows are buttons you can reach by keyboard, mouse or touch. You can pause the motion, and the site respects your device’s reduced motion setting.
+The browser loads a version of the painting that fits your screen. I use a depth map in WebGL to control how far each part moves. If WebGL fails, the site tries Canvas 2D. If neither works, you still see the painting.
+
+The lit windows are buttons. You can open them with a keyboard, a mouse or a tap. You can pause the motion, and the site respects your device’s reduced motion setting.
 
 ## The Village After Dark
 
@@ -95,7 +97,7 @@ The page chooses a painting sized for your screen. WebGL uses a depth map to mov
 
 ## Beyond the painting
 
-Scroll down to the projects and the sky comes with you. A planet sometimes drifts into the space above the first heading. On another night you might catch a glint of wings.
+Scroll down to the projects and the sky comes with you. Sometimes a planet drifts just above the heading. On another night you might catch a glint of wings.
 
 <p align="center">
   <picture>
@@ -104,30 +106,30 @@ Scroll down to the projects and the sky comes with you. A planet sometimes drift
   </picture>
 </p>
 
-The Atlas keeps a record of discoveries in this browser. Come back to the village and open it again after a walk through the lower sky.
+The Atlas keeps a record of your discoveries in this browser, including the ones you make below the painting.
 
 ## Sound of the Night
 
 The village starts quiet. [Turn on the waveform at the lower right of the painting](https://yoruxyv.dev/) to listen.
 
-_Where the River Keeps the Sky_ fades into _Two Windows Away_, then _The Far Side of Blue_ leads back to the river. These three original, AI-assisted compositions form the portfolio’s ambient soundtrack. The music continues underneath each visit, dipping to leave room for sounds close at hand.
+_Where the River Keeps the Sky_ fades into _Two Windows Away_, then _The Far Side of Blue_ leads back to the river. These three original, AI-assisted compositions form the portfolio’s ambient soundtrack. When you open a window, the music gets a little quieter so you can hear what’s happening inside.
 
-I’ve paired the memories in two village windows with songs by Yorushika (ヨルシカ). In _What the Wind Kept_, the glass bells carry the seasons from cherry blossoms to snow. A pressed petal still marks a page in a yearbook. In _The Sea Between Stops_, rain on the glass brings back a coastal train ride and someone who always saved me the window seat.
+I paired two of the village stories with songs by Yorushika (ヨルシカ). In _What the Wind Kept_, the seasons change as you ring the glass bells. A pressed petal still marks a page in a yearbook. In _The Sea Between Stops_, you’re looking out at the coast through a rainy train window. The first line reads “You always saved me the window seat.”
 
-Each listening invitation credits n-buna for the words and music and links to one of Yorushika’s original releases. The site doesn’t bundle those recordings, lyrics or translations.
+The listening links in both scenes take you to Yorushika’s original releases. Each invitation credits n-buna for the words and music. The site doesn’t bundle those recordings, lyrics or translations.
 
-Web Audio gives the glass bells their voices and the Atlas its rustle. The kitten’s trill, rain on glass and the rhythm of the rails come from separately credited CC0 recordings. [Music and effects](docs/provenance/sound-of-the-night.md) · [Wind recordings](docs/provenance/wind-recordings.md) · [Train recordings](docs/provenance/train-recordings.md)
+I use Web Audio to synthesize the chimes and the rustle of a page turning in the Atlas. The kitten’s trill, rain on glass and the rhythm of the rails come from separately credited CC0 recordings. [Music and effects](docs/provenance/sound-of-the-night.md) · [Wind recordings](docs/provenance/wind-recordings.md) · [Train recordings](docs/provenance/train-recordings.md)
 
 ## The engineering behind the experience
 
-- **One window at a time.** Astro builds static pages in English, Indonesian and Simplified Chinese. Each experience owns its markup, styles and TypeScript and loads independently. [Feature boundaries](docs/architecture/boundaries.md)
-- **A visit has an end.** The loader verifies scene fragments and textures before use. Closing a window cancels pending requests, releases drawing resources and returns focus. Reopening can reuse verified assets. [Rendering and lifecycle](docs/architecture/sky.md)
-- **A budget for the sky.** The painting can lower its resolution and frame rate on software renderers. Checks account for initial downloads, deferred experiences and the pixels allocated to canvas backing stores. [Performance engineering](docs/engineering/performance-engineering.md)
-- **Checks across browsers.** Distributed Playwright jobs exercise interaction, keyboard access and fallbacks. Visual regression tests compare pinned scenes. Release checks verify deployed files before promotion. [Verification and release](docs/operations/verification-and-release.md)
+- Astro builds static pages in English, Indonesian and Simplified Chinese. Each scene has its own markup, styles and TypeScript. You can open the train window without downloading the other scenes. [Feature boundaries](docs/architecture/boundaries.md)
+- The loader verifies each scene’s markup and textures before using them. Closing the scene cancels pending requests, frees drawing resources and returns focus to the window you opened. The site can reuse the verified files if you come back. [Rendering and lifecycle](docs/architecture/sky.md)
+- On software renderers, the painting can run at a lower resolution and frame rate. Automated checks track download sizes for the initial page and each scene separately. They also count the pixels allocated to the canvases. [Performance engineering](docs/engineering/performance-engineering.md)
+- CI splits the Playwright tests across jobs to check interactions, keyboard access and fallbacks in different browsers. Visual regression tests compare screenshots against fixed references. Release checks verify deployed files before promotion. [Verification and release](docs/operations/verification-and-release.md)
 
 ## Projects and open source
 
-I’m [Hans Valerie](https://github.com/Yoruxyv), a developer in Indonesia. I like to keep the questions behind a project close to the code and tests that helped answer them.
+I’m [Hans Valerie](https://github.com/Yoruxyv), a developer in Indonesia. I like to show what I was trying to figure out and how I tested it.
 
 - [Tachyron](https://github.com/Yoruxyv/tachyron) explores how worker counts affect image processing. [Benchmark evidence](https://github.com/Yoruxyv/tachyron/blob/4179664eda4681d7ee42cc8ba163b73aafaac71c/docs/evidence/cross-device-benchmark/README.md)
 - [Semantix](https://github.com/Yoruxyv/semantix) is my Python library for reusing cached responses to similar prompts.
