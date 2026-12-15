@@ -14,6 +14,7 @@ import {
   type Block,
 } from './night-field';
 import { openings, type Opening } from './night-openings';
+import { planetLayer } from './night-planet';
 import { makeCue, words, extra, starNames } from './night-controls';
 import { place, painter, type Encounter, type Request } from './night-travel';
 import { bindSkyInput } from './night-input';
@@ -40,6 +41,7 @@ export function visitors(
   const { air, blue, status } = env.controls;
   const { ink, layerAt, oval, glow, dot, diamond, stroke } = brush;
   const draw = painter(brush);
+  const planet = planetLayer(night);
   const space = openings(view);
   const { best, boxFor } = space;
   const { cue, nameCue, showCue } = makeCue(signal);
@@ -148,6 +150,7 @@ export function visitors(
   function clear(kind = 'skip') {
     if (!live) return;
     const i = live.i;
+    planet.clear();
     live = null;
     missed = kind === 'miss' ? i : null;
     invite = clock + (kind === 'skip' ? 0 : 12);
@@ -176,6 +179,7 @@ export function visitors(
     input.cancel();
     cuePress = false;
     if (blocked()) {
+      planet.clear();
       hide();
       setCursor(false);
     }
@@ -364,6 +368,7 @@ export function visitors(
   }
   function park() {
     if (!live?.drawn) return;
+    planet.clear();
     live.drawn = false;
     live.rect = null;
     live.lean = 0;
@@ -574,21 +579,47 @@ export function visitors(
     return false;
   }
   function render(g: Encounter, box: Opening, hover: boolean, dt: number) {
-    const placement = place(g, box, dt, still(), space.heights);
+    const mobilePlanet = g.i === 0 && view.width <= 800;
+    // Travel stops during scrolling. Hold the bob too, while the moons keep orbiting.
+    const placement = place(
+      g,
+      box,
+      dt,
+      still(),
+      space.heights,
+      mobilePlanet ? g.travel : g.age,
+    );
     if (box.h >= 44 && (g.leaving === null || document.activeElement === cue)) {
       showCue(box, placement, label());
       air.tabIndex = -1;
     } else hide();
-    draw(g, box, placement, {
-      active: hover || cueOver || focused(),
-      focused: state.focus === air || cue.matches(':focus-visible'),
-      paused: still(),
-    });
+    const paint = () => {
+      draw(g, box, placement, {
+        active: hover || cueOver || focused(),
+        focused: state.focus === air || cue.matches(':focus-visible'),
+        paused: still(),
+      });
+    };
+    if (mobilePlanet) {
+      const context = planet.prepare(
+        view.width,
+        space.scroll,
+        placement.drawnX,
+        placement.y,
+      );
+      if (context) {
+        brush.withInk(context, paint);
+        return;
+      }
+    }
+    planet.clear();
+    paint();
   }
   function tick() {
     const dt = still() ? 0 : clamp(view.elapsed - previous, 0, 0.05);
     previous = view.elapsed;
     if (blocked()) {
+      planet.clear();
       hide();
       return false;
     }

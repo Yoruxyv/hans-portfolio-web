@@ -1,5 +1,48 @@
 import type { Brush } from './night-brush';
+import { clamp, type Night } from './night-field';
+import { context2D, sizeCanvas } from './starlight';
 const { sin, cos, PI } = Math;
+
+// A phone can scroll the document between sky frames. Keep the planet in
+// that same scrolling layer, with the fixed sky as a fallback if 2D fails.
+export function planetLayer({ layer, signal }: Night) {
+  let canvas: HTMLCanvasElement | undefined;
+  let context: CanvasRenderingContext2D | null = null;
+  function clear() {
+    if (!canvas?.isConnected) return;
+    canvas.remove();
+    canvas.width = canvas.height = 1;
+  }
+  signal.addEventListener('abort', clear, { once: true });
+
+  function prepare(width: number, scroll: number, x: number, y: number) {
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.className = 'sky-planet';
+      canvas.setAttribute('aria-hidden', 'true');
+      context = context2D(canvas);
+    }
+    if (!context) return null;
+    // Allow for the moons and their glows at the largest supported scale.
+    const w = Math.min(width, 240);
+    const h = 144;
+    const left = clamp(Math.round(x - w / 2), 0, width - w);
+    const top = Math.round(scroll + y - h / 2);
+    const ratio = Math.min(devicePixelRatio, 1.5);
+    sizeCanvas(canvas, w, h, ratio);
+    canvas.style.width = `${String(w)}px`;
+    canvas.style.height = `${String(h)}px`;
+    canvas.style.translate = `${String(left)}px ${String(top)}px`;
+    if (!canvas.isConnected) layer.after(canvas);
+    context.resetTransform();
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.scale(canvas.width / w, canvas.height / h);
+    context.translate(-left, scroll - top);
+    return context;
+  }
+  return { prepare, clear };
+}
+
 export function makePlanet(brush: Brush) {
   const { layerAt, dot, slash, glow, shape, ramp, oval, diamond, halo, stamp } = brush;
   function globe() {

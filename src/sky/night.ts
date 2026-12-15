@@ -152,10 +152,11 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     const pixels = width <= 800 ? 2_400_000 : 3_250_000;
     dpr = pixelRatio(width, height, pixels, width < 700 ? 1.35 : 1.5);
     if (context) sizeCanvas(canvas, width, height, dpr);
+    const area = width * height;
     const count =
       width < 700
-        ? Math.min(96, Math.max(76, Math.round((width * height) / 4400)))
-        : Math.min(250, Math.max(175, Math.round((width * height) / 8500)));
+        ? clamp(Math.round(area / 4400), 76, 96)
+        : clamp(Math.round(area / 8500), 175, 250);
     stars = masterStars.slice(0, count);
     scrollTarget = scrollOffset = scrollY;
     scrollImpulse = 0;
@@ -166,8 +167,7 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
   // The hero needs the base starfield on phones. Defer lower-sky code until
   // the first scroll, including deep links, without starting a second clock.
   function loadEncounters() {
-    if (requested || !context) return;
-    if (!scrollY || heroBottom >= height - 12) return;
+    if (requested || !context || !scrollY || heroBottom >= height - 12) return;
     requested = true;
     import('./encounters').then(attachEncounters).catch(() => {
       if (!signal.aborted) data('encounters', 'unavailable');

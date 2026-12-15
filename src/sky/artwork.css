@@ -181,8 +181,9 @@
   }
 }
 .living-painting,
+.sky-planet,
 .portfolio-night canvas,
-.portfolio-night .night-sky-fallback {
+.night-sky-fallback {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -201,6 +202,7 @@
   visibility: hidden;
 }
 @media print {
+  .sky-planet,
   .portfolio-night {
     display: none !important;
   }

@@ -112,6 +112,9 @@ export function openings(view: Frame) {
     get lanes() {
       return lanes;
     },
+    get scroll() {
+      return prevScroll;
+    },
     get dy() {
       return dy;
     },

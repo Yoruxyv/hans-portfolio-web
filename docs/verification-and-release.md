@@ -68,7 +68,7 @@ Run `npx --no-install tsx scripts/quality/performance-report.ts dist` to inspect
 
 ### Lower sky
 
-The first scroll that exposes the lower sky loads one procedural drawing module. It has its own 20 KiB Brotli and 48 KiB decoded JS limits, with no separate media requests. The startup and village activation limits above still apply. The module shares the existing night canvas, frame clock, pause and disposal lifecycle.
+The first scroll that exposes the lower sky loads one procedural drawing module. It has its own 20 KiB Brotli and 48 KiB decoded JS limits, with no separate media requests. The startup and village activation limits above still apply. The module shares the night sky’s frame clock, pause and disposal lifecycle. At widths up to 800 CSS pixels, the wandering planet uses a separate canvas that scrolls with its gap between frames. It uses at most 360 × 216 backing pixels and releases them when the planet leaves. If that canvas is unavailable, the planet uses the fixed night canvas.
 
 Listen on `document` for `portfolio:sky-discovery`. Each deliberate transformation emits a frozen `detail` object with a `discovery` string of `wandering-planet`, `letter-to-the-stars`, `golden-comet`, `sky-ray`, `wind-kite` or `lantern-jelly`. The two-step discoveries emit `last-swallow` when the feather reunites the birds and `answering-star` when the light returns. Appearance, recall, scrolling, dismissal and automatic shooting stars do not count. A new encounter can emit the same value again. Nothing is stored.
 
