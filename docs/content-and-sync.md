@@ -24,7 +24,7 @@ The [locale catalogs](../src/i18n/locales) contain English, Bahasa Indonesia, an
 
 Keep repository identities, dates, numeric observations, and pinned evidence links in the shared records. Fields prefixed with `@i18n:` reference localized editorial copy by semantic key. The evidence comparing English and Indonesian upstream UI preserves both original examples and their language attributes. The Astro build renders all three routes from the same snapshot files. Interactive controls receive only the text they need from the rendered page.
 
-Run `npm test -- tests/unit/i18n.test.ts`, `npm run build:release`, and `npm run links:check` after changing the catalogs. Review `/`, `/id/`, and `/zh/` in the supported layouts. If Chinese copy adds glyphs, update the Noto Sans SC subsets and the deferred subset’s Unicode ranges before running `npm run assets:check`. Regenerate the localized social cards with `npx --no-install tsx scripts/media/generate-identity.ts` if the sharing headline changes.
+Run `npm test -- tests/unit/content/i18n.test.ts`, `npm run build:release`, and `npm run links:check` after changing the catalogs. Review `/`, `/id/`, and `/zh/` in the supported layouts. If Chinese copy adds glyphs, update the Noto Sans SC subsets and the deferred subset’s Unicode ranges before running `npm run assets:check`. Regenerate the localized social cards with `npx --no-install tsx scripts/media/generate-identity.ts` if the sharing headline changes.
 
 ### Preparing a screenshot
 

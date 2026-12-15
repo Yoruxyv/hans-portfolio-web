@@ -3,6 +3,15 @@ import { portfolioPreviewPort, siteBase } from './scripts/build/site-base.ts';
 
 const baseURL = `http://127.0.0.1:${portfolioPreviewPort}${siteBase(process.env.PORTFOLIO_BASE)}`;
 const executablePath = process.env.PORTFOLIO_CHROME;
+const compatibilitySpecs = [
+  '**/portfolio/compatibility.spec.ts',
+  '**/sky/experiences/nursery-loading.spec.ts',
+  '**/sky/experiences/visitor.spec.ts',
+  '**/sky/experiences/moonkeeper.spec.ts',
+  '**/sky/experiences/wind.spec.ts',
+  '**/sky/experiences/train.spec.ts',
+];
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
@@ -28,27 +37,12 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: [
-        'compatibility.spec.ts',
-        'nursery-loading.spec.ts',
-        'visitor.spec.ts',
-        'moonkeeper.spec.ts',
-        'wind.spec.ts',
-        'train.spec.ts',
-      ],
+      testMatch: compatibilitySpecs,
       use: devices['Desktop Firefox'],
     },
     {
       name: 'webkit',
-      testMatch: [
-        'encounters.spec.ts',
-        'compatibility.spec.ts',
-        'nursery-loading.spec.ts',
-        'visitor.spec.ts',
-        'moonkeeper.spec.ts',
-        'wind.spec.ts',
-        'train.spec.ts',
-      ],
+      testMatch: ['**/sky/rendering/encounters.spec.ts', ...compatibilitySpecs],
       use: devices['Desktop Safari'],
     },
   ],
