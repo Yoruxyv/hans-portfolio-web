@@ -14,8 +14,15 @@ import {
   horizon,
   scenes,
   mod,
+  sin,
+  cos,
+  exp,
+  atan2,
+  round,
+  min,
+  floor,
+  max,
 } from './train-paint';
-const { sin, cos, exp, atan2, round, min, floor, max } = Math;
 export function effects(c: Brush, view: View, id: Stop, strength: number, t: number) {
   const { W, H, U } = view;
   if (strength <= 0) return;
@@ -188,6 +195,7 @@ function route(c: Brush, points: Point[]) {
   if (points.length === 1) c.lineTo(first.x + 0.1, first.y);
 }
 export function trace(c: Brush, U: number, points: Point[], a: number) {
+  if (a <= 0) return;
   c.save();
   c.globalAlpha = clamp(a);
   c.lineJoin = c.lineCap = 'round';
@@ -210,6 +218,7 @@ export function flock(
   if (!flight.length) return;
   trace(c, U, flight, 1 - age * 0.65);
   const n = clamp(round(flight.length / 4), 7, 30);
+  const dark = scene === 1 || scene === 2;
   for (let i = 0; i < n; i++) {
     const start = i / n,
       life = max(0, age - 0.38 * start),
@@ -226,7 +235,7 @@ export function flock(
       y = q.y - lift * U * (59 + 38 * cos(i * 1288)) + U * 9 * sin(2 * t + i * 73);
     c.save();
     c.globalAlpha = clamp((6 - age) * 0.92);
-    if (scene !== 1 && scene !== 2) glow(c, x, y, 2.7 * s, '#ffdb74', 0.32);
+    if (!dark) glow(c, x, y, 2.7 * s, '#ffdb74', 0.32);
     sparrow(
       c,
       t,
@@ -235,7 +244,7 @@ export function flock(
       s * (0.57 + 0.47 * clamp(life * 2)),
       a * exp(-3 * life) - 0.18,
       i * 3.6,
-      scene === 1 || scene === 2,
+      dark,
     );
     c.restore();
   }

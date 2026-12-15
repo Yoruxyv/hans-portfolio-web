@@ -64,8 +64,8 @@ export function mount({ scene, signal, dialog, still, ink, control }: Visit) {
     draw();
   }
   function resize() {
+    if (!art.resize()) return;
     cancel();
-    art.resize();
     draw();
   }
   on(motion, 'click', () => {

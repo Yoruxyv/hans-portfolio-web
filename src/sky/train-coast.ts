@@ -11,8 +11,12 @@ import {
   star,
   horizon,
   scenes,
+  cos,
+  sin,
+  abs,
+  PI,
+  min,
 } from './train-paint';
-const { cos, sin, abs, PI, min } = Math;
 // Keep the seeded brush order stable across resizes and revisits.
 export function* coast(g: Brush, view: View, id: Stop) {
   const { W, H, D } = view;
@@ -151,8 +155,8 @@ function bank(
 function* waves(g: Brush, view: View, id: Stop, r: Random, y: number) {
   const { H, W, U } = view,
     p = scenes[id],
-    lightX = () => W * 0.788,
-    sunX = () => W * 0.446;
+    lightX = W * 0.788,
+    sunX = W * 0.446;
   // Broken bands of reflected sky and seams of light.
   g.fillStyle = grad(g, 0, y, 0, H, ...p.sea);
   g.fillRect(0, y, W, H - y);
@@ -181,8 +185,8 @@ function* waves(g: Brush, view: View, id: Stop, r: Random, y: number) {
       );
     }
   };
-  reflection(sunX(), p.glint, id === 2 ? 970 : 200);
-  reflection(lightX(), '#ffd696', 123);
+  reflection(sunX, p.glint, id === 2 ? 970 : 200);
+  reflection(lightX, '#ffd696', 123);
 }
 function hills(g: Brush, view: View, p: Palette, r: Random, y: number) {
   const { W, U } = view;
@@ -294,10 +298,9 @@ function* villages(g: Brush, view: View, id: Stop, r: Random, y: number) {
 function lighthouse(g: Brush, view: View, id: Stop, r: Random, y: number) {
   const { W, U } = view,
     p = scenes[id],
-    lightX = () => W * 0.788;
+    lx = W * 0.788;
   // Beacon, keeper's cottage, railings, lantern room and a stripe of vermilion.
-  const lx = lightX(),
-    ly = y - 172 * U;
+  const ly = y - 172 * U;
   g.save();
   g.translate(lx, ly);
   g.scale(U, U);
@@ -442,16 +445,16 @@ function aurora(g: Brush, W: number, H: number, id: Stop, r: Random) {
 function sun(g: Brush, view: View, id: Stop, r: Random, y: number) {
   const { U, H, W } = view,
     p = scenes[id],
-    sunX = () => W * 0.446;
+    sunX = W * 0.446;
   if (id === 2 || id === 1) {
     const Y = H * (id === 2 ? 0.48 : 0.22),
       R = (id === 2 ? 65 : 33) * U;
-    glow(g, sunX(), Y, R * 5.2, id === 2 ? '#ffb224' : '#fffaf1', 0.92);
-    glow(g, sunX(), Y, R * 2, '#ffef9d', 1);
-    ellipse(g, sunX(), Y, R, R, '#ffffe1');
+    glow(g, sunX, Y, R * 5.2, id === 2 ? '#ffb224' : '#fffaf1', 0.92);
+    glow(g, sunX, Y, R * 2, '#ffef9d', 1);
+    ellipse(g, sunX, Y, R, R, '#ffffe1');
     for (let j = 0; j < 24; j++) {
-      const x = sunX() + (r() - 0.5) * R * 6;
+      const x = sunX + (r() - 0.5) * R * 6;
       ellipse(g, x, Y + R * (1 - 0.75 * r()), r() * R * 1.25, 0.9 * U, p.sky[3] + 'bb');
     }
-  } else glow(g, sunX(), y, H * 0.34, p.sky[3], 0.56);
+  } else glow(g, sunX, y, H * 0.34, p.sky[3], 0.56);
 }

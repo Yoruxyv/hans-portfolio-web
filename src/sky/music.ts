@@ -178,13 +178,17 @@ function sequence(ctx: AudioContext, bus: GainNode, signal: AbortSignal) {
     current = incoming;
     // After navigation both sides of a saved crossfade need their bytes
     // before the outgoing clock starts counting down again.
+    let recover: (() => void) | undefined;
     if (second?.at) {
       try {
         await prepareNext(second);
-      } catch {
+      } catch (error) {
         // The verified outgoing recording can still play and loop.
         signal.throwIfAborted();
         second = undefined;
+        recover = () => {
+          failed(error);
+        };
       }
       signal.throwIfAborted();
     }
@@ -192,6 +196,12 @@ function sequence(ctx: AudioContext, bus: GainNode, signal: AbortSignal) {
     signal.throwIfAborted();
     incoming.level.setTargetAtTime(1, ctx.currentTime, 0.42);
     incoming.media.ontimeupdate = check;
+    // A saved overlap is already inside the lead window. Respect the normal
+    // retry delay instead of immediately requesting the failed file again.
+    if (recover) {
+      recover();
+      return;
+    }
     pending = false;
     check();
   }
@@ -262,6 +272,7 @@ function sequence(ctx: AudioContext, bus: GainNode, signal: AbortSignal) {
 
 export function music(ctx: AudioContext, lifetime: AbortSignal) {
   if (lifetime.aborted) return;
+  if (!document.createElement('audio').canPlayType('audio/ogg; codecs="opus"')) return;
   restorePosition();
   let playback: AbortController | undefined;
   const sync = () => {

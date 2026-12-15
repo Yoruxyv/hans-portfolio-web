@@ -1,5 +1,5 @@
-const { min, max, round } = Math;
-export const TAU = 2 * Math.PI;
+export const { min, max, round, floor, hypot, sin, cos, abs, PI, exp, atan2 } = Math;
+export const TAU = 2 * PI;
 export type Brush = CanvasRenderingContext2D;
 export interface View {
   W: number;
@@ -99,11 +99,16 @@ export function line(
   g.lineTo(X, Y);
   g.stroke();
 }
+let sparkle: Path2D | undefined;
 export function star(g: Brush, x: number, y: number, r: number, color: Ink) {
   g.save();
   g.translate(x, y);
   g.scale(r, r);
-  path(g, 'M0 -1Q.06 -.06 .74 0Q.06 .06 0 1Q-.06 .06 -.74 0Q-.06 -.06 0 -1', color);
+  sparkle ??= new Path2D(
+    'M0 -1Q.06 -.06 .74 0Q.06 .06 0 1Q-.06 .06 -.74 0Q-.06 -.06 0 -1',
+  );
+  g.fillStyle = color;
+  g.fill(sparkle);
   g.restore();
 }
 export const scenes = [

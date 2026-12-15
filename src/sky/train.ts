@@ -86,11 +86,14 @@ export async function mount({ signal, scene, dialog, still, control }: Visit) {
     }
     if (running()) frame = requestAnimationFrame(draw);
   }
-  function release() {
+  function releasePointer() {
     const id = down;
     down = undefined;
     if (id !== undefined && glass.hasPointerCapture(id))
       glass.releasePointerCapture(id);
+  }
+  function release() {
+    releasePointer();
     art?.cancel();
   }
   function cancel() {
@@ -201,18 +204,18 @@ export async function mount({ signal, scene, dialog, still, control }: Visit) {
     if (!running()) art.draw();
     sound.play(active);
   });
-  on(glass, 'pointermove', (e) => {
+  function stroke(e: PointerEvent) {
     if (!art || down !== e.pointerId) return;
     art.move(point(glass, e, art.view));
-    if (!running()) art.draw();
-  });
-  on(glass, 'pointerup', (e) => {
-    if (!art || down !== e.pointerId) return;
-    art.move(point(glass, e, art.view));
-    down = undefined;
-    if (glass.hasPointerCapture(e.pointerId)) glass.releasePointerCapture(e.pointerId);
+    if (e.type === 'pointermove') {
+      if (!running()) art.draw();
+      return;
+    }
+    releasePointer();
     fly();
-  });
+  }
+  on(glass, 'pointermove', stroke);
+  on(glass, 'pointerup', stroke);
   for (const type of ['pointercancel', 'lostpointercapture'] as const)
     on(glass, type, (e) => {
       if (down === e.pointerId) abandon();
@@ -274,10 +277,18 @@ export async function mount({ signal, scene, dialog, still, control }: Visit) {
   // Check the time between groups of strokes. Leave room in each frame
   // for the backdrop to paint the flying star while this scene is inert.
   const steps = build(signal);
+  // Break the nested timer chain before its minimum delay kicks in.
+  // Keep ordinary tasks between boosted continuations so frames can run.
+  const { scheduler } = window as Window & {
+    scheduler?: { yield?: () => Promise<void> };
+  };
+  let batches = 0;
   let deadline = 0;
   for (const decode of steps) {
     if (!decode && performance.now() < deadline) continue;
-    await (decode ?? new Promise<void>((resolve) => window.setTimeout(resolve, 0)));
+    await (decode ??
+      (++batches % 5 === 0 ? scheduler?.yield?.() : undefined) ??
+      new Promise<void>((resolve) => window.setTimeout(resolve, 0)));
     signal.throwIfAborted();
     if (!dialog.open) throw Error('Closed train');
     deadline = performance.now() + 2;
