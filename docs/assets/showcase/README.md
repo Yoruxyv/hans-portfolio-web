@@ -6,28 +6,34 @@ These silent previews show the English portfolio at [E8.6](https://github.com/Yo
 
 Playwright drove Chromium 159 against the local static build with motion enabled. A pointer moved across the WebGL painting and clicked the painted windows. Each scene take starts after the golden fairy arrives. The release from the Nursery runs back into the painting. The Atlas visit followed a real star release in the same tab. Scrolling to the projects brought the planet into view.
 
-Chromium supplied timestamped compositor frames at 1280 × 800 for the painting, 1100 × 740 for the village and 1366 × 680 for the planet. The painting, Nursery, lake and bells used PNG frames. The other takes used high-quality JPEG frames for smoother capture. The cuts use a fixed crop and real elapsed time, with no change to the application clock. Each loop returns to the beginning of its take. A page turn or an eclipse has a visible cut.
+Chromium recorded timestamped JPEG frames at quality 98 with hardware acceleration and a device pixel ratio of 1. The viewport was 1280 × 800 for the painting, 1100 × 740 for the village and 1366 × 680 for the planet. The painting, Nursery, bells and train ran in a 144 Hz browser. The other four scenes ran in Chromium’s 60 Hz headless shell.
+
+Each preview follows one continuous take at its original speed. For the painting, I counted changes in the painted sky so a moving pointer alone wouldn’t add frames. For the Nursery, I sampled the latest available image at 60 Hz. The other cuts follow the compositor timestamps. Sharp cropped and resized the frames, then encoded looping WebPs with smart chroma subsampling and effort 5. There are no interpolated or duplicated frames. A page turn or an eclipse has a visible cut when the loop starts over.
 
 ## Media for review
 
-Open a title for the animation or choose its still. The README uses the existing desktop capture for the painting and a frame from each of the other takes for reduced motion. The captions also work without images.
+Open a title for the animation or choose its still. The README keeps the existing desktop capture and [seven stills from the earlier takes](https://github.com/Yoruxyv/hans-portfolio-web/tree/3570fa05b591d18b6ce98eca1ead41776d666e8c/docs/assets/showcase) for reduced motion. The captions also work without images.
 
-| Take                                                | Pixels    | Seconds | Sample fps | Frames | WebP bytes |                                Still bytes | Trial GIF bytes |
-| --------------------------------------------------- | --------- | ------: | ---------: | -----: | ---------: | -----------------------------------------: | --------------: |
-| [Living painting](living-painting.webp)             | 960 × 546 |    4.00 |         12 |     48 |  2,048,542 |       [198,450](../starry-night-hero.webp) |       6,440,977 |
-| [Star Nursery](star-nursery.webp)                   | 560 × 377 |    6.40 |         14 |     85 |    584,052 |          [12,292](star-nursery-still.webp) |       2,324,647 |
-| [Midnight Visitor](midnight-visitor.webp)           | 560 × 350 |    3.50 |         16 |     47 |    373,420 |      [34,476](midnight-visitor-still.webp) |         603,684 |
-| [Moonkeeper](moonkeeper.webp)                       | 560 × 350 |    4.00 |         16 |     64 |    583,778 |            [27,724](moonkeeper-still.webp) |       2,090,646 |
-| [What the Wind Kept](what-the-wind-kept.webp)       | 560 × 360 |    3.75 |         16 |     59 |  1,135,716 |    [48,702](what-the-wind-kept-still.webp) |       2,016,831 |
-| [The Sea Between Stops](the-sea-between-stops.webp) | 560 × 360 |    3.75 |         16 |     57 |    889,222 | [42,482](the-sea-between-stops-still.webp) |       1,773,429 |
-| [Celestial Atlas](celestial-atlas.webp)             | 560 × 350 |    3.80 |         20 |     43 |    316,532 |       [19,814](celestial-atlas-still.webp) |       1,521,463 |
-| [Wandering planet](wandering-planet.webp)           | 656 × 216 |    3.75 |         16 |     60 |    348,808 |      [16,272](wandering-planet-still.webp) |         644,025 |
+| Take                                                | Pixels    | Seconds | Avg FPS | Frames | WebP bytes |                                Still bytes | Quality |
+| --------------------------------------------------- | --------- | ------: | ------: | -----: | ---------: | -----------------------------------------: | ------: |
+| [Living painting](living-painting.webp)             | 960 × 546 |    4.00 |   36.00 |    144 |  5,397,052 |       [198,450](../starry-night-hero.webp) |      80 |
+| [Star Nursery](star-nursery.webp)                   | 560 × 377 |    6.40 |   53.28 |    341 |  1,602,118 |          [12,292](star-nursery-still.webp) |      80 |
+| [Midnight Visitor](midnight-visitor.webp)           | 560 × 350 |    3.50 |   60.00 |    210 |  1,074,278 |      [34,476](midnight-visitor-still.webp) |      78 |
+| [Moonkeeper](moonkeeper.webp)                       | 560 × 350 |    4.00 |   59.75 |    239 |  2,576,274 |            [27,724](moonkeeper-still.webp) |      81 |
+| [What the Wind Kept](what-the-wind-kept.webp)       | 560 × 360 |    3.75 |   36.27 |    136 |  2,142,972 |    [48,702](what-the-wind-kept-still.webp) |      75 |
+| [The Sea Between Stops](the-sea-between-stops.webp) | 560 × 360 |    3.75 |   35.73 |    134 |  1,845,628 | [42,482](the-sea-between-stops-still.webp) |      75 |
+| [Celestial Atlas](celestial-atlas.webp)             | 560 × 350 |    3.80 |   34.21 |    130 |    742,272 |       [19,814](celestial-atlas-still.webp) |      79 |
+| [Wandering planet](wandering-planet.webp)           | 656 × 216 |    3.75 |   59.20 |    222 |    916,266 |      [16,272](wandering-planet-still.webp) |      78 |
 
-Sample fps is the target cadence. The encoder combines repeated frames and keeps their display time, including the pauses on the Atlas cover and open pages. Frame counts and durations come from the encoded WebPs.
+Average FPS divides the encoded frame count by the sum of the WebP frame durations in seconds. It includes pauses. Quality is the WebP encoder setting. Playback also depends on the browser and device.
 
-Sharp encoded the same selections as GIF and animated WebP. WebP kept the gradients around the eclipse and the texture of the painted sky with less visible dithering. The wider hero gets the most space. The smaller scenes use a faster cadence for the bell swing, the kitten’s blink and the page turn.
+- **Living painting.** The WebGL renderer targets 30 FPS, rising to 45 while the pointer moves. The sky changed 144 times in four seconds on this display.
+- **Star Nursery.** The flight reaches 60 FPS. The capture includes a 267 ms gap at release and a slower stretch over the painting. WebP combined two nearly identical frames near the end and kept their display time.
+- **Midnight Visitor, Moonkeeper and wandering planet.** Each frame lasts 16 or 17 ms throughout the kitten’s blink and the rest of its loop. The eclipse has one 33 ms interval. The planet has one 33 ms and one 50 ms interval.
+- **What the Wind Kept and The Sea Between Stops.** The bells wait more than 22 ms between draws and the train waits more than 21 ms. Most frames in both takes last 27 or 28 ms. One train frame lasts 55 ms.
+- **Celestial Atlas.** The page turns reach 60 FPS. The cover stays still for 502 ms and the last spread for 965 ms.
 
-The eight animations total **6,280,070 bytes**, compared with **17,415,702 bytes** for GIF. Seven new stills add 201,762 bytes, bringing new media to **6,481,832 bytes**. A 6.5 MiB README media budget covers both sets of images, including the existing hero, at 6,680,282 bytes. This is separate from the website’s delivery budgets.
+The eight animations total **16,296,860 bytes**. The seven village and planet stills add 201,762 bytes. With the existing 198,450-byte hero, the gallery uses **16,697,072 bytes (15.92 MiB)** of its **16 MiB README media budget**. The website’s delivery budgets are unchanged.
 
 ## Credits
 
