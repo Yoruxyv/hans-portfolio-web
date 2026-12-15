@@ -44,7 +44,7 @@ function moduleEdges(file: string, source: string): Edges {
   function visit(node: ts.Node) {
     if (
       ts.isStringLiteralLike(node) &&
-      /\/_astro\/[^/]+\.(?:avif|webp|png|jpe?g|mp3)$/i.test(node.text)
+      /\/_astro\/[^/]+\.(?:avif|webp|png|jpe?g|mp3|wav|ogg)$/i.test(node.text)
     )
       media.push(node.text);
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {

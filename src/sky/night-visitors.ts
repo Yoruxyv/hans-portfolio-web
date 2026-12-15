@@ -18,6 +18,7 @@ import { makeCue, words, extra, starNames } from './night-controls';
 import { place, painter, type Encounter, type Request } from './night-travel';
 import { bindSkyInput } from './night-input';
 import { remember as record } from './memories';
+import { cue as playCue } from './cues';
 const { sin, cos, PI } = Math;
 export function visitors(
   env: Environment,
@@ -219,7 +220,10 @@ export function visitors(
     schedule();
   }
   function finishVisit(visitor: Encounter) {
-    if (travelers[visitor.i] === 'letter-to-the-stars') record(9 /* Letter */);
+    if (travelers[visitor.i] === 'letter-to-the-stars') {
+      playCue?.('letter-to-the-stars');
+      record(9 /* Letter */);
+    }
     if (still()) {
       clear('met');
       updateTargets();

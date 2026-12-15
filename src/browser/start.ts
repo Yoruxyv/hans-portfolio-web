@@ -1,5 +1,7 @@
 import { listeners } from '@/shared/listen';
 import { mountDiscovery } from '@/sky/discovery';
+import { listen, preference } from '@/sky/cues';
+import { byId } from '@/shared/by-id';
 import { mountNight } from '@/sky/night';
 import { mountPainting } from '@/sky/painting';
 import { reducedMotionQuery } from '@/sky/preference';
@@ -13,7 +15,7 @@ function mountOptional<T>(name: string, mount: () => T): T | undefined {
   try {
     return mount();
   } catch (error) {
-    console.warn(`Portfolio ${name} unavailable.`, error);
+    console.warn(name, error);
     return undefined;
   }
 }
@@ -24,81 +26,80 @@ function mountPage() {
   const on = listeners(signal);
   const reduced = matchMedia(reducedMotionQuery);
 
-  const toggle = document.querySelector<HTMLButtonElement>('#motion-toggle');
-  const starButtons = document.querySelectorAll<HTMLButtonElement>('[data-send-star]');
+  if (listen && preference.name) {
+    const loadSound = (press?: Event) => {
+      import('@/sky/soundscape')
+        .then((audio) => audio.toggle(signal, !press))
+        .catch(() => {
+          /* Optional device or module unavailable. */
+        });
+    };
+    on(listen, 'click', loadSound);
+    try {
+      if (localStorage.getItem(preference.name) === 'on') loadSound();
+    } catch {
+      /* Private browsing can disable storage. */
+    }
+  }
+  const toggle = byId('motion-toggle');
+  const star = byId('send-star');
   let requested = true;
   let suspended = false;
   const motion = () => requested && !reduced.matches;
 
-  const updateControls = (playing: boolean) => {
-    const still = reduced.matches;
-    if (toggle) {
-      const messages = toggle.dataset;
-      const key = playing ? 'pause' : 'resume';
-      const title = messages[key] ?? '';
-      toggle.disabled = still;
-      toggle.dataset.skyPlaying = String(playing);
-      toggle.setAttribute('aria-label', (still && messages.offLabel) || title);
-      toggle.title = messages[`${still ? 'off' : key}Title`] ?? title;
-    }
-    const starLabel = playing ? 'starReady' : still ? 'starReduced' : 'starPaused';
-    for (const button of starButtons) {
-      button.disabled = !playing;
-      button.title = button.dataset[starLabel] ?? '';
-    }
-  };
-
   // Let native deep-link positioning settle before enabling smooth in-page jumps.
   const root = document.documentElement;
-  const scrollBehavior = () => {
-    root.style.scrollBehavior = motion() ? 'smooth' : 'auto';
-  };
+  const classes = document.body.classList;
   if (location.hash && document.readyState !== 'complete') {
     root.style.scrollBehavior = 'auto';
-    on(
-      window,
-      'load',
-      () => {
-        requestAnimationFrame(scrollBehavior);
-      },
-      { once: true },
-    );
+    on(window, 'load', () => {
+      requestAnimationFrame(() => {
+        root.style.scrollBehavior = '';
+      });
+    });
   }
-  let previous: boolean | undefined;
-  const syncPreference = (playing: boolean) => {
-    if (playing === previous && reduced.matches === toggle?.disabled) return;
-    if (previous !== undefined || !playing) scrollBehavior();
-    previous = playing;
-    document.body.classList.toggle('motion-off', !playing);
+  const syncPreference = () => {
+    const playing = motion();
+    const still = reduced.matches;
+    const key = playing ? 'pause' : still ? 'off' : 'resume';
+    classes.toggle('motion-off', !playing);
     if (!playing) {
       for (const item of document.querySelectorAll('.reveal.in-view'))
         item.classList.remove('in-view');
     }
-    updateControls(playing);
+    if (toggle) {
+      toggle.toggleAttribute('disabled', still);
+      toggle.dataset.skyPlaying = String(playing);
+      toggle.ariaLabel = toggle.dataset[key] ?? '';
+      toggle.title = toggle.dataset[key + 'Title'] ?? '';
+    }
+    if (star) {
+      star.toggleAttribute('disabled', !playing);
+      star.title = star.dataset[key] ?? '';
+    }
+    update();
   };
   const update = () => {
-    const playing = motion();
-    const modal = Boolean(document.querySelector('dialog[open]'));
-    syncPreference(playing);
-    if (!modal || !document.body.classList.contains('studio-open'))
+    const modal = !!document.querySelector('dialog[open]');
+    if (!modal || !classes.contains('studio-open'))
       root.classList.toggle('modal-gutter', modal && root.clientWidth < innerWidth);
-    document.body.classList.toggle('studio-open', modal);
-    const animate = playing && !modal && !suspended;
+    classes.toggle('studio-open', modal);
+    const animate = motion() && !modal && !suspended;
     painting?.setMotion(animate);
     night?.setMotion(animate);
   };
 
-  for (const button of starButtons) {
-    on(button, 'click', () => {
+  if (star) {
+    on(star, 'click', () => {
       if (motion()) night?.send();
     });
   }
   if (toggle)
     on(toggle, 'click', () => {
       requested = !requested;
-      update();
+      syncPreference();
     });
-  on(reduced, 'change', update);
+  on(reduced, 'change', syncPreference);
   const watchDialogs = new MutationObserver(update);
   for (const dialog of document.querySelectorAll('dialog'))
     watchDialogs.observe(dialog, { attributes: true, attributeFilter: ['open'] });
@@ -108,18 +109,18 @@ function mountPage() {
   mountEvidence(signal);
   mountLightbox(signal);
   mountNavigation(motion, signal);
-  const night = mountOptional('night renderer', () => mountNight(motion()));
-  const painting = mountOptional('painting renderer', () =>
-    mountPainting(reduced, update, night?.launchStar),
+  const night = mountOptional('night', () => mountNight(motion()));
+  const painting = mountOptional('painting', () =>
+    mountPainting(reduced, syncPreference, night?.launchStar),
   );
-  mountOptional('discovery controls', () => {
+  mountOptional('discovery', () => {
     mountDiscovery(
       (x, y) => painting?.stir(x, y),
       (...args) => !suspended && motion() && (painting?.launchStar(...args) ?? false),
       signal,
     );
   });
-  update();
+  syncPreference();
 
   on(window, 'pagehide', (event) => {
     if (event.persisted) {
@@ -135,7 +136,7 @@ function mountPage() {
   on(window, 'pageshow', (event) => {
     if (!event.persisted) return;
     suspended = false;
-    update();
+    syncPreference();
   });
 }
 

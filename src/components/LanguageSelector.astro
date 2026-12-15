@@ -50,15 +50,6 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
 <style is:global>
   .language-selector {
     position: relative;
-    padding-inline-start: 12px;
-  }
-  .language-selector::before {
-    position: absolute;
-    inset-block: 12px;
-    inset-inline-start: 0;
-    width: 1px;
-    background: var(--line);
-    content: '';
   }
   :where(.language-selector) {
     summary {
@@ -71,6 +62,7 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
       font-weight: 700;
       cursor: pointer;
       list-style: none;
+      white-space: nowrap;
     }
     summary::-webkit-details-marker {
       display: none;
@@ -122,11 +114,6 @@ const { locale, t } = pageLanguage(Astro.url.pathname, base);
     }
     a[aria-current='page'] {
       color: var(--gold-accent);
-    }
-  }
-  @media (max-width: 360px) {
-    .language-selector {
-      padding-inline-start: 8px;
     }
   }
 </style>

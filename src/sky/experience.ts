@@ -21,33 +21,6 @@ interface Controls {
   surface?: Element;
 }
 export type Setup = (visit: Visit) => Controls | Promise<Controls>;
-async function run(visit: Visit, mount: Setup) {
-  const { dialog, signal } = visit;
-  const { cancel, sync, resize, surface } = await mount(visit);
-  signal.throwIfAborted();
-  const on = listeners(signal);
-  let suspended = false;
-  const update = () => {
-    const paused = suspended || document.hidden;
-    if (paused) cancel();
-    dialog.toggleAttribute('data-paused', paused);
-    sync(paused);
-  };
-  on(window, 'pagehide', () => {
-    suspended = true;
-    update();
-  });
-  on(window, 'pageshow', () => {
-    suspended = false;
-    update();
-  });
-  on(document, 'visibilitychange', update);
-  on(matchMedia(reducedMotionQuery), 'change', update);
-  if (surface) observeSize(surface, resize, signal);
-  else on(window, 'resize', resize);
-  resize();
-  update();
-}
 
 export interface Package {
   template: HTMLTemplateElement;
@@ -80,10 +53,9 @@ export async function present(
     ink?.close();
     return;
   }
-  if (ink)
-    onAbort(signal, () => {
-      ink.close();
-    });
+  onAbort(signal, () => {
+    ink?.close();
+  });
   const scene = template.content.firstElementChild?.cloneNode(true);
   if (!(scene instanceof HTMLElement)) throw new Error('Invalid scene');
   let timer = 0;
@@ -94,28 +66,47 @@ export async function present(
     dialog.classList.remove(dialog.id);
     dialog.removeAttribute('data-paused');
   };
-  const cached: Package = { template, clear, blob };
+  const cached: Package = { template, blob };
   dialog.classList.add(dialog.id);
   dialog.append(scene);
   // A pending mount must detach immediately on abort, before a reopen.
-  let mounted = false;
   onAbort(signal, () => {
-    if (mounted) timer = window.setTimeout(clear, 160);
+    if (cached.clear) timer = window.setTimeout(clear, 160);
     else clear();
   });
-  await run(
-    {
-      ink,
-      control,
-      dialog,
-      opener,
-      launch,
-      signal,
-      scene,
-      still: () => document.body.classList.contains('motion-off'),
-    },
-    mount,
-  );
-  mounted = true;
+  const { cancel, sync, resize, surface } = await mount({
+    ink,
+    control,
+    dialog,
+    opener,
+    launch,
+    signal,
+    scene,
+    still: () => document.body.classList.contains('motion-off'),
+  });
+  signal.throwIfAborted();
+  const on = listeners(signal);
+  let suspended = false;
+  const update = () => {
+    const paused = suspended || document.hidden;
+    if (paused) cancel();
+    dialog.toggleAttribute('data-paused', paused);
+    sync(paused);
+  };
+  on(window, 'pagehide', () => {
+    suspended = true;
+    update();
+  });
+  on(window, 'pageshow', () => {
+    suspended = false;
+    update();
+  });
+  on(document, 'visibilitychange', update);
+  on(matchMedia(reducedMotionQuery), 'change', update);
+  if (surface) observeSize(surface, resize, signal);
+  else on(window, 'resize', resize);
+  resize();
+  update();
+  cached.clear = clear;
   return cached;
 }

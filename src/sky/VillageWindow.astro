@@ -14,6 +14,9 @@ interface Props {
 const { dialog, position, label, hint = label } = Astro.props;
 const { x, y, compact } = position;
 const atlas = dialog === 'atlas-dialog';
+// Keep the painting's original pixel coordinates until the browser resolves layout.
+const horizontal = (px: number) => `calc(${px} * 100% / 1879)`;
+const vertical = (px: number) => `calc(${px} * 100% / 1500)`;
 ---
 
 <button
@@ -26,11 +29,11 @@ const atlas = dialog === 'atlas-dialog';
   aria-haspopup="dialog"
   style={{
     ...position.pane,
-    '--window-x': `${(x / 1879) * 100}%`,
-    '--window-y': `${(y / 1500) * 100}%`,
+    '--window-x': horizontal(x),
+    '--window-y': vertical(y),
     ...(compact && {
-      '--compact-x': `${(compact.x / 1879) * 100}%`,
-      '--compact-y': `${(compact.y / 1500) * 100}%`,
+      '--compact-x': horizontal(compact.x),
+      '--compact-y': vertical(compact.y),
     }),
   }}
 >

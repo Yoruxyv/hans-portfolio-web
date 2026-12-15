@@ -7,6 +7,7 @@ import { dustCount, fieldPainter, makeDust, moveDust, weave } from './nursery-li
 import { passage, selectShape } from './passage';
 import { pose } from './celestial-shape';
 import { remember } from './memories';
+import { cue } from './cues';
 import { context2D, sizeCanvas } from './starlight';
 
 function released(spiral: boolean) {
@@ -143,6 +144,7 @@ export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
     cancel();
     if (form) {
       scene.dataset.creation = form.kind;
+      if (form.kind === 'nebula') cue?.('spiral', signal);
       if (seed && path.length === 1) path.unshift(seed);
       cursor = undefined;
       place(path);
@@ -209,6 +211,8 @@ export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
     dialog.close();
     queueMicrotask(() => {
       if (dialog.open || signal.aborted) return;
+      // The release belongs to the sky after the Nursery closes.
+      cue?.('release');
       const inFlight = launch(x + width / 2, y + height / 2, (hero) => {
         const flight = passage(hero, x + width / 2, y + height / 2, kind, appearance);
         return (

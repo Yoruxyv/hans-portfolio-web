@@ -2,6 +2,7 @@ import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from './experience';
 import { progress, write, fallback } from './memories';
 import { binding } from './binding';
+import { cue } from './cues';
 
 // Keep the reader’s place between openings, only in this document.
 let bookmark = 0;
@@ -189,9 +190,15 @@ export function mount({ scene, dialog, opener, signal, still }: Visit) {
     return animate(book, fold, a < 0, current === b, wide);
   }
   const active = () => !signal.aborted && dialog.open;
+  function soundTurn(to: number) {
+    if (to < 0) return;
+    if (current < 0) cue?.('cover', signal);
+    else cue?.(to > current ? 'next' : 'back', signal);
+  }
   async function turn(to: number) {
     if (moving || to === current || to < -1 || to >= entries.length || !dialog.open)
       return;
+    soundTurn(to);
     if (!still()) {
       moving = startTurn(to);
       const finished = await moving.motion.finished.catch(() => undefined);
