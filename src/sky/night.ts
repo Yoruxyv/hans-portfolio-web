@@ -67,14 +67,14 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     scrollTarget = 0,
     scrollImpulse = 0;
   let nextMeteor = meteorInterval();
+  let targetX = 0,
+    targetY = 0;
   const pointer = {
     x: 0,
     y: 0,
     inside: false,
     offsetX: 0,
     offsetY: 0,
-    targetX: 0,
-    targetY: 0,
   };
   const text = document.querySelectorAll('[data-sky-text]');
   const paintedScene = document.querySelector('.painted-scene');
@@ -490,8 +490,8 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     lastTimestamp = timestamp;
     elapsed += dt;
     const smooth = 1 - Math.exp(-dt * 7);
-    pointer.offsetX += (pointer.targetX - pointer.offsetX) * smooth;
-    pointer.offsetY += (pointer.targetY - pointer.offsetY) * smooth;
+    pointer.offsetX += (targetX - pointer.offsetX) * smooth;
+    pointer.offsetY += (targetY - pointer.offsetY) * smooth;
     scrollOffset += (scrollTarget - scrollOffset) * smooth;
     scrollImpulse *= Math.exp(-dt * 4.5);
     moveStars(dt);
@@ -542,13 +542,13 @@ function createEngine(layer: HTMLElement, canvas: HTMLCanvasElement, playing: bo
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     pointer.inside = true;
-    pointer.targetX = (event.clientX / width - 0.5) * -28;
-    pointer.targetY = (event.clientY / height - 0.5) * -20;
+    targetX = (event.clientX / width - 0.5) * -28;
+    targetY = (event.clientY / height - 0.5) * -20;
     data('lastInteraction', 'pointer');
   }
   function pointerLeft() {
     pointer.inside = false;
-    pointer.targetX = pointer.targetY = 0;
+    targetX = targetY = 0;
     data('nearbyStars', 0);
   }
   // Keep the original shooting star available above the first scroll and
