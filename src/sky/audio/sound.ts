@@ -14,10 +14,15 @@ type Load = () => Promise<{
 }>;
 
 /**
- * Bind one scene's listening controls and defer mix creation until interaction.
- * @param load - Imports only this scene's recording and mix definitions.
+ * Bind one scene's listening controls. Creating the binding leaves the device closed.
+ * @param load - Lazy import for this scene's mix, started alongside device resume.
  * @param initial - Scene selection before the first change.
- * @param signal - Visit lifetime. Abort also closes the scene device.
+ * @param signal - Visit lifetime. Abort cancels startup and closes the device.
+ * @param toggle - Preference switch and source of localized failure text.
+ * @param hear - Start prompt visible when enabled without a device.
+ * @param status - Receives a startup or playback failure message.
+ * @returns play can start the device, change updates the selection without opening
+ * one, and stop releases the mix without rewriting the saved preference.
  */
 export function soundControl(
   load: Load,

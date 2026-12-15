@@ -12,8 +12,12 @@ export function selectShape(node: SVGSVGElement, kind: string, variation: number
 }
 
 /**
- * Prepare a detached SVG in painting space from a viewport origin in CSS pixels.
- * Return undefined if the template or visible village cannot host the release.
+ * Prepare a detached SVG for the selected creation in the hero's village.
+ * @param x - Horizontal origin in viewport CSS pixels.
+ * @param y - Vertical origin in viewport CSS pixels.
+ * @param appearance - Trusted preview style declarations copied into the SVG.
+ * @returns Parent, stamp and animated body, or undefined if the template,
+ * village geometry or visible area cannot support the flight.
  */
 export function passage(
   hero: HTMLElement,

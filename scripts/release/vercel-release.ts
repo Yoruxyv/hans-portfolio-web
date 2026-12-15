@@ -192,7 +192,14 @@ function manifest(
   return { revision, observations, avatarSha256, pageSha256, allowIndexing, files };
 }
 
-/** Assemble the static deployment and manifest for the specified source revision. */
+/**
+ * Copy dist into a new release directory and write Vercel configuration and manifest.
+ * @param directory - Must not exist. A failure can leave partial output here.
+ * @param revision - Full commit SHA required in the HTML source and licensing links.
+ * @param evidence - Live observation and digest records for the exact static build.
+ * @param allowIndexing - Opt in to indexing at the edge. Defaults to noindex.
+ * @returns The release manifest after validation. Never deploy a partial directory.
+ */
 export function packageRelease(
   dist: string,
   directory: string,

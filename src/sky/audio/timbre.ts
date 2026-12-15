@@ -10,8 +10,11 @@ export function grain(ctx: AudioContext) {
 }
 
 /**
- * Schedule synthesis relative to start in audio-context seconds.
- * Direction controls stereo travel. The caller owns the output bus.
+ * Schedule a cue using the session's context and reusable noise buffer.
+ * The caller owns the output bus and fades it on cancellation.
+ * @param direction - Stereo travel sign, negative for a backward page turn.
+ * @param start - Absolute start time in audio-context seconds.
+ * @returns Voice builders and the last scheduled source for waveform feedback.
  */
 export function palette(
   ctx: AudioContext,

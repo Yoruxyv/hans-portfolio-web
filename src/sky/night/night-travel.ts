@@ -52,7 +52,12 @@ function departure(g: Encounter, paused: boolean) {
   return paused ? 1 : phase(g.age - g.leaving, 0, 1.55);
 }
 /**
- * Update a traveller inside its assigned opening using the current motion and pause state.
+ * Update the encounter's scale, lean and position inside the current opening.
+ * @param dt - Elapsed seconds used for smoothing. Paused placement snaps to target.
+ * @param heights - Unscaled artwork heights indexed by traveller.
+ * @param bobTime - Motion clock in seconds, using travel time for the mobile planet.
+ * @returns Drawing position and opacity. Departure can offset drawnX from the
+ * stored position used for the next update.
  */
 export function place(
   g: Encounter,

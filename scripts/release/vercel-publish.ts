@@ -151,8 +151,12 @@ async function assetFailure(error: unknown, path: string, response?: Response) {
 }
 
 /**
- * Check deployed responses against release evidence within the supplied deadline.
- * Keep the optional bypass credential confined to the intended deployment.
+ * Verify each manifest-listed static response against the release.
+ * @param url - Production root or validated immutable deployment URL.
+ * @param bypass - Optional preview credential omitted on production requests.
+ * @param request - Transport for checking responses without following redirects.
+ * @param deadline - Phase cancellation signal shared across requests.
+ * @throws On transport, content or indexing policy failure. Retry belongs to the phase.
  */
 export async function smokeDeployment(
   url: string,
@@ -202,8 +206,12 @@ export async function smokeDeployment(
 }
 
 /**
- * Verify one release phase under a shared deadline. Retry eligible missing
- * fingerprinted assets only after rechecking identity and alias state.
+ * Check one staging or production URL against its release under a 45-second deadline.
+ * The optional identity callback runs before each pass. Alias checks bracket
+ * the asset requests. All checks must respect the shared cancellation signal.
+ * The save callback records pending retries and the terminal outcome.
+ * @throws After an ineligible failure, exhausted fingerprinted-asset 404 retries
+ * or expiry. Callers must stop promotion when verification rejects.
  */
 export async function verifyDeployment({
   url,

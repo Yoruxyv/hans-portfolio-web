@@ -15,6 +15,8 @@ Inside [sky](../../src/sky), import local implementation files relatively and us
 | night      | The initial starfield loads encounters on demand. Visitor implementations belong to one deferred renderer.                                                                                                                                                                                       |
 | audio      | The initial cue interface keeps global effects and the kitten recording deferred. The soundscape loads music separately. Environmental controls load the common layer with bird and bugs.                                                                                                        |
 
+The loader caches successful resources per dialog. A scene can also own a separate cache. [Train](sky.md#train-artwork-across-visits) retains encoded artwork across visits in one document. [Environmental audio](sky.md#listening) retains recordings only while its mix lives. When debugging a warm reopen, check which owner released the resource before changing the loader.
+
 ## Scene changes
 
 Atlas, Nursery, Visitor, Moonkeeper, Wind and Train each own a scene root, a deferred stylesheet and a browser entry exporting `mount`. Keep private artwork, motion and recordings within the owner. Moonkeeper path geometry is build-only. Wind and Train each load their own recording module on demand.

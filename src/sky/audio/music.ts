@@ -277,9 +277,11 @@ function sequence(ctx: AudioContext, bus: GainNode, signal: AbortSignal) {
 }
 
 /**
- * Start optional Opus playback on a borrowed effects context.
- * @param lifetime - Device signal. Aborting releases players and the gain observer.
- * Unsupported codecs skip playback before requesting a track.
+ * Start optional Opus playback on the running effects context.
+ * @param ctx - Borrowed audio clock and destination shared with foreground cues.
+ * @param lifetime - Device signal. Abort releases players, URLs and the gain observer.
+ * Hiding the document stops the playback session. Showing it can start another
+ * within this lifetime. Unsupported codecs skip playback before fetching any track.
  */
 export function music(ctx: AudioContext, lifetime: AbortSignal) {
   if (lifetime.aborted) return;

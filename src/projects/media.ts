@@ -164,8 +164,11 @@ async function validateInventory(
 }
 
 /**
- * Check screenshot records against the source directory and public media.
- * @throws If files or derived metadata disagree with the manifest.
+ * Validate every manifest entry before exposing selected screenshots.
+ * @param shotsDirectory - Originals and derivatives, or the frozen visual equivalents.
+ * @param publicDirectory - Separate public tree checked for unexpected images.
+ * @returns Verified delivery bytes keyed by filename for selected screenshots only.
+ * @throws If inventory, provenance, file identity or decoded metadata disagree.
  */
 export async function validateProjectMedia(
   manifest = projectScreenshots,

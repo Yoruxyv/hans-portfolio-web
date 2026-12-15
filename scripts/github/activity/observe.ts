@@ -127,7 +127,13 @@ async function verifyMerge(
   };
 }
 
-/** Resolve public events against the approved profile before accepting recent merges. */
+/**
+ * Verify recent public merges through the API client.
+ * @param profile - Supplies the account login and observed project identities
+ * to intersect with the catalog's recent-work selection.
+ * @param clock - Epoch milliseconds sampled once for this observation.
+ * @returns A validated feed of up to four items. An empty result is valid.
+ */
 export async function observeActivity(
   client: Client,
   profile: ProfileSnapshot,

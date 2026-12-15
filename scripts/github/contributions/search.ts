@@ -22,7 +22,13 @@ function searchPath(filter: string, page: number): string {
   return `/search/issues?${query}`;
 }
 
-/** Partition the archive by UTC creation day only when the external contribution query exceeds GitHub's ceiling. */
+/**
+ * Read candidate PRs with the schema-validating client. When the query exceeds
+ * GitHub's ceiling, split by creation day using now's UTC day as the upper bound.
+ * @returns Reconciled search items before destination eligibility checks.
+ * @throws If a page stays incomplete, counts drift, IDs repeat or a single
+ * day exceeds the search ceiling.
+ */
 export async function discover(client: Client, now: Date) {
   async function page(filter: string, index: number) {
     const path = searchPath(filter, index);

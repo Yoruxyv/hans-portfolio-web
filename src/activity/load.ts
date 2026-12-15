@@ -13,8 +13,11 @@ import {
 } from './model';
 
 /**
- * Return no feed in fixture mode. A required live observation must validate
- * before a sorted copy of its items can be displayed.
+ * Skip read and return undefined outside live mode. Otherwise read serialized
+ * JSON and return a copy with the newest merges first, possibly empty.
+ * @param now - Epoch milliseconds for freshness. Merge eligibility is relative
+ * to the snapshot's own observation time.
+ * @throws On invalid or stale data, duplicate merges or unapproved projects.
  */
 export async function loadActivity(
   requireLive: boolean,

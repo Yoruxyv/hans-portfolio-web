@@ -25,7 +25,12 @@ const report = z.object({
     .min(1),
 });
 
-/** Consume each discovered ID once. Matching totals alone can hide a duplicate replacing a missing test. */
+/**
+ * Match unfiltered discovery to both browser groups from the same revision.
+ * @returns Results annotated with the reporting shard, including recorded skips.
+ * @throws For invalid reports, repeated attempts, misassigned projects or
+ * any missing, duplicate or mismatched ID and title pair.
+ */
 export function mergePlaywright(discovery: unknown, reports: unknown[]) {
   const expected = inventory.parse(discovery).tests;
   const remaining = new Map(expected.map((test) => [test.id, test.title]));

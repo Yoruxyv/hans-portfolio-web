@@ -29,10 +29,16 @@ type Recording = readonly [
 ];
 export type Source = AudioBufferSourceNode | OscillatorNode;
 /**
- * Build the shared recording layer on a scene-owned context.
- * @param exclusive - Scene recordings keyed separately from bird and bugs.
- * @param maxSeconds - Reject decoded clips exceeding this duration.
- * @param verify - Fetch implementation enforcing origin, digest and cancellation.
+ * Create a recording layer on a borrowed scene context.
+ * @param verify - Fetch function enforcing origin, integrity and cancellation.
+ * @param ctx - Scene clock and destination. The sound control closes this device.
+ * @param exclusive - Scene clips added to the shared bird and insect recordings.
+ * @param bass - Lower breeze filter center in Hz.
+ * @param treble - Upper breeze filter center in Hz.
+ * @param maxSeconds - Accept clips from nine seconds through this bound, at most stereo.
+ * @param softArrival - Use the faster fade on the first weather selection.
+ * @returns Mixing helpers. Call the disposer returned by run to stop scheduling,
+ * abort pending loads, clear encoded and decoded caches and disconnect sources.
  */
 export function environment<K extends string>(
   verify: typeof verified,

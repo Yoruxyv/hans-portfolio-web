@@ -64,7 +64,12 @@ type Segment = [Vertex, Vertex] | [Vertex, Vertex, Vertex];
 
 // Sample one contour for both the visible stroke and its moving motes. Doing
 // this at build time keeps curve flattening off the pointer-up critical path.
-/** Sample a continuous path for the painting. The segment count must divide 48. */
+/**
+ * Flatten joined curves starting at the supplied vertex. Each segment gives
+ * one or two control points followed by its endpoint in artwork coordinates.
+ * @returns Space-separated coordinates for 48 samples plus the final endpoint.
+ * @throws If the segment count is zero or does not divide 48 evenly.
+ */
 export function filament(start: Vertex, ...segments: Segment[]) {
   const samples: number[] = [];
   const steps = 48 / segments.length;

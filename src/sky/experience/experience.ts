@@ -10,6 +10,7 @@ import type { soundControl } from '@/sky/audio/sound';
 /**
  * One mounted clone. Borrow the bitmap until abort and register cleanup before
  * awaiting further setup. The opener and dialog survive the clone.
+ * Only textured scenes receive ink. Only Wind and Train receive control.
  */
 export interface Visit {
   ink: ImageBitmap | undefined;
@@ -23,12 +24,14 @@ export interface Visit {
   still: () => boolean;
 }
 /**
- * Reusable pause and resize hooks. Cancellation stops current work, while
- * the visit signal owns permanent teardown. Omit surface to track window resizes.
+ * Reusable lifecycle hooks. Omit surface to track window resizes.
  */
 interface Controls {
+  /** Stop transient work without destroying state needed on resume. */
   cancel: () => void;
+  /** Paused means page suspension or hidden document. Read still() separately. */
   sync: (paused: boolean) => void;
+  /** Called once after setup and again on observed size or window changes. */
   resize: () => void;
   surface?: Element;
 }
@@ -41,15 +44,19 @@ export interface Package {
   blob: Blob | undefined;
   clear?: () => void;
 }
-// A dialog can reopen before its previous transition ends. Keep a clean
-// template per locale and let the temporary clone go when the fade ends.
 /**
- * Mount a new visit from a verified response or a prior successful package.
- * @param resource - Trusted plain-text Astro fragment or dialog-local cache.
- * @param texture - Verified compressed artwork on a cold textured visit.
- * @param signal - Owns the decoded bitmap, clone and observers.
- * @returns A reusable package, or undefined if dismissed before cloning.
- * @throws On invalid markup, decode or setup failure. The loader must abort the visit.
+ * Mount a fresh clone in an open dialog. The caller owns rollback on failure.
+ * @param mount - Scene setup that must register partial cleanup before awaiting.
+ * @param dialog - Localized shell that outlives the visit.
+ * @param opener - Trigger used as the origin for scene interactions.
+ * @param launch - Transfers accepted flights to the longer-lived painting.
+ * @param signal - Visit lifetime for bitmap, clone and observers. Abort on failure.
+ * @param resource - Verified plain-text Astro fragment or this dialog's package.
+ * @param texture - Verified compressed artwork for a cold textured visit.
+ * @param control - Optional scene audio factory for Train and Wind.
+ * @returns A reusable package after setup, or undefined if closed or aborted
+ * at the pre-clone check. A late bitmap is closed before that early return.
+ * @throws On invalid markup, failed decode or setup, or abort during mount.
  */
 export async function present(
   mount: Setup,

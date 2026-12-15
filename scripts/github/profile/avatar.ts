@@ -122,7 +122,14 @@ async function optimizedAvatar(input: Buffer) {
   throw new GitHubError('Optimized avatar exceeds its byte budget.');
 }
 
-/** Download an image without the API token and decode it under independent limits. */
+/**
+ * Fetch the approved avatar URL without forwarding GitHub API credentials.
+ * @param fetcher - Independent image transport, including for redirect checks.
+ * @param signal - Cancels network work. The default expires after 12 seconds.
+ * Image processing has separate size limits and does not consume this signal.
+ * @returns Optimized avatar data and metadata for the profile snapshot.
+ * @throws GitHubError for an untrusted source, failed transfer or invalid image.
+ */
 export async function acquireAvatar(
   source: string,
   fetcher = fetch,

@@ -39,6 +39,11 @@ type Uniforms = Record<'frame' | 'pointer' | 'pulse' | 'texel', WebGLUniformLoca
 // All initialization failures select the existing fallback renderer.
 const unavailable = () => new Error('Painting unavailable');
 
+/**
+ * Load shader text alongside the supplied depth image. The renderer signal
+ * and five-second timeout cancel the fetch. Image decoding can finish later,
+ * so the caller must still check context ownership before using the result.
+ */
 async function loadShader(mask: HTMLImageElement, signal: AbortSignal) {
   const request = new AbortController();
   try {
@@ -73,7 +78,7 @@ function afterPosterPaint(
  * Owns the painted hero surface until the page controller disposes it.
  * Keep the poster visible until the active renderer presents a frame.
  * @param reduced - Live system motion query shared with page startup.
- * @param syncMotion - Reconcile the page preference after renderer changes.
+ * @param syncMotion - Recheck page motion when a frame detects inactivity.
  * @param launchFromNight - Optional fallback for very short viewports.
  * @returns Controls for the page owner, or undefined without the required markup.
  */

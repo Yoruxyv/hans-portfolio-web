@@ -109,10 +109,16 @@ export type Carriage =
     ? T
     : never;
 /**
- * Build the glass layers incrementally. Await yielded decodes before advancing.
- * @param initial - Stop to display on first paint.
- * @param surfaces - Receives allocated canvases for cleanup even after partial setup.
- * @param opening - Enables reuse of saved sheets and guards late decode results.
+ * Build a visit's glass and offscreen layers in batches.
+ * @param c - Visible glass context. Resizing its backing store clears its pixels.
+ * @param view - CSS dimensions and effective scale. Only an exact W, H, D
+ * match can restore the stop-zero coast, foreground and rain on opening.
+ * @param initial - Start at zero on open. A synchronous resize keeps the active stop.
+ * @param surfaces - Caller-owned list for releasing sheets even if setup stops early.
+ * @param opening - Visit signal for opening only. Await each yielded decode and
+ * check cancellation before resuming. A failed decode falls back to painting.
+ * @returns The generator completes with drawing and gesture controls. Call
+ * snapshot before shrinking the canvases to allow reuse in this document.
  */
 export function* carriage(
   c: Brush,
@@ -337,6 +343,11 @@ export function* carriage(
     });
   }
   return {
+    /**
+     * Publish this size before releasing the surfaces. Encode only missing
+     * sheets, without waiting for PNG callbacks. A quick reopen copies the
+     * available slots and can repaint the rest, including an evicted coast.
+     */
     snapshot() {
       saved = { key, sheets };
       [pages.get(0)?.canvas, front, rain].forEach((canvas, i) => {

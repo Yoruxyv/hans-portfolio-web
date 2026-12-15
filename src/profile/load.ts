@@ -50,7 +50,12 @@ function verifyRepositories(observed: ProfileSnapshot['repositories']) {
   }
 }
 
-/** Fixture builds use the bundled avatar and curated repository destinations. */
+/**
+ * Return undefined without reading a file when requireLive is false.
+ * Otherwise parse the JSON supplied by readLive and check freshness against
+ * now in epoch milliseconds before returning the validated snapshot.
+ * @throws On stale data, wrong identity, repository mismatch or invalid avatar.
+ */
 export async function loadProfile(
   requireLive: boolean,
   readLive = () => readFile(resolve('src/profile/live.json'), 'utf8'),

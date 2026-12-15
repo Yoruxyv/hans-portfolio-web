@@ -200,7 +200,11 @@ export function makeBrush({ context, sprites, signal }: Night) {
       ink = old;
     }
   }
-  // Small, reusable pigment stamps. No image loads, separate frames or layout nodes.
+  /**
+   * Cache by name alone. Use a stable radius and drawing for each name since
+   * subsequent calls scale the first stamp without invoking draw again.
+   * A refused offscreen context draws directly on the current surface.
+   */
   function stamp(name: string, r: number, draw: () => void) {
     let cached = cache.get(name);
     if (!cached) {

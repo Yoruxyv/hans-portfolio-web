@@ -74,6 +74,8 @@ function pathKind(length: number, span: number, turn: number, samples: number) {
 
 /**
  * Classify a completed trace without changing its samples.
+ * Supply normalized points in gesture order and the field width-to-height
+ * ratio recorded at trace start.
  * @param seed - Previous dust position used when the path alone has no shape.
  * @returns A normalized center and angle in radians, or undefined if incomplete.
  */

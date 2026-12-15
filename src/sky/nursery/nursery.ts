@@ -28,7 +28,12 @@ function removeDefinitions(node: HTMLElement, spiral: boolean) {
 const middle = { x: 0.5, y: 0.5 };
 const clamp = (n: number) => Math.max(0.07, Math.min(0.93, n));
 
-/** Own the dust field until visit abort. A released creation can outlive this mount. */
+/**
+ * Bind the cloned dust field until visit abort. Launch from the creation's
+ * viewport center. The hero owns accepted flights. Otherwise mark the opener.
+ * @returns Lifecycle hooks using window resize rather than a dedicated surface.
+ * @throws For missing scene markers or controls.
+ */
 export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
   const defs = scene.querySelector<HTMLElement>('[data-passages]');
   const messages = scene.querySelector<HTMLElement>('[data-reward]');

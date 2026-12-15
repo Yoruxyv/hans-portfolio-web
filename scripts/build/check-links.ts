@@ -24,7 +24,13 @@ export function nodes(
   return elements;
 }
 
-/** Validate local targets with exact case on every filesystem and include embedded evidence links. */
+/**
+ * Check rendered HTML, including inert evidence templates, against a built directory.
+ * @param base - Hosting prefix for local targets.
+ * @param page - Current directory relative to base, such as "id/" or "" at root.
+ * @returns Diagnostics for missing or incorrectly cased targets, bad anchors
+ * and disallowed links. External HTTPS targets are not fetched here.
+ */
 export async function brokenLinks(
   html: string,
   directory: string,

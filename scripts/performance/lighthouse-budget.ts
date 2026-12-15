@@ -29,8 +29,10 @@ const report = z.object({
 });
 
 /**
- * Check distinct reports for one profile and URL before evaluating scores.
- * Malformed evidence throws separately from a valid below-budget result.
+ * Validate five distinct raw Lighthouse reports for the requested profile and URL.
+ * @param started - Earliest allowed fetch timestamp in epoch milliseconds.
+ * @returns Category scores on a 0–100 scale, mean performance and a pass flag.
+ * @throws For invalid evidence. A valid run below budget returns passed=false.
  */
 export function evaluateAudits(
   raw: unknown[],

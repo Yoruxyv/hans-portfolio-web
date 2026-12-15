@@ -26,7 +26,10 @@ import {
   floor,
   max,
 } from './train-paint';
-/** Composite stop-specific motion at the current transition strength. */
+/**
+ * Composite the selected stop's moving details in the glass view. Strength is
+ * the layer's transition weight and t is elapsed animation time in seconds.
+ */
 export function effects(c: Brush, view: View, id: Stop, strength: number, t: number) {
   const { W, H, U } = view;
   if (strength <= 0) return;
@@ -212,7 +215,10 @@ export function trace(c: Brush, U: number, points: Point[], a: number) {
   }
   c.restore();
 }
-/** Animate the flock along the supplied flight path for the current scene. */
+/**
+ * Animate birds along the sampled flight in glass coordinates at drawing scale U.
+ * Scene selects contrast. Both t and flight age are in seconds. An empty path draws nothing.
+ */
 export function flock(
   c: Brush,
   U: number,

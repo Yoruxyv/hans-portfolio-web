@@ -20,7 +20,14 @@ function point(glass: HTMLCanvasElement, e: PointerEvent, { W, H }: View) {
   };
 }
 
-/** Prepare the carriage and bind window gestures. Abort retires visit surfaces. */
+/**
+ * Keep the scene inert while painting or restoring its first frame.
+ * The visit supplies the dialog, motion query and required scene audio control.
+ * Abort releases pointer capture and surfaces even between batches. Only a
+ * completed carriage can offer encoded sheets to the next visit.
+ * @returns Pause, cancellation and resize hooks observing the scene root.
+ * @throws On missing controls or contexts, cancellation or closure during setup.
+ */
 export async function mount({ signal, scene, dialog, still, control }: Visit) {
   const on = listeners(signal);
   const find = <T extends HTMLElement = HTMLElement>(sel: string) =>

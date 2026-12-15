@@ -221,7 +221,12 @@ function nextSelection(
 
 // Keep automatic work observable until the last request, even after an idle window.
 // Selections come from the interaction harness, never from a downloaded resource.
-/** Compare observed session events with the approved resources for one route. */
+/**
+ * Replay browser events in capture order against reviewed resource ownership.
+ * The route identifies the initial page. Selection events from the harness
+ * authorize deferred work, so preserve their order relative to requests.
+ * @returns Violations for the session, empty when every event is allowed.
+ */
 export function requestIssues(
   review: Ownership,
   route: string,
@@ -274,7 +279,11 @@ function checkRoute(
   }
 }
 
-/** Compare the recursive inventory, browser entry closures and Vite output. */
+/**
+ * Compare the emitted inventory with the client chunks from that build and
+ * the independent ownership review. Return diagnostics and costs by owner
+ * so callers can check delivery budgets separately.
+ */
 export function performanceAccounting(
   report: Report,
   chunks: Chunk[],

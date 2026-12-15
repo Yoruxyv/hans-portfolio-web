@@ -62,7 +62,12 @@ async function filesFor(client: Client, path: string, count: number) {
   return files;
 }
 
-/** Read every merged candidate before applying current destination metadata. */
+/**
+ * Reconcile candidate PRs with current destination metadata through the API client.
+ * @param now - Shared search reference date and snapshot observation timestamp.
+ * @returns Validated GitHub data for the publisher. Acquisition never writes the file.
+ * @throws If search, PR details or changed-file evidence cannot be reconciled.
+ */
 export async function synchronize(client: Client, now = new Date()) {
   const items = await discover(client, now);
   const repositories = new Map<string, Repository>();

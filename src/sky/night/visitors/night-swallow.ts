@@ -17,7 +17,12 @@ import {
 } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin, cos, PI } = Math;
-/** Plan swallow paths against live pointer position and available flight clearance. */
+/**
+ * Build flight and focus painters against the live frame and pointer.
+ * The room and runway callbacks measure clearance at a point and along an arc.
+ * Read still and fine at interaction time so the same painters can adapt to
+ * changes in motion preference and pointer capability.
+ */
 export function makeFlights(
   brush: Brush,
   view: Frame,

@@ -90,7 +90,9 @@ export function encounterIssues(
   return [];
 }
 /**
- * Check environmental audio costs using recording byte lengths and the optional tide size.
+ * Check the scene and shared environment together. Pass raw recording byte
+ * lengths excluding tide. Supplying tide separately in bytes selects the Train
+ * limits. Omit it for Wind. An empty result means the costs fit.
  */
 export function audioIssues(
   total: Pick<Distribution['total'], 'binary' | 'js' | 'decodedJs'>,

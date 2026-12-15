@@ -52,7 +52,12 @@ export function checkedArtifactFiles(directory: string) {
   );
 }
 
-/** Separate URLs eligible for local artifact checks from the remaining network targets. */
+/**
+ * Separate network targets from URLs checked against the local artifact.
+ * pagesDisabled selects the legacy Pages targets. pullRequest adds localized
+ * preview targets. Missing inventory evidence yields unavailable, distinct
+ * from a verified inventory that lacks a required file.
+ */
 export function planPrelaunchScan(
   urls: string[],
   inventory: RenderedInventory | undefined,
@@ -132,7 +137,12 @@ function canonicalUrls(value: unknown): value is string[] {
   );
 }
 
-/** Validate a rendered URL inventory against the expected revision and build mode. */
+/**
+ * Validate rendered URLs and optional artifact filenames for this revision.
+ * Production requires all three synchronization timestamps to pass the
+ * inventory age check against now in epoch milliseconds.
+ * @throws On mismatched mode or revision, stale evidence or malformed entries.
+ */
 export function renderedInventory(
   document: unknown,
   revision: string,

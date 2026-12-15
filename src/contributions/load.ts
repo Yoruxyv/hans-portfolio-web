@@ -8,10 +8,11 @@ import historical from './historical.json';
 import { orderRepositories, snapshotSchema } from './model';
 
 /**
- * Load historical contributions unless live acquisition is required.
+ * Read a contribution snapshot and return repositories and pulls in display order.
+ * @param requireLive - Require reconciled GitHub data instead of bundled history.
  * @param readLive - Supplies serialized JSON only on the live path.
- * @param now - Epoch milliseconds for freshness checks.
- * @throws If the selected snapshot fails validation.
+ * @param now - Epoch milliseconds for the GitHub freshness check.
+ * @throws If reading, parsing, source validation or freshness checks fail.
  */
 export async function loadSnapshot(
   requireLive: boolean,

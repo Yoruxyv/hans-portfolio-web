@@ -40,7 +40,13 @@ async function approvedRepository(
   return { id: repo.id, slug: repo.full_name, defaultBranch: repo.default_branch };
 }
 
-/** Observe the approved public profile and project metadata as a single snapshot. */
+/**
+ * Read the approved account and repository identities through the API client.
+ * @param fetchAvatar - Separate image reader for the public avatar URL.
+ * @param now - Supplies the observation date after fetching the avatar.
+ * @returns A validated profile ready for publication. No file is written here.
+ * @throws If identities disagree or any required acquisition fails.
+ */
 export async function observeProfile(
   client: Client,
   fetchAvatar: typeof acquireAvatar = acquireAvatar,

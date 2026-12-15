@@ -16,10 +16,15 @@ const scenes: Record<string, () => Promise<Module>> = {
   'moonkeeper-dialog': () => import('@/sky/moonkeeper/moonkeeper'),
 };
 /**
- * Wire one localized shell to its resource cache and retry control.
+ * Wire the localized shell's close, progress and retry controls in DOM order.
+ * @param dialog - Supplies the scene ID, localized resource URLs and integrity metadata.
+ * @param button - Village trigger passed to every new visit.
+ * @param close - Focus destination when retry hides its own button.
  * @param launch - Hands released artwork to the longer-lived painting.
- * @param lifetime - Page signal owning the cache and successful stylesheet.
+ * @param lifetime - Page signal owning listeners, clone cleanup and stylesheet removal.
  * @returns A starter to call after opening, or undefined for an unsupported shell.
+ * Each start aborts the old visit. Active failures and the eight-second timeout
+ * expose the retry control.
  */
 export function bindExperience(
   dialog: HTMLDialogElement,

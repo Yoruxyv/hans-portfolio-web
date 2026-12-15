@@ -38,9 +38,11 @@ export function extend(trail: Point[], p: Point, U: number) {
   return d;
 }
 /**
- * Select the loop destination only for a sufficiently closed stroke with area.
- * @param length - Accumulated travel including samples dropped from the trail.
- * @returns Zero for no stroke, otherwise the loop or starting zone.
+ * Use the first sample's vertical zone unless a sufficiently closed path
+ * encloses enough area relative to the glass's shorter side.
+ * @param trail - Retained window-local points in CSS pixels, including the origin.
+ * @param length - Accumulated CSS pixel travel including discarded samples.
+ * @returns Zero for an empty trail, four for a loop, otherwise zone one to three.
  */
 export function destination(trail: Point[], length: number, { W, H }: View) {
   const q = trail[0],

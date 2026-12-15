@@ -60,7 +60,12 @@ function animate(
   };
 }
 
-/** Bind folio navigation to this clone. Commit read state on visible page render. */
+/**
+ * Open the cloned book at its cover and clear the opener's first-discovery cue.
+ * The bookmark is shared within this document. Only a visible page render
+ * can mark a memory read. Abort cancels the turn and closes nested dialogs.
+ * @throws If required folio markup or a requested entry is missing.
+ */
 export function mount({ scene, dialog, opener, signal, still }: Visit) {
   opener.classList.remove('first');
   const on = listeners(signal);

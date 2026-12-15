@@ -212,7 +212,12 @@ function checkHints(
   }
 }
 
-/** Response-body models for static release files. Includes inert HTML and each unique URL in the static closure. */
+/**
+ * Read a complete release directory and resolve emitted links under prefix.
+ * @returns File hashes, byte counts, module edges and initial costs by route.
+ * Inert HTML counts toward the document and each static URL counts once per closure.
+ * @throws For missing routes, unresolved dependencies or unflattened styles.
+ */
 export function performanceReport(directory: string, prefix = '/') {
   const base = new URL(siteBase(prefix), 'https://portfolio.invalid');
   const graph = new Map<string, Edges>();

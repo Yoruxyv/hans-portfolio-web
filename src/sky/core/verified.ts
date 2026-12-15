@@ -3,6 +3,7 @@
 // Original implementation only. See docs/licensing.md for exclusions.
 /**
  * Fetch one integrity-checked same-origin resource without following redirects.
+ * @param url - Build-selected resource URL. The caller supplies the fingerprinted path.
  * @param integrity - Fetch integrity metadata from the matching build or asset table.
  * @param signal - Cancels the transfer and subsequent body consumption.
  * @returns A successful response whose body the caller still needs to consume.
