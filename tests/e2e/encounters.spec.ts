@@ -179,6 +179,9 @@ test.describe('touch sky', () => {
     const initial = await center(page);
     expect(initial.y).toBeGreaterThan(300);
     expect(initial.y).toBeLessThan(400);
+    // The intro can settle away from the requested 400px before the globe appears.
+    const introTop = () => intro.evaluate((el) => el.getBoundingClientRect().top);
+    const initialGap = (await introTop()) - initial.y;
     for (const delta of [-88, 104, -16]) {
       // Read before requestAnimationFrame can correct a stale viewport coordinate.
       const shift = await globe.evaluate((el, top) => {
@@ -189,8 +192,8 @@ test.describe('touch sky', () => {
       expect(shift).toBeCloseTo(-delta, 0);
       await expect
         .poll(async () => {
-          const box = await intro.boundingBox();
-          return Math.abs((await center(page)).y - (box?.y ?? 0) - (initial.y - 400));
+          const gap = (await introTop()) - (await center(page)).y;
+          return Math.abs(gap - initialGap);
         })
         .toBeLessThan(3);
       expect(await painted()).toBe(true);
