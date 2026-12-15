@@ -267,6 +267,45 @@ test('reload and a language change restore the music after a gesture, including 
   ).toBeGreaterThanOrEqual(76);
 });
 
+test('unsupported Opus skips the recordings and leaves foreground effects enabled', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.canPlayType = function (type) {
+      document.body.dataset.checkedMusic = type;
+      return '';
+    };
+  });
+  const requests = await observe(page);
+  const toggle = page.locator('#listen');
+  await toggle.click();
+  await expect(page.locator('body')).toHaveAttribute('data-checked-music', /ogg.*opus/);
+  await page.locator('[aria-controls="atlas-dialog"]').press('Enter');
+  await page.locator('.fa-open').press('Enter');
+  await expect(toggle).toHaveAttribute('data-playing', '');
+  expect(requests).toEqual(['music']);
+  expect(await page.evaluate(() => window.soundtrack.players.length)).toBe(0);
+});
+
+test('a failed crossfade restore plays the verified loop without a duplicate request', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('midnight-frequencies.music.v1', '0:164:2');
+  });
+  await page.route('**/windows.*.ogg', (r) => r.fulfill({ status: 503 }));
+  const requests = await observe(page);
+  await page.locator('#listen').click();
+  await waitForSound(page, 0);
+  await page.waitForFunction(
+    () => (window.soundtrack.players[0]?.currentTime ?? 0) > 164.5,
+  );
+  expect(
+    await page.evaluate(() => window.soundtrack.players.map((m) => [m.loop, m.paused])),
+  ).toEqual([[true, false]]);
+  expect(requests).toEqual(['music', 'river', 'windows']);
+});
+
 test('an invalid music position cannot select an unknown recording', async ({
   page,
 }) => {

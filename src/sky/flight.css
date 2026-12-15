@@ -1,3 +1,45 @@
+/* Resolve the shared terms once before the backdrop substitutes them into
+   three positions and sizes. Unregistered properties keep the same math. */
+@property --arc-t {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-a {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-b {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-c {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-grow {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --arc-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
 /* Only textured scenes incurred transfer waits past the original reveal.
    Keep both animation names so applying this sheet preserves elapsed time. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -12,36 +54,36 @@
       animation-duration: 1200ms, 540ms;
       animation-timing-function: linear(0, 0.8 30.666667%, 1), ease-out;
       --p: var(--desk-flight);
-      --t: calc(max(0, 5 * var(--p) - 4));
+      --arc-t: calc(max(0, 5 * var(--p) - 4));
       /* The timing function runs separately on each size keyframe.
          Reconstruct the original envelope up to the fork, then swell and fade. */
       --start: min(1, calc(var(--p) / 0.14));
       --middle: clamp(0, (var(--p) - 0.14) / 0.44, 1);
       --fall: clamp(0, (var(--p) - 0.58) / 0.42, 0.523809524);
-      --u: min(1, calc(var(--t) * 832 / 158));
-      --v: min(1, calc((1 - var(--t)) * 832 / 170));
-      --grow: calc(var(--u) * var(--u) * (3 - 2 * var(--u)));
-      --fade: calc(1px * var(--v) * var(--v) * (3 - 2 * var(--v)));
+      --u: min(1, calc(var(--arc-t) * 832 / 158));
+      --v: min(1, calc((1 - var(--arc-t)) * 832 / 170));
+      --arc-grow: calc(var(--u) * var(--u) * (3 - 2 * var(--u)));
+      --arc-fade: calc(1px * var(--v) * var(--v) * (3 - 2 * var(--v)));
       --wisp: calc(
         (
             20 * var(--start) - 4 * var(--middle) - 16 * var(--fall) + 7.381 *
-              var(--grow)
+              var(--arc-grow)
           ) *
-          var(--fade)
+          var(--arc-fade)
       );
       --height: calc(
         (
             16 * var(--start) - 3 * var(--middle) - 13 * var(--fall) + 5.81 *
-              var(--grow)
+              var(--arc-grow)
           ) *
-          var(--fade)
+          var(--arc-fade)
       );
       --near: calc(
-        (4 * var(--start) + var(--middle) - 5 * var(--fall) + 2.219 * var(--grow)) *
-          var(--fade)
+        (4 * var(--start) + var(--middle) - 5 * var(--fall) + 2.219 * var(--arc-grow)) *
+          var(--arc-fade)
       );
       --far: calc(
-        (3 * var(--start) - 3 * var(--fall) + 1.471 * var(--grow)) * var(--fade)
+        (3 * var(--start) - 3 * var(--fall) + 1.471 * var(--arc-grow)) * var(--arc-fade)
       );
       background-size:
         var(--wisp) var(--height),
@@ -51,45 +93,45 @@
       --dx: calc(50vw - var(--desk-star-x));
       --dy: calc(50vh - var(--desk-star-y));
       /* Hermite legs of the approved outward, crest and home arcs. */
-      --a: min(1, calc(var(--t) * 832 / 275));
-      --b: clamp(0, (var(--t) * 832 - 275) / 270, 1);
-      --c: max(0, (var(--t) * 832 - 545) / 287);
-      --rise: calc(var(--a) * var(--a) * (3 - 2 * var(--a)));
-      --crest: calc(var(--b) * var(--b) * (3 - 2 * var(--b)));
-      --land: calc(var(--c) * var(--c) * (3 - 2 * var(--c)));
-      --leave: calc(var(--a) * (1 - var(--a)) * (1 - var(--a)));
+      --arc-a: min(1, calc(var(--arc-t) * 832 / 275));
+      --arc-b: clamp(0, (var(--arc-t) * 832 - 275) / 270, 1);
+      --arc-c: max(0, (var(--arc-t) * 832 - 545) / 287);
+      --rise: calc(var(--arc-a) * var(--arc-a) * (3 - 2 * var(--arc-a)));
+      --crest: calc(var(--arc-b) * var(--arc-b) * (3 - 2 * var(--arc-b)));
+      --land: calc(var(--arc-c) * var(--arc-c) * (3 - 2 * var(--arc-c)));
+      --leave: calc(var(--arc-a) * (1 - var(--arc-a)) * (1 - var(--arc-a)));
       --turn: calc(
-        var(--b) * (1 - var(--b)) * (1 - var(--b)) - var(--a) * var(--a) *
-          (1 - var(--a))
+        var(--arc-b) * (1 - var(--arc-b)) * (1 - var(--arc-b)) - var(--arc-a) *
+          var(--arc-a) * (1 - var(--arc-a))
       );
       --bend: calc(
-        var(--c) * (1 - var(--c)) * (1 - var(--c)) - var(--b) * var(--b) *
-          (1 - var(--b))
+        var(--arc-c) * (1 - var(--arc-c)) * (1 - var(--arc-c)) - var(--arc-b) *
+          var(--arc-b) * (1 - var(--arc-b))
       );
-      --end: calc(var(--c) * var(--c) * (1 - var(--c)));
-      --speed: calc(0.2 * (var(--rise) - var(--t)) + 0.598 * var(--leave));
-      --x: calc(
+      --end: calc(var(--arc-c) * var(--arc-c) * (1 - var(--arc-c)));
+      --speed: calc(0.2 * (var(--rise) - var(--arc-t)) + 0.598 * var(--leave));
+      --arc-x: calc(
         var(--s) * sign(-1 * var(--dx)) *
           (
             -54 * var(--rise) + 66 * var(--crest) - 12 * var(--land) + 6.5 *
               var(--turn) + 69 * var(--bend) + 54 * var(--end)
           )
       );
-      --y: calc(
+      --arc-y: calc(
         var(--s) *
           (
             -43 * var(--rise) - 24 * var(--crest) + 67 * var(--land) - 61 *
               var(--turn) + 32 * var(--bend) - 7 * var(--end)
           ) +
-          72px * var(--leave) + 32px * var(--rise) - 24px * var(--t) - 8px * var(--t) *
-          var(--t)
+          72px * var(--leave) + 32px * var(--rise) - 24px * var(--arc-t) - 8px *
+          var(--arc-t) * var(--arc-t)
       );
       --weight: calc(1 / max(0.8, var(--p)));
       --desk-travel-x: calc(
-        var(--dx) + (var(--speed) * var(--dx) + var(--x)) * var(--weight)
+        var(--dx) + (var(--speed) * var(--dx) + var(--arc-x)) * var(--weight)
       );
       --desk-travel-y: calc(
-        var(--dy) + (var(--speed) * var(--dy) + var(--y)) * var(--weight)
+        var(--dy) + (var(--speed) * var(--dy) + var(--arc-y)) * var(--weight)
       );
     }
   }

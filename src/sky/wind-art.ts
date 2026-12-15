@@ -45,10 +45,16 @@ export function windArt(
     life: number;
     z: number;
   }[] = [];
+  let density = 0;
   function resize() {
     const canvas = c.canvas;
-    w = canvas.clientWidth || 1;
-    h = canvas.clientHeight || 1;
+    const width = canvas.clientWidth || 1,
+      height = canvas.clientHeight || 1;
+    // ResizeObserver also reports the size just measured on mount.
+    if (width === w && height === h && density === devicePixelRatio) return false;
+    w = width;
+    h = height;
+    density = devicePixelRatio;
     u = min(w, h) / 740;
     sizeCanvas(canvas, w, h, pixelRatio(w, h, 1050000, 2));
     c.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
@@ -56,6 +62,7 @@ export function windArt(
     for (const b of bells) layout(b, narrow);
     veil = 0;
     dust.length = 0;
+    return true;
   }
   function layout(b: (typeof bells)[number], narrow: boolean) {
     const i = b.i;

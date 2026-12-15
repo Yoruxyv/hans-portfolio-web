@@ -1,5 +1,15 @@
-import { type Point, type View, clamp, TAU } from './train-paint';
-const { hypot, cos, sin, abs, min, max } = Math;
+import {
+  type Point,
+  type View,
+  clamp,
+  TAU,
+  hypot,
+  cos,
+  sin,
+  abs,
+  min,
+  max,
+} from './train-paint';
 export function zone(q: Point, H: number) {
   return q.y / H < 0.411 ? 1 : q.y / H < 0.628 ? 2 : 3;
 }

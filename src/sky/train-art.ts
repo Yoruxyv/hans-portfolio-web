@@ -11,12 +11,15 @@ import {
   glow,
   star,
   mod,
+  min,
+  max,
+  hypot,
+  floor,
 } from './train-paint';
 import { coast } from './train-coast';
 import { droplets, verge, wires } from './train-carriage';
 import { effects, flock, trace } from './train-motion';
 import { destination, zone, tapFlight, extend, loop } from './train-stroke';
-const { min, max, hypot } = Math;
 interface Transition {
   art: HTMLCanvasElement;
   id: Stop;
@@ -29,7 +32,7 @@ function stamp(g: Brush, page: HTMLCanvasElement, id: Stop) {
   g.beginPath();
   g.arc(0, 0, 106, 0, TAU);
   g.clip();
-  const s = Math.min(page.width, page.height) * 0.76;
+  const s = min(page.width, page.height) * 0.76;
   const cx = id === 2 ? 0.44 : 0.77;
   g.drawImage(
     page,
@@ -143,8 +146,8 @@ export function* carriage(
     pages.set(id, g);
     return yield* coast(g, view, id);
   }
-  glass.width = max(1, Math.floor(W * D));
-  glass.height = max(1, Math.floor(H * D));
+  glass.width = max(1, floor(W * D));
+  glass.height = max(1, floor(H * D));
 
   // Resize and gesture painting stay synchronous. On a reopen, copy each
   // matching sheet back into the visit's own canvas before releasing the bitmap.
@@ -189,7 +192,8 @@ export function* carriage(
     trail: Point[] = [],
     flight: Point[] = [],
     dirty = false;
-  const peep = () => min(W, H) * 0.089;
+  const peep = min(W, H) * 0.089;
+  const ceiling = grad(c, 0, U * 5, 0, U * 39, '#fff2c300', '#fff2c31c', '#fff2c300');
   function reveal(points: Point[], radius: number, art: HTMLCanvasElement) {
     mask.clearRect(0, 0, W, H);
     maskLine(mask, points, radius, U);
@@ -202,7 +206,7 @@ export function* carriage(
       c.drawImage(prev.art, 0, 0, W, H);
       effects(c, view, prev.id, blend, t);
       // Expand the visitor's actual line, even when it doubles back on itself.
-      reveal(prev.line, peep() + hypot(W, H) * (1 - blend) ** 1.6, page);
+      reveal(prev.line, peep + hypot(W, H) * (1 - blend) ** 1.6, page);
       c.drawImage(mask.canvas, 0, 0, W, H);
       dirty = true;
       effects(c, view, scene, clamp(1.25 - 1.9 * blend), t);
@@ -225,8 +229,8 @@ export function* carriage(
       wires(c, view, t);
       c.restore();
     }
-    flock(c, U, scene, t, flight, age);
-    if (age > 6) flight = [];
+    if (age > 6) flight.length = 0;
+    else flock(c, U, scene, t, flight, age);
     const dx = mod(t * U * 98, W);
     c.drawImage(front, -dx, H * 0.685, W, H * 0.315);
     c.drawImage(front, W - dx - 0.5, H * 0.685, W + 1, H * 0.315);
@@ -244,8 +248,8 @@ export function* carriage(
     // Reflections from the ceiling lights.
     c.save();
     c.transform(1, -0.032, -0.43, 1, 0, 0);
+    c.fillStyle = ceiling;
     for (let j = 0; j < 4; j++) {
-      c.fillStyle = grad(c, 0, U * 5, 0, U * 39, '#fff2c300', '#fff2c31c', '#fff2c300');
       c.fillRect((j - 0.18) * W * 0.32, U * 5, W * 0.273, U * 37);
     }
     c.restore();
@@ -253,7 +257,7 @@ export function* carriage(
     const end = trail.at(-1);
     if (!end) return;
     if (dirty) {
-      reveal(trail, peep(), preview);
+      reveal(trail, peep, preview);
       dirty = false;
     }
     c.drawImage(mask.canvas, 0, 0, W, H);
@@ -278,13 +282,12 @@ export function* carriage(
     trail = [];
     preview = page;
   }
-  function drawLoop() {
-    const [first, ...points] = loop(view);
-    if (first) begin(first);
-    for (const point of points) move(point);
-  }
   function fly(run: boolean, circle = false) {
-    if (circle) drawLoop();
+    if (circle)
+      loop(view).forEach((p, i) => {
+        if (i) move(p);
+        else begin(p);
+      });
     const q = trail[0];
     if (!q) return scene;
     const id = circle ? 4 : destination(trail, length, view);

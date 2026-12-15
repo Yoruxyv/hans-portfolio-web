@@ -48,6 +48,56 @@ for (const name of ['train', 'wind', 'moonkeeper']) {
   });
 }
 
+test('still scenes paint once on mount and redraw after a real resize', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.evaluate(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    // Count the start of a frame without depending on the number of
+    // particles, bells or water reflections in the approved artwork.
+    for (const method of ['setTransform', 'clearRect'] as const) {
+      const original: unknown = Object.getOwnPropertyDescriptor(proto, method)?.value;
+      if (typeof original !== 'function') throw Error('Canvas method missing');
+      Object.defineProperty(proto, method, {
+        configurable: true,
+        value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+          const selector =
+            method === 'clearRect'
+              ? '.nursery-field canvas'
+              : '[data-wind] > canvas, canvas.moonkeeper-field';
+          const canvas = this.canvas;
+          if (canvas.matches(selector))
+            canvas.dataset.paints = String(Number(canvas.dataset.paints ?? 0) + 1);
+          Reflect.apply(original, this, args);
+        },
+      });
+    }
+  });
+  for (const name of ['wind', 'moonkeeper', 'nursery']) {
+    await page.setViewportSize({ width: 1120, height: 860 });
+    await page.locator('[aria-controls="' + name + '-dialog"]').press('Enter');
+    const canvas = page.locator('#' + name + '-dialog canvas').first();
+    await expect(canvas).toBeVisible();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              resolve();
+            }),
+          ),
+        ),
+    );
+    await expect(canvas).toHaveAttribute('data-paints', '1');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(canvas).toHaveAttribute('data-paints', '2');
+    await page.keyboard.press('Escape');
+    await expect(canvas).toHaveCount(0);
+  }
+});
+
 test('closing a partially painted train discards it before reopening', async ({
   page,
 }) => {

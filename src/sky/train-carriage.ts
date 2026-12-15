@@ -9,8 +9,11 @@ import {
   path,
   line,
   mod,
+  floor,
+  PI,
+  sin,
+  max,
 } from './train-paint';
-const { floor, PI, sin, max } = Math;
 // The near verge moves faster than the wires. Tile both to avoid jumps.
 export function* verge(g: Brush, { W, H, D, U }: View) {
   const r = rng(173);
@@ -72,6 +75,9 @@ export function* droplets(g: Brush, view: View) {
   const { W, H, D, U } = view;
   const r = rng(651);
   g.scale(D, D);
+  // Each drop paints the same gradient in its own transformed coordinates.
+  const water = grad(g, 0, -1, 0, 1, '#010c2abf', '#12255642', '#abe9ff96');
+  const glint = new Path2D('M-.6 .39Q-.27 1.1 .58 .54Q.17 1.3 -.6 .39');
   const count = floor((W * H) / 256);
   for (let k = 0; k < count; k++) {
     if (k && k % 400 === 0) yield;
@@ -83,16 +89,12 @@ export function* droplets(g: Brush, view: View) {
     g.rotate(0.22);
     g.scale(z, z * (1 + r() * 0.53));
     if (z > 3 && r() < 0.28) line(g, 0.1, -0.2, 0.12, -r() * 14, '#b3ecff3d', 0.21);
-    ellipse(
-      g,
-      0,
-      0,
-      0.88,
-      1.1,
-      grad(g, 0, -1, 0, 1, '#010c2abf', '#12255642', '#abe9ff96'),
-    );
+    ellipse(g, 0, 0, 0.88, 1.1, water);
     ellipse(g, -0.27, -0.49, 0.22, 0.15, '#f3ffffd5', -0.6);
-    if (z > 1.6) path(g, 'M-.6 .39Q-.27 1.1 .58 .54Q.17 1.3 -.6 .39', '#defcff');
+    if (z > 1.6) {
+      g.fillStyle = '#defcff';
+      g.fill(glint);
+    }
     g.restore();
   }
   reflectedLights(g, view, r);

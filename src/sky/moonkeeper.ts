@@ -23,6 +23,7 @@ export function mount({ scene, signal, dialog, still, ink: art }: Visit) {
   const on = listeners(signal);
   let w = 0,
     h = 0,
+    density = 0,
     slow = 0,
     frame = 0,
     last = 0,
@@ -74,8 +75,12 @@ export function mount({ scene, signal, dialog, still, ink: art }: Visit) {
     }
   };
   const resize = () => {
-    w = field.clientWidth || 1;
-    h = field.clientHeight || 1;
+    const width = field.clientWidth || 1;
+    const height = field.clientHeight || 1;
+    if (width === w && height === h && density === devicePixelRatio) return;
+    w = width;
+    h = height;
+    density = devicePixelRatio;
     cancel();
     model.resize((900 * w) / h);
     if (!suspended) paint();

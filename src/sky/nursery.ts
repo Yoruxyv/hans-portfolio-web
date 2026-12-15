@@ -101,17 +101,18 @@ export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
     }
     delete scene.dataset.gathering;
   };
-  let suspended = false;
+  // The first sync owns the still frame. Resizes during suspension only
+  // prepare the backing store and geometry for the next visible frame.
+  let suspended = true;
   const sync = (paused: boolean) => {
     suspended = paused;
     cancelAnimationFrame(frame);
     previous = 0;
 
     if (suspended || !dialog.open || document.hidden) return;
-    if (still()) {
-      dust.length = dustCount;
-      paint();
-    } else if (ctx) frame = requestAnimationFrame(tick);
+    if (still()) dust.length = dustCount;
+    paint();
+    if (!still() && ctx) frame = requestAnimationFrame(tick);
   };
   const resize = () => {
     width = Math.max(1, field.clientWidth);
@@ -124,7 +125,7 @@ export function mount({ dialog, opener, launch, signal, scene, still }: Visit) {
     dust.length = dustCount;
     cancel();
     place();
-    paint();
+    if (!suspended) paint();
   };
 
   const start = (point: Point) => {
