@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, relative, sep } from 'node:path';
@@ -36,6 +39,9 @@ export function graphPath(directory: string) {
   return join('.quality', 'client-' + key + '.json');
 }
 
+/**
+ * Collect the client graph during Astro build and write evidence outside the deployed tree.
+ */
 export function captureClientChunks(): AstroIntegration {
   let graph: Chunk[] = [];
   const root = process.cwd().replaceAll('\\', '/') + '/';
@@ -176,6 +182,7 @@ function checkMembership(chunks: Chunk[], review: Ownership, issues: string[]) {
   for (const id of missing) issues.push('Missing module: ' + id);
 }
 
+/** Test whether the asset participates in the requested owner's delivery. */
 export function serves(asset: Asset, owner: string) {
   return asset.owner === owner || Boolean(asset.consumers?.includes(owner));
 }
@@ -214,6 +221,7 @@ function nextSelection(
 
 // Keep automatic work observable until the last request, even after an idle window.
 // Selections come from the interaction harness, never from a downloaded resource.
+/** Compare observed session events with the approved resources for one route. */
 export function requestIssues(
   review: Ownership,
   route: string,

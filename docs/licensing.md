@@ -26,3 +26,24 @@ Link the first phrase to the original repository and **Corresponding source** to
 This portfolio runs Astro at build time and serves a static artifact. Static hosting alone does not decide which AGPL provisions apply. Serving bundled or minified covered browser code transfers copies to visitors, so apply Sections 4–6 when conveying the covered work. When a modified covered program supports users interacting with it remotely over a computer network, Section 13 also requires a prominent, no-charge offer of Corresponding Source to those users.
 
 Provide the preferred form for modifying the covered work and the applicable scripts and configuration needed to build, install, run, and modify it. For this portfolio that can include the matching Astro, TypeScript and CSS sources, manifests, build instructions, and scripts. Document dependencies and supply authorized replacements for excluded content if needed to build the covered software. A link to the upstream project alone cannot supply source for a modified deployment. Keep deployment credentials and environment secrets out of source distributions.
+
+## File-level policy
+
+Use the following notice for original implementation within the scope table. [SPDX lists this exact identifier](https://spdx.org/licenses/AGPL-3.0-only.html). Retain the separate Section 7 markers on the four files named in [NOTICE](../NOTICE). A header describes the original implementation and leaves embedded personal text, quotations, trademarks, third-party material and their notices under their existing terms.
+
+```text
+Copyright (c) 2026 Hans Valerie (Yoruxyv)
+SPDX-License-Identifier: AGPL-3.0-only
+Original implementation only. See docs/licensing.md for exclusions.
+```
+
+Use line comments for TypeScript, JavaScript, Python and workflow YAML, an ordinary block comment in CSS and line comments inside Astro frontmatter. Keep interpreter, encoding and directive requirements intact. Review provenance and history before crediting a new file. Preserve other authors' notices. Ask the maintainer about uncertain rights before extending attribution.
+
+| Central coverage or exclusion                                                                                                        | Reason                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Package, TypeScript settings, editor schemas and Node version                                                                        | The scope table covers original settings and schemas. Strict JSON and version inputs must remain machine readable.                                                                                                       |
+| [Painting shader](../public/media/painting-shader.glsl)                                                                              | Covered original source served verbatim from public media. Keep its delivery bytes stable.                                                                                                                               |
+| Identity, translations, snapshots, overrides, data and editorial material                                                            | Separate scope as above. Apply a template header only to its implementation.                                                                                                                                             |
+| Tests under fixtures, visual baselines, historical evidence, generated output, dependency lock and vendored files                    | Preserve reviewed bytes, provenance and upstream terms. Test programs outside fixtures carry implementation headers.                                                                                                     |
+| Artwork, fonts, photographs, masks, SVG assets, recordings and compositions                                                          | Consult [asset credits](provenance/evidence-and-credits.md), [music notes](provenance/sound-of-the-night.md) and [third-party notices](../THIRD_PARTY_NOTICES.md). An import never extends a source license to an asset. |
+| Documentation, legal texts, issue templates, Dependabot, scanner and repository housekeeping files outside the listed implementation | Preserve their existing text or format. No additional software license or authorship is inferred from repository membership.                                                                                             |

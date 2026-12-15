@@ -1,7 +1,11 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { mix, spot, rot, clamp, type Point, type Night } from './night-field';
 const { sin, PI } = Math;
 type Paint = string | CanvasGradient;
 export type Brush = ReturnType<typeof makeBrush>;
+/** Borrow the night context and release cached drawing surfaces on host abort. */
 export function makeBrush({ context, sprites, signal }: Night) {
   let ink = context;
   const cache = new Map<string, HTMLCanvasElement>();

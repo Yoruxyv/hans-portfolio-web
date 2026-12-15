@@ -1,7 +1,14 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { observeSize } from '@/shared/observe-size';
 
+/**
+ * Sample the motion preference at reveal time and coalesce layout reads per frame.
+ * Aborting the page signal cancels pending work and disconnects both reveal zones.
+ */
 export function mountNavigation(motion: () => boolean, signal: AbortSignal) {
   const on = listeners(signal);
   const language = document.querySelector<HTMLDetailsElement>('#language-selector');

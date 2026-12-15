@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { isBuiltin } from 'node:module';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
@@ -286,6 +289,10 @@ async function readEdges(
   return edges;
 }
 
+/**
+ * Trace authored dependencies rooted at the project directory and return
+ * diagnostics for forbidden crossings and cycles.
+ */
 export async function boundaryViolations(project = root) {
   const options = readCompilerOptions(project);
   const files = await walk(project);

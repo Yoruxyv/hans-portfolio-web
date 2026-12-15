@@ -32,7 +32,7 @@ npm ci
 npm run dev
 ```
 
-The dev server uses bundled data by default. See the [documentation index](docs/README.md), [content guide](docs/engineering/content-and-sync.md#local-preview-commands) for live data and preview commands, or [Verification and release](docs/operations/verification-and-release.md) for checks and CI.
+The dev server uses bundled data by default. For a first change, start with the [contributor guide](CONTRIBUTING.md) and [subsystem map](docs/architecture/subsystems.md). See the [documentation index](docs/README.md), [content guide](docs/engineering/content-and-sync.md#local-preview-commands) for live data and preview commands, or [Verification and release](docs/operations/verification-and-release.md) for checks and CI.
 
 ## Reuse and feedback
 

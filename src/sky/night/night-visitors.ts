@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners } from '@/shared/listen';
 import type { Brush } from './night-brush';
 import {
@@ -21,6 +24,7 @@ import { bindSkyInput } from './night-input';
 import { remember as record } from '@/sky/core/memories';
 import { cue as playCue } from '@/sky/audio/cues';
 const { sin, cos, PI } = Math;
+/** Coordinate traveller input and drawing against the shared encounter environment. */
 export function visitors(
   env: Environment,
   brush: Brush,

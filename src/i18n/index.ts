@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { localeFromPath, type Locale } from './locales';
 import type { Catalog, MessageKey, Values } from './types';
 
@@ -59,16 +62,19 @@ function message(locale: Locale, key: string) {
   return text;
 }
 
+/** Expand an @i18n: reference in the selected locale and preserve literal copy. */
 export function resolveEditorial(locale: Locale, value: string) {
   return value.startsWith('@i18n:') ? message(locale, value.slice(6)) : value;
 }
 
+/** Replace named placeholders from own properties. Missing keys remain visible. */
 export function interpolate(template: string, values: Values = {}) {
   return template.replace(/\{(\w+)\}/g, (token, key: string) =>
     Object.hasOwn(values, key) ? String(values[key]) : token,
   );
 }
 
+/** Look up a catalog key and interpolate its values as plain text. */
 export function translate(locale: Locale, key: MessageKey, values?: Values) {
   return interpolate(message(locale, key), values);
 }
@@ -83,6 +89,10 @@ const marks = {
 type RichMark = keyof typeof marks;
 const richMarks: Readonly<Record<string, RichMark>> = marks;
 
+/**
+ * Split approved marks into renderable parts before interpolating values.
+ * Consumers render the resulting text through Astro escaping.
+ */
 export function richText(locale: Locale, key: MessageKey, values?: Values) {
   const template = message(locale, key);
   const parts: {
@@ -107,6 +117,7 @@ export function richText(locale: Locale, key: MessageKey, values?: Values) {
   return parts;
 }
 
+/** Map stable classification keys to translated archive filter labels. */
 export function categoryLabel(
   locale: Locale,
   category: 'code' | 'documentation' | 'localization',
@@ -119,6 +130,11 @@ export function categoryLabel(
   return translate(locale, keys[category]);
 }
 
+/**
+ * Bind copy, number and date helpers to a route for one static render.
+ * @param pathname - Request pathname including the deployment prefix.
+ * @param base - Astro base path shared with the locale routes.
+ */
 export function pageLanguage(pathname: string, base: string) {
   const locale = localeFromPath(pathname, base);
   return {

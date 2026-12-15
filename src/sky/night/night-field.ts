@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { remember } from '@/sky/core/memories';
 export type Point = { x: number; y: number };
 export type Arc = { start: Point; control: Point; end: Point };
@@ -51,6 +54,7 @@ export const curve = (a: Point, b: Point, bend: number) => ({
   control: spot(mixPt(a, b, 0.5), bend, rot(a, b) + Math.PI / 2),
   end: b,
 });
+/** Sample the quadratic arc at normalized progress t, independent of frame rate. */
 export function bezier(path: Arc, t: number) {
   return mixPt(mixPt(path.start, path.control, t), mixPt(path.control, path.end, t), t);
 }
@@ -79,6 +83,9 @@ export const travelers = [
   'lantern-jelly',
 ] as const;
 export type Discovery = (typeof travelers)[number] | 'last-swallow' | 'answering-star';
+/**
+ * Dispatch the discovery and update eligible Atlas slots. The letter has its own final fold.
+ */
 export function complete(discovery: Discovery) {
   if (discovery === 'last-swallow') remember(6 /* Swallow */);
   else if (discovery === 'answering-star') remember(7 /* Answer */);

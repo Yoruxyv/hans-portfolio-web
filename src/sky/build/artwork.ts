@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import provenance from '@/content/provenance.json';
 import { media } from '@/shared/media';
 
@@ -61,6 +64,7 @@ type Segment = [Vertex, Vertex] | [Vertex, Vertex, Vertex];
 
 // Sample one contour for both the visible stroke and its moving motes. Doing
 // this at build time keeps curve flattening off the pointer-up critical path.
+/** Sample a continuous path for the painting. The segment count must divide 48. */
 export function filament(start: Vertex, ...segments: Segment[]) {
   const samples: number[] = [];
   const steps = 48 / segments.length;

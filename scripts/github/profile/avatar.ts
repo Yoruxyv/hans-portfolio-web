@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { githubAccount } from '@/profile/identity';

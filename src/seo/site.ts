@@ -1,5 +1,12 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { languages, locales, type Locale } from '#portfolio-locales';
 
+/**
+ * Normalize the canonical directory URL. Reject non-HTTPS origins, credentials,
+ * queries and fragments before composing public metadata.
+ */
 export function canonicalHome(
   value = process.env.PORTFOLIO_CANONICAL_URL ?? 'https://yoruxyv.dev/',
 ) {
@@ -20,6 +27,7 @@ export function canonicalHome(
   return home;
 }
 
+/** Prefer the configured deployment prefix and fall back to the canonical path. */
 export function releaseBase() {
   return process.env.PORTFOLIO_BASE ?? canonicalHome().pathname;
 }
@@ -31,6 +39,7 @@ export const socialImage = {
   height: 630,
 } as const;
 
+/** Preserve the original English card URL and derive other filenames from locale paths. */
 export function socialImageFor(locale: Locale) {
   return {
     ...socialImage,
@@ -48,6 +57,7 @@ export const localizedPages = languages.map((locale) => ({
   image: socialImageFor(locale).file,
 }));
 
+/** Resolve locale routes relative to the canonical home directory. */
 export function localizedUrls(home = canonicalHome()) {
   return localizedPages.map((page) => ({
     ...page,

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import { verified } from '@/sky/core/verified';
 import { cue, preference } from './cues';
@@ -10,6 +13,12 @@ type Load = () => Promise<{
   mix: (ctx: AudioContext, create: typeof environment, verify: typeof verified) => Mix;
 }>;
 
+/**
+ * Bind one scene's listening controls and defer mix creation until interaction.
+ * @param load - Imports only this scene's recording and mix definitions.
+ * @param initial - Scene selection before the first change.
+ * @param signal - Visit lifetime. Abort also closes the scene device.
+ */
 export function soundControl(
   load: Load,
   initial: number,

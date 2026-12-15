@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { mix, at } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin } = Math;
+/** Bind wing deformation and constellation drawing to the encounter brush. */
 export function makeRay(brush: Brush) {
   const { layerAt, dot, stroke, slash, glow, ribbon, shape, ramp, diamond, halo } =
     brush;

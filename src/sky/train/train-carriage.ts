@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   type View,
   type Brush,
@@ -15,6 +18,7 @@ import {
   max,
 } from './train-paint';
 // The near verge moves faster than the wires. Tile both to avoid jumps.
+/** Paint the reusable foreground strip incrementally in the window coordinate system. */
 export function* verge(g: Brush, { W, H, D, U }: View) {
   const r = rng(173);
   g.scale(D, D);
@@ -46,6 +50,7 @@ export function* verge(g: Brush, { W, H, D, U }: View) {
   g.fillRect(0, -H * 0.08, W, H * 0.08);
   return g.canvas;
 }
+/** Draw the wire layer independently from the faster foreground strip. */
 export function wires(c: Brush, { W, H, U }: View, t: number) {
   // Once the train leaves the station the overhead lines slip out of view.
   const step = max(W * 0.94, H * 1.34),
@@ -71,6 +76,7 @@ export function wires(c: Brush, { W, H, U }: View, t: number) {
     c.restore();
   }
 }
+/** Generate the rain sheet independently of the selected coast. */
 export function* droplets(g: Brush, view: View) {
   const { W, H, D, U } = view;
   const r = rng(651);

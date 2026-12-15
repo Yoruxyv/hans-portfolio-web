@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 export const labelMetadata = {
   enhancement: ['a2eeef', 'New functionality or improvement'],
   bug: ['d73a4a', 'Something is not working correctly'],
@@ -83,6 +86,7 @@ type Context = {
   payload: { pull_request: { number: number; changed_files: number; title: string } };
 };
 
+/** Consider both sides of renames and remove only labels owned by this automation. */
 export function labelChanges(title: string, files: File[], current: Set<string>) {
   const type = /^([a-z]+)(?:\([a-z0-9/-]+\))?!?: /.exec(title)?.[1] ?? '';
   const feature = categories.get(type);
@@ -104,6 +108,7 @@ export function labelChanges(title: string, files: File[], current: Set<string>)
   };
 }
 
+/** Create missing managed labels and reconcile their metadata in the target repository. */
 export async function reconcileLabels({
   github,
   repo,
@@ -153,6 +158,7 @@ function status(error: unknown) {
     : undefined;
 }
 
+/** Reject incomplete file inventories before changing labels on the event's pull request. */
 export async function applyLabels({
   github,
   context,

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 // Produced by scripts/media/generate-painting-depth.ts from the traced contours.
 export const depthMaskFile = 'painting-depth.png';
 export const depthMask = {

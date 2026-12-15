@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import { githubAccount } from '@/profile/identity';
 
@@ -132,6 +135,9 @@ export function orderRepositories(repositories: Repository[]): Repository[] {
     .sort((a, b) => b.stars - a.stars || compareText(a.id, b.id));
 }
 
+/**
+ * Count each pull once overall and once in each applicable category. Category totals can overlap.
+ */
 export function summarize(repositories: Repository[]) {
   const pulls = repositories.flatMap((repository) => repository.pulls);
   return {
@@ -148,6 +154,7 @@ export function summarize(repositories: Repository[]) {
   };
 }
 
+/** Compose a GitHub link from already validated owner and repository segments. */
 export function repositoryUrl(repository: { owner: string; name: string }): string {
   return `https://github.com/${repository.owner}/${repository.name}`;
 }

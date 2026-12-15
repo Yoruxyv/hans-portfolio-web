@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import { publicLink, text } from '@/content/editorial-schema';
 import authored from '@/content/stories.json';
@@ -69,6 +72,7 @@ export const contributionStoriesSchema = z.strictObject({
   stories: z.array(story),
 });
 
+/** Validate authored story records before rendering their evidence. */
 export function parseContributionStories(input: unknown) {
   const result = contributionStoriesSchema.safeParse(input);
   if (!result.success)

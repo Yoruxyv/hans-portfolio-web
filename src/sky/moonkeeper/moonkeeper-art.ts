@@ -1,5 +1,9 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { cos, sin, PI, max, smooth, type Sky } from './moonkeeper-motion';
 
+/** Borrow the stage, reflection buffer and verified atlas for one sky model. */
 export function painter(
   c: CanvasRenderingContext2D,
   mirror: CanvasRenderingContext2D,

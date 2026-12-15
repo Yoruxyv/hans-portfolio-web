@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import type { Setup, Package } from './experience';
 import type { LaunchStar } from '@/sky/painting/painting';
@@ -12,7 +15,12 @@ const scenes: Record<string, () => Promise<Module>> = {
   'wind-dialog': () => import('@/sky/wind/wind'),
   'moonkeeper-dialog': () => import('@/sky/moonkeeper/moonkeeper'),
 };
-// Successful responses belong to this localized dialog. A visit owns its own signal.
+/**
+ * Wire one localized shell to its resource cache and retry control.
+ * @param launch - Hands released artwork to the longer-lived painting.
+ * @param lifetime - Page signal owning the cache and successful stylesheet.
+ * @returns A starter to call after opening, or undefined for an unsupported shell.
+ */
 export function bindExperience(
   dialog: HTMLDialogElement,
   button: HTMLButtonElement,
@@ -60,6 +68,7 @@ export function bindExperience(
     cached?.clear?.();
     visit = new AbortController();
     const { signal } = visit;
+    // Imports can finish after close and reopen. The signal distinguishes two visits to the same open dialog.
     const active = () => !signal.aborted && dialog.open;
     const fail = () => {
       if (!active()) return;

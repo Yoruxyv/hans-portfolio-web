@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { localePath, type Locale } from '@/i18n/locales';
@@ -25,7 +28,11 @@ export const sceneNames = [
   'atlas',
 ] as const;
 
-// Generate the endpoint and its integrity attribute from the same localized markup.
+/**
+ * Render the selected scene under its locale URL for static delivery.
+ * Regenerate the endpoint and shell together after whitespace changes.
+ * @returns Markup, a short URL fingerprint and full Fetch integrity metadata.
+ */
 export async function sceneContent(name: keyof typeof scenes, locale: Locale) {
   const container = await AstroContainer.create();
   const request = new Request(

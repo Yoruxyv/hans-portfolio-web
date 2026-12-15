@@ -1,5 +1,9 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { expect, type Locator } from '@playwright/test';
 
+/** Assert keyboard focus on the painted pane within one CSS pixel of its center. */
 export async function expectVillageFocus(button: Locator) {
   await expect(button).toBeFocused();
   const focus = await button.evaluate((el) => {
@@ -39,8 +43,10 @@ export async function expectVillageFocus(button: Locator) {
   expect(Math.hypot(focus.dx, focus.dy)).toBeLessThan(1);
 }
 
-// The painting continuously translates the village, so a stationary bounding
-// box is not a prerequisite for a real pointer click.
+/**
+ * Hit-test and click the current center with a real pointer. Waiting for a
+ * stationary bounding box would stall while the painting translates the village.
+ */
 export async function clickVillageWindow(button: Locator) {
   await expect(button).toBeVisible();
   await expect(button).toBeEnabled();

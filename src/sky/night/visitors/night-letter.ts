@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { at, phase } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin } = Math;
+/** Bind localized letter artwork and its fold sequence to the lower-sky brush. */
 export function makeLetter(brush: Brush, lang: string) {
   const { layerAt, dot, slash, glow, shape, ramp, diamond, stamp } = brush;
   function plane() {

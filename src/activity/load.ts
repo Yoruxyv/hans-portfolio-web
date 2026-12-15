@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { projectSelections } from '@/projects/definition';
@@ -9,6 +12,10 @@ import {
   type RecentMerge,
 } from './model';
 
+/**
+ * Return no feed in fixture mode. A required live observation must validate
+ * before a sorted copy of its items can be displayed.
+ */
 export async function loadActivity(
   requireLive: boolean,
   read = () => readFile(resolve('src/activity/live.json'), 'utf8'),

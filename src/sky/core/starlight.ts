@@ -1,6 +1,9 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 export const colors = ['239,212,139', '192,216,255', '244,241,220'] as const;
 
-// A canvas can be refused by the browser even when the API is present.
+/** Return null for both refused contexts and browsers that throw on acquisition. */
 export function context2D(canvas: HTMLCanvasElement) {
   try {
     return canvas.getContext('2d');
@@ -10,6 +13,12 @@ export function context2D(canvas: HTMLCanvasElement) {
 }
 
 // Budget the surface independently of screen density on high-DPI devices.
+// Scaling both axes by r costs r² times the CSS area.
+/**
+ * Cap the backing scale for a positive CSS width and height.
+ * @param pixels - Area available to this surface after other allocations.
+ * @param limit - Maximum scale even on a denser display.
+ */
 export function pixelRatio(
   width: number,
   height: number,
@@ -20,6 +29,7 @@ export function pixelRatio(
 }
 
 // Assigning even an unchanged dimension clears the backing store.
+/** Resize in CSS units times ratio, preserving pixels if neither dimension changes. */
 export function sizeCanvas(
   canvas: HTMLCanvasElement,
   width: number,
@@ -33,6 +43,10 @@ export function sizeCanvas(
 }
 
 // Shared by the sky and the Nursery. Rasterize once, then vary size and intensity.
+/**
+ * Rasterize a reusable glow from a comma-separated RGB triple.
+ * Return null if the backing canvas is unavailable.
+ */
 export function makeSprite(color: string, glint: boolean) {
   const sprite = document.createElement('canvas');
   sprite.width = sprite.height = 64;

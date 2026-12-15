@@ -1,7 +1,11 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { verified } from '@/sky/core/verified';
 import { tracks } from './train-recordings';
 import type { environment } from '@/sky/audio/environment';
 
+/** Create the carriage and weather mix on the scene device using verified clips. */
 export function mix(
   ctx: AudioContext,
   create: typeof environment,

@@ -1,9 +1,13 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { bindDialog } from '@/browser/dialogs';
 import { remember } from '@/sky/core/memories';
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from '@/sky/experience/experience';
 import { windArt } from './wind-art';
 
+/** Mount the bells and invitation artwork using the visit bitmap and sound control. */
 export function mount({ scene, signal, dialog, still, ink, control }: Visit) {
   if (!ink || !control) throw Error('Incomplete scene');
   function need<T extends Element>(el: T | null): T {

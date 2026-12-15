@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { verified } from '@/sky/core/verified';
 import bird from './environment/bird.mp3?url&no-inline';
 import bugs from './environment/bugs.mp3?url&no-inline';
@@ -25,6 +28,12 @@ type Recording = readonly [
   rms: number,
 ];
 export type Source = AudioBufferSourceNode | OscillatorNode;
+/**
+ * Build the shared recording layer on a scene-owned context.
+ * @param exclusive - Scene recordings keyed separately from bird and bugs.
+ * @param maxSeconds - Reject decoded clips exceeding this duration.
+ * @param verify - Fetch implementation enforcing origin, digest and cancellation.
+ */
 export function environment<K extends string>(
   verify: typeof verified,
   ctx: AudioContext,

@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { mix, mixPt, at, rot } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin, cos } = Math;
+/** Bind the kite and its wind-driven motion to the encounter brush. */
 export function makeKite(brush: Brush) {
   const { layerAt, dot, slash, glow, ribbon, shape, ramp, diamond, halo } = brush;
   function kite(t: number, z: number, hover: boolean) {

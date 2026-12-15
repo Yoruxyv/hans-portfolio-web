@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
@@ -34,6 +37,10 @@ function readSource(source: string) {
   }
 }
 
+/**
+ * Temporarily move only the recognized Noble feed during dependency setup.
+ * Restore it in finally even when the installer rejects.
+ */
 export async function isolateMicrosoftAptSource(
   install: () => Promise<void>,
   source = microsoftSource,

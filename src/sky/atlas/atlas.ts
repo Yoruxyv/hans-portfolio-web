@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners, onAbort } from '@/shared/listen';
 import type { Visit } from '@/sky/experience/experience';
 import { progress, write, fallback } from '@/sky/core/memories';
@@ -57,6 +60,7 @@ function animate(
   };
 }
 
+/** Bind folio navigation to this clone. Commit read state on visible page render. */
 export function mount({ scene, dialog, opener, signal, still }: Visit) {
   opener.classList.remove('first');
   const on = listeners(signal);
@@ -170,6 +174,10 @@ export function mount({ scene, dialog, opener, signal, still }: Visit) {
       write(pages);
     }
   }
+  /**
+   * Stage both sides of the fold without marking the destination as read.
+   * The cover precedes page zero and has index -1.
+   */
   function startTurn(to: number) {
     const a = Math.min(current, to),
       b = Math.max(current, to),

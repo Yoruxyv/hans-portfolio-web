@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { clamp, lang, type Night, type Point } from './night-field';
 import type { Opening } from './night-openings';
 function byId(id: string) {
@@ -118,6 +121,7 @@ export const starNames = (
   } as const
 )[lang];
 
+/** Attach accessible encounter controls to the host layer for its lifetime. */
 export function makeControls({ layer, signal }: Night) {
   const aux = <K extends 'button' | 'div'>(tag: K) => {
     const n = document.createElement(tag);
@@ -148,6 +152,7 @@ export function makeControls({ layer, signal }: Night) {
 
   return { air, blue, status };
 }
+/** Create the focusable sky target and tie its removal to the supplied signal. */
 export function makeCue(signal: AbortSignal) {
   let cuePos = '';
   const cue = document.createElement('button');

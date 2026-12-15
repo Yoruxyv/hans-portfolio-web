@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 
 export const profiles = ['desktop', 'mobile'] as const;
@@ -25,6 +28,10 @@ const report = z.object({
   }),
 });
 
+/**
+ * Check distinct reports for one profile and URL before evaluating scores.
+ * Malformed evidence throws separately from a valid below-budget result.
+ */
 export function evaluateAudits(
   raw: unknown[],
   profile: (typeof profiles)[number],

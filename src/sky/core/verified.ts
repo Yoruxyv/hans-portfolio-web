@@ -1,4 +1,13 @@
-// Only fingerprinted, same-origin content may supply a scene or its textures.
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
+/**
+ * Fetch one integrity-checked same-origin resource without following redirects.
+ * @param integrity - Fetch integrity metadata from the matching build or asset table.
+ * @param signal - Cancels the transfer and subsequent body consumption.
+ * @returns A successful response whose body the caller still needs to consume.
+ * @throws For absent metadata, transport or integrity failures, abort or non-2xx status.
+ */
 export async function verified(
   url: string | undefined,
   integrity: string | undefined,

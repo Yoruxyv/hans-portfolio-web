@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Hans Valerie (Yoruxyv)
+# SPDX-License-Identifier: AGPL-3.0-only
+# Original implementation only. See docs/licensing.md for exclusions.
 """Reproduce the checked-in responsive artwork from the canonical JPEG."""
 
 import hashlib
@@ -9,10 +12,28 @@ from PIL import Image, __version__, _avif, features
 
 
 def sha256(data):
+    """Hashes exact file or color-profile bytes for manifest comparison.
+
+    Args:
+        data: Raw bytes without text decoding or normalization.
+
+    Returns:
+        The lowercase hexadecimal SHA-256 digest.
+    """
     return hashlib.sha256(data).hexdigest()
 
 
 def main():
+    """Rebuilds the approved AVIF files using the recorded encoder stack.
+
+    All renditions must match before the first write. A filesystem failure
+    during publication can still leave only some files replaced.
+
+    Raises:
+        ValueError: Source properties or encoded outputs differ from provenance.
+        RuntimeError: Pillow or its codec versions differ from the recorded build.
+        OSError: A source cannot be read or an output cannot be written.
+    """
     root = Path(__file__).resolve().parents[2]
     data = json.loads((root / "src/content/provenance.json").read_text(encoding="utf-8"))
     artwork = data["artwork"]

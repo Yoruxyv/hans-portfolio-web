@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -36,6 +39,7 @@ const prReleaseFiles = new Map(
 const artifactNames = new Set([...prelaunchFiles.values(), ...prReleaseFiles.values()]);
 type RenderedInventory = { urls: string[]; localFiles: string[] | null };
 
+/** Return only recognized nonempty release targets under the supplied directory. */
 export function checkedArtifactFiles(directory: string) {
   const files = new Set(
     globSync('**/*', { cwd: directory }).map((path) => path.replaceAll('\\', '/')),
@@ -48,6 +52,7 @@ export function checkedArtifactFiles(directory: string) {
   );
 }
 
+/** Separate URLs eligible for local artifact checks from the remaining network targets. */
 export function planPrelaunchScan(
   urls: string[],
   inventory: RenderedInventory | undefined,
@@ -80,6 +85,9 @@ function recentObservation(value: unknown, now: number) {
   return age >= -observationClockSkew && age <= dailyInventoryAge;
 }
 
+/**
+ * Strip fragments from credential-free HTTPS links. Return undefined for rejected input.
+ */
 export function normalizeUrl(value: string) {
   if (!/^https:\/\//i.test(value)) return;
   const url = URL.parse(value);
@@ -88,11 +96,13 @@ export function normalizeUrl(value: string) {
   return url.href;
 }
 
+/** Deduplicate and sort head URLs absent from the comparison inventory. */
 export function introducedUrls(base: string[], head: string[]) {
   const previouslyChecked = new Set(base);
   return [...new Set(head)].filter((url) => !previouslyChecked.has(url)).sort();
 }
 
+/** Combine source changes with rendered candidates when rendering changed. */
 export function planPrScan(
   before: string[],
   after: string[],
@@ -122,6 +132,7 @@ function canonicalUrls(value: unknown): value is string[] {
   );
 }
 
+/** Validate a rendered URL inventory against the expected revision and build mode. */
 export function renderedInventory(
   document: unknown,
   revision: string,
@@ -162,6 +173,7 @@ function validArtifactFiles(value: unknown): value is string[] {
 }
 
 type Finding = { url: string; status: { code?: number; text: string } };
+/** Separate definitive missing pages from transient or inconclusive checks. */
 export function classifyLink(status: Finding['status'], timedOut = false) {
   const { code, text } = status;
   if (code === 404 || code === 410) return 'broken';
@@ -310,6 +322,7 @@ function scan(binary: string, urls: string[]) {
   return classifyReport(report, urls.length, result.status);
 }
 
+/** Reconcile Lychee output against the expected URL count and scanner exit code. */
 export function classifyReport(report: unknown, expected: number, exitCode: number) {
   if (exitCode !== 0 && exitCode !== 2) throw new Error('Lychee scanner failed.');
   if (!record(report)) throw new Error('Malformed Lychee report.');

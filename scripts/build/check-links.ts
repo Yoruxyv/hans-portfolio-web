@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
@@ -5,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { siteBase } from './site-base';
 import { localizedPages } from '@/seo/site';
 
+/** Collect descendant elements including the otherwise inert contents of templates. */
 export function nodes(
   node: DefaultTreeAdapterTypes.Node,
 ): DefaultTreeAdapterTypes.Element[] {

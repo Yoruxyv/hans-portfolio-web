@@ -1,4 +1,7 @@
 ---
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import '@/styles/portfolio.css';
 import '@/styles/chinese.css';
@@ -24,6 +27,10 @@ import { painting, paintingSrcset } from '@/sky/build/artwork';
 import Head from '@/seo/Head.astro';
 import { pageLanguage } from '@/i18n/index';
 import LocalizedText from './LocalizedText.astro';
+/**
+ * Compose a locale document at build time. Keep snapshot reads in frontmatter
+ * and pass only rendered data to the page controllers.
+ */
 const { locale, t, date, number } = pageLanguage(
   Astro.url.pathname,
   import.meta.env.BASE_URL,

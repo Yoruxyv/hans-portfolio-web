@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { readdirSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -31,6 +34,7 @@ const owner = (value: string) =>
     ? value.split('/').slice(0, 2).join('/')
     : value.split('/')[0];
 
+/** Collect candidate source paths recursively while skipping ignored directories. */
 export async function walk(dir: string): Promise<string[]> {
   const files = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -194,6 +198,7 @@ function astroNodeReferences(node: AstroNode, text: string, bytes: Buffer) {
   return [];
 }
 
+/** Parse source text using its filename to distinguish Astro and script syntax. */
 export function moduleReferencesIn(text: string, file: string): Reference[] {
   if (extname(file) !== '.astro') return syntaxReferences(text, file, 0, false);
   const { ast } = parse(text, { position: true });
@@ -207,6 +212,7 @@ export function moduleReferencesIn(text: string, file: string): Reference[] {
   return result;
 }
 
+/** Extract module specifiers from the supplied source using its file format. */
 export function importsIn(text: string, file: string): ImportEdit[] {
   return moduleReferencesIn(text, file).flatMap(({ start, end, value, attribute }) =>
     value !== undefined && !attribute ? [{ start, end, value }] : [],
@@ -230,6 +236,10 @@ function explicitPath(value: string, file: string, project: string) {
     : resolve(dirname(file), value);
 }
 
+/**
+ * Resolve from the importing file and require exact local path casing.
+ * Unresolved local references return undefined even on case-insensitive hosts.
+ */
 export function moduleResolution(
   value: string,
   file: string,
@@ -245,11 +255,18 @@ export function moduleResolution(
   return exactFile(explicit, project) ? explicit : undefined;
 }
 
+/**
+ * Strip the resource suffix for lookup while retaining the original import for rewriting.
+ */
 export function withoutSpecifierSuffix(specifier: string) {
   const match = /[?#]/.exec(specifier.slice(1));
   return match ? specifier.slice(0, match.index + 1) : specifier;
 }
 
+/**
+ * Preserve resource suffixes while choosing the canonical import spelling.
+ * @throws If a target cannot be resolved or the rewrite changes its identity.
+ */
 export function canonicalSpecifier(
   specifier: string,
   file: string,
@@ -285,6 +302,9 @@ export function canonicalSpecifier(
   return canonical + suffix;
 }
 
+/**
+ * Load TypeScript resolution settings from the supplied project root or fail on configuration errors.
+ */
 export function readCompilerOptions(project: string) {
   const config = ts.getParsedCommandLineOfConfigFile(
     join(project, 'tsconfig.json'),
@@ -300,6 +320,11 @@ export function readCompilerOptions(project: string) {
   return config.options;
 }
 
+/**
+ * Compare authored imports against the configured project resolution.
+ * @param mode - Only --fix writes. Check mode rejects outstanding rewrites.
+ * @returns The count of changed files on successful completion.
+ */
 export async function normalize(
   mode: '--preview' | '--fix' | '--check',
   files?: string[],

@@ -1,4 +1,7 @@
 ---
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { Buffer } from 'node:buffer';
 import TechnologyIcon from './TechnologyIcon.astro';
 import dartKnockout from './brands/dart-knockout.svg?raw';
@@ -6,6 +9,7 @@ import flutterWhite from './brands/flutter-white.svg?raw';
 import { pageLanguage } from '@/i18n/index';
 const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
 
+/** Render technologies in catalog order, keeping labels available alongside the marks. */
 interface Props {
   technologies: readonly string[];
 }

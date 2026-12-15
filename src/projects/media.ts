@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -50,6 +53,7 @@ const publicImages = new Set(
 export const sha256 = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex');
 
+/** Inspect encoded screenshot bytes before comparing them with provenance. */
 export async function screenshotFacts(bytes: Buffer) {
   const { format, width, height, hasAlpha, pages } = await sharp(bytes, {
     limitInputPixels: screenshotPixelLimit,
@@ -85,6 +89,9 @@ async function readScreenshot(
   return bytes;
 }
 
+/**
+ * Include the Git blob header so a local screenshot can be compared to its upstream object ID.
+ */
 export function gitBlobSha(actual: Buffer) {
   return createHash('sha1')
     .update(`blob ${actual.length}\0`)
@@ -156,6 +163,10 @@ async function validateInventory(
     );
 }
 
+/**
+ * Check screenshot records against the source directory and public media.
+ * @throws If files or derived metadata disagree with the manifest.
+ */
 export async function validateProjectMedia(
   manifest = projectScreenshots,
   shotsDirectory = projectMediaDirectory,

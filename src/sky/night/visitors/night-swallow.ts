@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Wing, Frame, Point, Link, Reply, Arc } from '../night-field';
 import {
   clamp,
@@ -14,6 +17,7 @@ import {
 } from '../night-field';
 import type { Brush } from '../night-brush';
 const { sin, cos, PI } = Math;
+/** Plan swallow paths against live pointer position and available flight clearance. */
 export function makeFlights(
   brush: Brush,
   view: Frame,

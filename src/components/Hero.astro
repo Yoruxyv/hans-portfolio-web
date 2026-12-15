@@ -1,4 +1,7 @@
 ---
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 // AGPL-3.0-only with Section 7(b) and 7(c) terms. See the repository NOTICE.
 import { localizedProfile } from '@/profile/editorial';
 import {
@@ -14,6 +17,7 @@ import {
 } from '@/sky/build/artwork';
 import VillageWindow from '@/sky/village/VillageWindow.astro';
 import { media } from '@/shared/media';
+/** Use the total number of merged pulls across repositories, counting each pull once. */
 interface Props {
   total: number;
 }

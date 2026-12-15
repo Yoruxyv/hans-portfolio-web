@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -48,6 +51,7 @@ const config = (allowIndexing: boolean) => ({
 export const sha256 = (bytes: Uint8Array) =>
   createHash('sha256').update(bytes).digest('hex');
 
+/** Reject arrays and null before copying an untrusted JSON object's own entries. */
 export function object(value: unknown): Record<string, unknown> {
   assert(
     value && typeof value === 'object' && !Array.isArray(value),
@@ -56,6 +60,7 @@ export function object(value: unknown): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value));
 }
 
+/** Reject stale release observations using an epoch-millisecond reference clock. */
 export function assertFresh(observations: string[], now = Date.now()) {
   for (const timestamp of observations) {
     const age = now - Date.parse(timestamp);
@@ -187,6 +192,7 @@ function manifest(
   return { revision, observations, avatarSha256, pageSha256, allowIndexing, files };
 }
 
+/** Assemble the static deployment and manifest for the specified source revision. */
 export function packageRelease(
   dist: string,
   directory: string,
@@ -215,6 +221,10 @@ export function packageRelease(
   return release;
 }
 
+/**
+ * Reconstruct the release from disk for the expected revision. Any manifest
+ * mismatch rejects the artifact before deployment.
+ */
 export function verifyRelease(directory: string, revision: string) {
   const stored = readFileSync(join(directory, 'manifest.json'), 'utf8');
   const metadata = object(JSON.parse(stored));

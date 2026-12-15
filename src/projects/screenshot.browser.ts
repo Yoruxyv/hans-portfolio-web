@@ -1,7 +1,11 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
 import { bindDialog } from '@/browser/dialogs';
 
+/** Connect screenshot triggers to the shared viewer until page teardown. */
 export function mountLightbox(signal: AbortSignal) {
   const dialog = byId('project-lightbox');
   const close = byId('lightbox-close');

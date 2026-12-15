@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   type Point,
   type View,
@@ -10,9 +13,15 @@ import {
   min,
   max,
 } from './train-paint';
+/** Map the starting ordinate to a stop using the window height in the same units. */
 export function zone(q: Point, H: number) {
   return q.y / H < 0.411 ? 1 : q.y / H < 0.628 ? 2 : 3;
 }
+/**
+ * Interpolate into a seeded trail and retain its first sample when trimming.
+ * @param U - Drawing scale for spacing thresholds.
+ * @returns Accepted distance in CSS pixels, or zero for jitter or an empty trail.
+ */
 export function extend(trail: Point[], p: Point, U: number) {
   const q = trail.at(-1);
   if (!q) return 0;
@@ -28,6 +37,11 @@ export function extend(trail: Point[], p: Point, U: number) {
   if (trail.length > 640) trail.splice(1, trail.length - 640);
   return d;
 }
+/**
+ * Select the loop destination only for a sufficiently closed stroke with area.
+ * @param length - Accumulated travel including samples dropped from the trail.
+ * @returns Zero for no stroke, otherwise the loop or starting zone.
+ */
 export function destination(trail: Point[], length: number, { W, H }: View) {
   const q = trail[0],
     end = trail.at(-1);
@@ -43,6 +57,7 @@ export function destination(trail: Point[], length: number, { W, H }: View) {
     : 0;
   return abs(area) > min(W, H) ** 2 * 0.015 ? 4 : zone(q, H);
 }
+/** Generate an inward flight from a tap in window coordinates. */
 export function tapFlight(q: Point, { W, H }: View) {
   const trail: Point[] = [];
   const flip = q.x > W * 0.5 ? -1 : 1;
@@ -55,6 +70,7 @@ export function tapFlight(q: Point, { W, H }: View) {
   }
   return trail;
 }
+/** Construct a closed gesture scaled to the shorter side of the glass. */
 export function loop({ W, H }: View) {
   const trail: Point[] = [];
   const z = min(W, H) * 0.236;

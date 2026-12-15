@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import rail from './recordings/rail.mp3?url&no-inline';
 import pane from './recordings/pane.mp3?url&no-inline';
 import tide from './recordings/tide.mp3?url&no-inline';

@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Palette } from './timbre';
 
 // The cover settles last. A page starts at the outer edge and folds inward.
+/** Schedule the cover when opening is true or a single page turn otherwise. */
 export function book({ brush, cloth, fibres }: Palette, opening: boolean) {
   const at = opening ? 0.3 : 0,
     d = opening ? 0.56 : 0.64,

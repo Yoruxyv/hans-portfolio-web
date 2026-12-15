@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { sequence } from '@/shared/sequence';
 import type { Form, Point } from './nursery-formation';
 import { colors, makeSprite } from '@/sky/core/starlight';
@@ -6,6 +9,7 @@ export const dustCount = 144;
 const origin = { x: 0, y: 0 };
 
 type Dust = (Point & { vx: number; vy: number; depth: number; goal?: Point })[];
+/** Seed a repeatable field for a new visit. The animation mutates this array. */
 export function makeDust(): Dust {
   // Two banks of dust and a thinner veil across the whole field.
   const sample = sequence(731);
@@ -21,6 +25,9 @@ export function makeDust(): Dust {
   });
 }
 
+/**
+ * Advance particles in place using a scaled simulation step and field width/height ratio.
+ */
 export function moveDust(
   dust: Dust,
   dt: number,
@@ -61,6 +68,7 @@ export function moveDust(
 
 // The contour belongs to the artwork. Give the visitor's own stroke the same
 // inertia as the stardust, with a different destination for each point.
+/** Combine gesture samples and the selected form in the current field dimensions. */
 export function weave(
   dust: Dust,
   form: Form,
@@ -87,6 +95,7 @@ export function weave(
   }
 }
 
+/** Reuse a canvas context and mutable dust field for successive frames. */
 export function fieldPainter(ctx: CanvasRenderingContext2D, dust: Dust) {
   const warm = makeSprite(colors[0], true),
     cool = makeSprite(colors[1], true);

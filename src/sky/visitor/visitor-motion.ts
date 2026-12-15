@@ -1,8 +1,12 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 // World units use a 900-unit tall window regardless of the viewport density.
 const { min, max, sin, cos, hypot, pow, abs, PI: pi } = Math;
 const petDuration = 1.42;
 export const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
 export const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+/** Ease between distinct thresholds a and b, clamping progress outside the interval. */
 export function smooth(a: number, b: number, x: number) {
   const u = clamp((x - a) / (b - a));
   return u * u * (3 - 2 * u);
@@ -14,6 +18,7 @@ type Body = Partial<Record<Joint | `${Joint}V`, number>>;
 // Positions are measured from the middle of the window. Paw, chest and
 // muzzle offsets use kitten space relative to the sill. K is its display
 // scale, R the half-width of the frame and W the width of the whole scene.
+/** Create independent animation state for one room, isolated from previous visits. */
 export function visitorMotion() {
   const lamp = { x: 0, y: 0, xV: 0, yV: 0 },
     aim = { x: 0, y: 0 },

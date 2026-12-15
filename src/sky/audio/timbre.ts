@@ -1,4 +1,7 @@
-// One short grain shared by the voices in this listening session.
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
+/** Allocate the reusable noise source at the device sample rate. */
 export function grain(ctx: AudioContext) {
   const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const samples = noise.getChannelData(0);
@@ -6,6 +9,10 @@ export function grain(ctx: AudioContext) {
   return noise;
 }
 
+/**
+ * Schedule synthesis relative to start in audio-context seconds.
+ * Direction controls stereo travel. The caller owns the output bus.
+ */
 export function palette(
   ctx: AudioContext,
   bus: GainNode,

@@ -135,3 +135,22 @@ PR metadata can explain an otherwise ambiguous diff during review. The xDSL desc
 The feed uses only projects with `recentWork` enabled. It checks labels, title markers and changed paths to exclude automated dependency, release and deployment-only work. It takes activity from recorded merges, with separate history and eligibility from the external contribution archive. The timeline shows the GitHub PR title and link, with recognized Conventional Commit prefixes displayed as activity labels. A valid empty snapshot displays an explicit empty state. Fixture builds omit the live section. Missing or stale production snapshots fail live verification. Public events can arrive with a delay, and the UTC sync timestamp records the last successful observation. [GitHub public events API](https://docs.github.com/en/rest/activity/events?apiVersion=2026-03-10)
 
 Run `npm run sync:activity` to recompute just the recent feed using a fresh verified profile snapshot. It shares the authenticated API client and atomic publication with the other acquisition commands.
+
+## Snapshot handoff
+
+```mermaid
+flowchart LR
+  API[Authenticated GitHub client] --> Search[Search and classify external merges]
+  API --> Profile[Observe approved account and projects]
+  API --> Activity[Check public events against PR details]
+  Search --> C[Contribution snapshot]
+  Profile --> P[Profile snapshot and avatar]
+  P --> Activity
+  Activity --> A[Activity snapshot]
+  C --> Build[Live Astro build]
+  P --> Build
+  A --> Build
+  Build --> Check[Live reconciliation]
+```
+
+These arrows show inputs. The [sync command](../../package.json) runs contributions, profile and activity in sequence and stops on error. [JSON publication](../../scripts/github/publish.ts) uses a temporary file beside the destination and renames it. That protects an individual file. If activity fails, earlier stages may already have published. Check observation times and the approved account before retrying. Rebuild and run [live reconciliation](../../scripts/build/check-live-build.ts) against the same inputs. Keep [client credentials](../../scripts/github/client.ts) out of browser modules and diagnostic attachments.

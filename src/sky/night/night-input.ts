@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners } from '@/shared/listen';
 import { distance, type Point, type Environment } from './night-field';
 
@@ -7,6 +10,7 @@ type Actions = {
   hit: (x: number, y: number) => boolean;
   summon: () => void;
 };
+/** Route input through the current encounter state and host lifetime. */
 export function bindSkyInput(env: Environment, actions: Actions) {
   const { night, room, blocked } = env;
   const { signal, launchStar } = night;

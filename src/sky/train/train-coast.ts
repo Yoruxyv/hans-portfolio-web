@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   type View,
   type Brush,
@@ -18,6 +21,7 @@ import {
   min,
 } from './train-paint';
 // Keep the seeded brush order stable across resizes and revisits.
+/** Paint the selected stop in stages so opening can yield between layers. */
 export function* coast(g: Brush, view: View, id: Stop) {
   const { W, H, D } = view;
   const r = rng(2038 + id * 622),

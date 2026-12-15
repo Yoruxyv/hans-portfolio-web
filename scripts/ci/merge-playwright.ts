@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
@@ -22,6 +25,7 @@ const report = z.object({
     .min(1),
 });
 
+/** Consume each discovered ID once. Matching totals alone can hide a duplicate replacing a missing test. */
 export function mergePlaywright(discovery: unknown, reports: unknown[]) {
   const expected = inventory.parse(discovery).tests;
   const remaining = new Map(expected.map((test) => [test.id, test.title]));

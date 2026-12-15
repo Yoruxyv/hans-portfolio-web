@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { verified } from '@/sky/core/verified';
 import { tracks } from './wind-recordings';
 import type { environment, Source } from '@/sky/audio/environment';
@@ -7,6 +10,7 @@ interface Note {
   end: number;
 }
 
+/** Create the bell and weather mix on the scene device using verified clips. */
 export function mix(
   ctx: AudioContext,
   create: typeof environment,

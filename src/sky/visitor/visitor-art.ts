@@ -1,5 +1,9 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { clamp, mix, smooth, type Visitor } from './visitor-motion';
 const { abs, max, min, sin } = Math;
+/** Bind the kitten SVG parts to the motion model for repeated frame updates. */
 export function illustrator(svg: SVGSVGElement, visitor: Visitor) {
   const { cat, lamp, head, fire } = visitor;
   const set = (name: string, attribute: string, value: string | number) => {

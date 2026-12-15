@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import type { Brush } from '../night-brush';
 import { clamp, type Night } from '../night-field';
 import { context2D, sizeCanvas } from '@/sky/core/starlight';
@@ -5,6 +8,10 @@ const { sin, cos, PI } = Math;
 
 // A phone can scroll the document between sky frames. Keep the planet in
 // that same scrolling layer, with the fixed sky as a fallback if 2D fails.
+/**
+ * Keep the mobile planet in the scrolling layer. A null context from prepare
+ * selects the fixed sky fallback. Clear releases the backing pixels.
+ */
 export function planetLayer({ layer, signal }: Night) {
   let canvas: HTMLCanvasElement | undefined;
   let context: CanvasRenderingContext2D | null = null;
@@ -43,6 +50,7 @@ export function planetLayer({ layer, signal }: Night) {
   return { prepare, clear };
 }
 
+/** Bind ring and planet drawing to the brush used by the active sky layer. */
 export function makePlanet(brush: Brush) {
   const { layerAt, dot, slash, glow, shape, ramp, oval, diamond, halo, stamp } = brush;
   function globe() {

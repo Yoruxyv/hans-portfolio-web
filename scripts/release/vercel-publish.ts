@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import assert from 'node:assert/strict';
 import { localizedPages } from '#portfolio-site';
 import { spawnSync } from 'node:child_process';
@@ -71,6 +74,7 @@ function requestSignal(timeout: number, deadline?: AbortSignal) {
   return deadline ? AbortSignal.any([deadline, signal]) : signal;
 }
 
+/** Validate the deployment origin before using a preview credential. */
 export function immutableDeploymentUrl(value: string) {
   const url = URL.parse(value);
   assert(
@@ -146,6 +150,10 @@ async function assetFailure(error: unknown, path: string, response?: Response) {
   );
 }
 
+/**
+ * Check deployed responses against release evidence within the supplied deadline.
+ * Keep the optional bypass credential confined to the intended deployment.
+ */
 export async function smokeDeployment(
   url: string,
   release: Release,
@@ -193,6 +201,10 @@ export async function smokeDeployment(
   }
 }
 
+/**
+ * Verify one release phase under a shared deadline. Retry eligible missing
+ * fingerprinted assets only after rechecking identity and alias state.
+ */
 export async function verifyDeployment({
   url,
   release,
@@ -329,6 +341,7 @@ async function verifyDomains() {
   );
 }
 
+/** Return the serving deployment ID only for a direct alias in the expected project. */
 export function servingDeployment(alias: Record<string, unknown>, project: string) {
   const id = alias['deploymentId'];
   assert(

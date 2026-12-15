@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import {
   type Point,
   type Brush,
@@ -87,8 +90,10 @@ function maskLine(g: Brush, pts: Point[], radius: number, U: number) {
   }
 }
 
-// Activation yields between layers. Later gesture previews and resizes must
-// finish within their event so that hit testing uses the correct scene.
+/**
+ * Drain synchronous drawing steps for immediate hit testing. Only use this
+ * outside opening recovery because yielded promises are never awaited here.
+ */
 export function finish<T>(steps: Generator<void | Promise<void>, T>) {
   let step = steps.next();
   while (!step.done) step = steps.next();
@@ -103,6 +108,12 @@ export type Carriage =
   ReturnType<typeof carriage> extends Generator<void | Promise<void>, infer T>
     ? T
     : never;
+/**
+ * Build the glass layers incrementally. Await yielded decodes before advancing.
+ * @param initial - Stop to display on first paint.
+ * @param surfaces - Receives allocated canvases for cleanup even after partial setup.
+ * @param opening - Enables reuse of saved sheets and guards late decode results.
+ */
 export function* carriage(
   c: Brush,
   view: View,

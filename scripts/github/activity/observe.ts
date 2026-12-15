@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { z } from 'zod';
 import {
   activityLimit,
@@ -124,6 +127,7 @@ async function verifyMerge(
   };
 }
 
+/** Resolve public events against the approved profile before accepting recent merges. */
 export async function observeActivity(
   client: Client,
   profile: ProfileSnapshot,

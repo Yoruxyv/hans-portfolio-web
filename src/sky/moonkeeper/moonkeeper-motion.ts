@@ -1,6 +1,10 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 export const { abs, min, max, sin, cos, hypot, PI } = Math;
 const { exp, atan2 } = Math;
 export const clamp = (n: number, lo = 0, hi = 1) => min(hi, max(lo, n));
+/** Ease between distinct thresholds a and b, clamping progress outside the interval. */
 export function smooth(a: number, b: number, n: number) {
   const u = clamp((n - a) / (b - a));
   return u * u * (3 - 2 * u);
@@ -51,6 +55,7 @@ function swim(
   }
 }
 
+/** Create an independent reflection model. The crossing callback records the koi. */
 export function keeper(onCross?: () => void) {
   const light = { x: 0, y: 0 };
   const sky = {

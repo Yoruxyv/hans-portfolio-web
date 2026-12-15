@@ -1,7 +1,11 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { book } from './paper';
 import type { Palette } from './timbre';
 import type { Moment } from './cues';
 
+/** Schedule the chosen synthesized gesture on the current foreground palette. */
 export function paintVoice(id: Exclude<Moment, 'kitten'>, ink: Palette) {
   const { brush, glow, cloth, fibres, stroke } = ink;
   switch (id) {

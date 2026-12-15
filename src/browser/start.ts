@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { listeners } from '@/shared/listen';
 import { mountDiscovery } from '@/sky/village/discovery';
 import { listen, preference } from '@/sky/audio/cues';
@@ -20,6 +23,7 @@ function mountOptional<T>(name: string, mount: () => T): T | undefined {
   }
 }
 
+/** Bind one document. Persisted page transitions reuse its controllers and observers. */
 function mountPage() {
   const lifetime = new AbortController();
   const { signal } = lifetime;
@@ -123,6 +127,7 @@ function mountPage() {
   syncPreference();
 
   on(window, 'pagehide', (event) => {
+    // A cached document resumes without running mountPage again. Keep its listeners bound.
     if (event.persisted) {
       suspended = true;
       update();

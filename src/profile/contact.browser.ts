@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
 import { byId } from '@/shared/by-id';
 function copyWithSelection(value: string, label: string): boolean {
   const previous = document.activeElement;
@@ -30,6 +33,7 @@ async function copyEmail(value: string, label: string): Promise<boolean> {
   }
 }
 
+/** Bind the rendered email and announce copy status. The page signal owns the timer. */
 export function mountContact(signal: AbortSignal) {
   const button = document.querySelector<HTMLButtonElement>('button[data-copy-email]');
   const status = byId('contact-status');
