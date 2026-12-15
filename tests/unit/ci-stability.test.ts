@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { transientAptFailure } from '../../scripts/quality/browser-runtime';
+import { transientAptFailure } from '../../scripts/ci/browser-runtime';
 import {
   checkedArtifactFiles,
   classifyLink,
@@ -14,7 +14,7 @@ import {
   planPrelaunchScan,
   planPrScan,
   renderedInventory,
-} from '../../scripts/quality/external-links';
+} from '../../scripts/links/external-links';
 
 it('retries known APT transport errors and surfaces package resolution failures immediately', () => {
   expect(transientAptFailure('Err:1  503 Service Unavailable [IP: 8.8.8.8 80]')).toBe(

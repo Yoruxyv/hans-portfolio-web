@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mergePlaywright } from '../../scripts/quality/merge-playwright';
+import { mergePlaywright } from '../../scripts/ci/merge-playwright';
 
 function shard(current: number) {
   return {

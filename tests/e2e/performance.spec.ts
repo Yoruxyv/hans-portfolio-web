@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { checkPerformance } from '../../scripts/quality/performance-contract';
+import { checkPerformance } from '../../scripts/performance/performance-contract';
 import {
   requestIssues,
   serves,
   type Ownership,
   type SessionEvent,
-} from '../../scripts/quality/performance-accounting';
+} from '../../scripts/performance/performance-accounting';
 
 const windowButton = '[aria-controls="nursery-dialog"]';
 const scene = '.nursery-field';

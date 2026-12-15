@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from '@astrojs/compiler/sync';
 import type { Node as AstroNode } from '@astrojs/compiler/types';
 import stylelint from 'stylelint';
-import { walk } from './imports';
+import { walk } from '../architecture/imports';
 
 type StyleBlock = { code: string; line: number };
 

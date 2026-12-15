@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
-import { boundaryViolations } from '../../scripts/quality/check-boundaries';
+import { boundaryViolations } from '../../scripts/architecture/check-boundaries';
 
 async function fixture(files: Record<string, string>) {
   const root = await mkdtemp(join(tmpdir(), 'portfolio-boundaries-'));

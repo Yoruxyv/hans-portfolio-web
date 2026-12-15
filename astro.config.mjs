@@ -1,4 +1,4 @@
-import { captureClientChunks } from './scripts/quality/performance-accounting.ts';
+import { captureClientChunks } from './scripts/performance/performance-accounting.ts';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { siteBase } from './scripts/build/site-base.ts';

@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { productionUrl } from '../build/vercel-release.ts';
+import { productionUrl } from '../release/vercel-release.ts';
 import { localizedPages, socialImage } from '#portfolio-site';
 
 const dailyInventoryAge = 26 * 60 * 60 * 1_000;

@@ -10,14 +10,14 @@ import {
   servingDeployment,
   smokeDeployment,
   verifyDeployment,
-} from '../../scripts/build/vercel-publish';
+} from '../../scripts/release/vercel-publish';
 import {
   packageRelease,
   productionUrl,
   sha256,
   vercelOutput,
   verifyRelease,
-} from '../../scripts/build/vercel-release';
+} from '../../scripts/release/vercel-release';
 
 const revision = 'a'.repeat(40);
 const stagingUrl = 'https://portfolio-immutable.vercel.app/';

@@ -23,7 +23,7 @@ Feature-owned browser code uses `.browser.ts`. Astro frontmatter stays on the bu
 
 Data acquisition writes local snapshots before Astro compiles the site. Astro frontmatter can read the snapshots, load project data and emit HTML. Astro client scripts and browser controllers use rendered data and browser APIs. The dependency checks inspect both ASTs, follow authored dependencies transitively and enforce the permitted directions.
 
-When a checker reports a chain through a shared module, follow that chain back to its first browser entry. Move file access or acquisition into build-time code and pass the minimum rendered data the browser needs. Use `import type` for dependencies intended to disappear from the emitted module, since named-list type specifiers can preserve a module load under this project’s TypeScript settings. [Boundary checker](../scripts/quality/check-boundaries.ts) · [Dependency Cruiser configuration](../dependency-cruiser.config.mjs)
+When a checker reports a chain through a shared module, follow that chain back to its first browser entry. Move file access or acquisition into build-time code and pass the minimum rendered data the browser needs. Use `import type` for dependencies intended to disappear from the emitted module, since named-list type specifiers can preserve a module load under this project’s TypeScript settings. [Boundary checker](../scripts/architecture/check-boundaries.ts) · [Dependency Cruiser configuration](../dependency-cruiser.config.mjs)
 
 ## Development script ownership
 

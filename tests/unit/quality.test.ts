@@ -7,8 +7,8 @@ import {
   canonicalSpecifier,
   importsIn,
   normalize,
-} from '../../scripts/quality/imports';
-import { evaluateAudits } from '../../scripts/quality/lighthouse-budget';
+} from '../../scripts/architecture/imports';
+import { evaluateAudits } from '../../scripts/performance/lighthouse-budget';
 import { brokenLinks } from '../../scripts/build/check-links';
 import { startServer } from '../../scripts/build/static-server';
 import ts from 'typescript';

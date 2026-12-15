@@ -2,18 +2,18 @@ import {
   audioIssues,
   budgetIssues,
   encounterIssues,
-} from '../../scripts/quality/performance-contract';
+} from '../../scripts/performance/performance-contract';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { performanceReport } from '../../scripts/quality/performance-report';
+import { performanceReport } from '../../scripts/performance/performance-report';
 import {
   performanceAccounting,
   requestIssues,
   type Ownership,
-} from '../../scripts/quality/performance-accounting';
+} from '../../scripts/performance/performance-accounting';
 
 function measure(html: string, assets: Record<string, string>) {
   const directory = mkdtempSync(join(tmpdir(), 'portfolio-performance-'));

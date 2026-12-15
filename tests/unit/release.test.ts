@@ -7,7 +7,7 @@ import {
   browserArgs,
   dependencyArgs,
   provisioningArgs,
-} from '../../scripts/quality/browser-runtime';
+} from '../../scripts/ci/browser-runtime';
 
 const step = z.object({
   run: z.string().optional(),
@@ -132,7 +132,7 @@ it('provisions all three headless browser engines and runs full static quality',
   });
   const commands = browser.steps.flatMap(({ run }) => run ?? []);
   const install = commands.indexOf('npm ci');
-  const provision = commands.indexOf('node scripts/quality/browser-runtime.ts');
+  const provision = commands.indexOf('node scripts/ci/browser-runtime.ts');
 
   expect(site['runs-on']).toBe('ubuntu-24.04');
   expect(dependencyArgs).toEqual(['install-deps', 'chromium', 'firefox', 'webkit']);
@@ -149,7 +149,7 @@ it('provisions all three headless browser engines and runs full static quality',
     browser.steps
       .filter(({ env }) => env?.['PORTFOLIO_ISOLATE_MICROSOFT_APT'] === '1')
       .map(({ run }) => run),
-  ).toEqual(['node scripts/quality/browser-runtime.ts']);
+  ).toEqual(['node scripts/ci/browser-runtime.ts']);
   const audio = commands.findIndex((run) => run.includes('--load=module-null-sink'));
   expect(audio).toBeGreaterThan(provision);
   const run = commands.findIndex((command) =>
@@ -166,7 +166,7 @@ it('provisions all three headless browser engines and runs full static quality',
   expect(required.needs).toEqual(['site', 'security', 'browser']);
   const gate = required.steps.map((step) => step.run).join('\n');
   expect(gate).toContain('length == 3 and all(.[]; .result == "success")');
-  expect(gate).toContain('node scripts/quality/merge-playwright.ts');
+  expect(gate).toContain('node scripts/ci/merge-playwright.ts');
 });
 
 it('audits the complete lockfile and still runs the pinned security scanners', async () => {

@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
-import { isolateMicrosoftAptSource } from '../../scripts/quality/browser-apt';
+import { isolateMicrosoftAptSource } from '../../scripts/ci/browser-apt';
 
 const microsoft =
   'deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main';
