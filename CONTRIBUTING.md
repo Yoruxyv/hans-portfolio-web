@@ -1,6 +1,6 @@
 # Feedback and maintenance
 
-If something goes wrong or you have a suggestion, **[open a GitHub Issue](https://github.com/Yoruxyv/hans-portfolio-web/issues)**. Hans Valerie (@Yoruxyv) is the sole maintainer of this personal portfolio. Only Hans opens pull requests here. Please share proposed fixes in an issue.
+If something goes wrong or you have a suggestion, **[open a GitHub Issue](https://github.com/Yoruxyv/yoruxyv-portfolio-web/issues)**. Hans Valerie (@Yoruxyv) is the sole maintainer of this personal portfolio. Only Hans opens pull requests here. Please share proposed fixes in an issue.
 
 For bugs, include the page URL, steps to reproduce, what you expected and what happened. For rendering problems, include the locale, viewport, input method, browser and motion setting. Remove tokens, local paths and private account data from reports.
 

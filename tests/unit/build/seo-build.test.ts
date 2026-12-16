@@ -322,7 +322,14 @@ it.each([
     expect(graph).toMatchObject({
       '@context': 'https://schema.org',
       '@graph': [
-        { '@type': 'WebSite', '@id': productionUrl + '#website', url: productionUrl },
+        {
+          '@type': 'WebSite',
+          '@id': productionUrl + '#website',
+          url: productionUrl,
+          name: 'Hans Valerie',
+          alternateName: 'A Living Starry Night',
+          publisher: { '@id': productionUrl + '#person' },
+        },
         {
           '@type': 'ProfilePage',
           '@id': productionUrl + '#profile',
@@ -334,6 +341,7 @@ it.each([
           '@type': 'Person',
           '@id': productionUrl + '#person',
           name: 'Hans Valerie',
+          alternateName: 'Yoruxyv',
           description:
             'Hans Valerie is a Computer Science student and open-source contributor who ' +
             profile.seo.personFocus,
@@ -354,7 +362,7 @@ it.each([
 # Please acknowledge the original work when adapting it,
 # respect applicable licensing terms, and make your creation your own.
 # Source and licensing:
-# https://github.com/Yoruxyv/hans-portfolio-web
+# https://github.com/Yoruxyv/yoruxyv-portfolio-web
 
 User-agent: *
 Disallow:
