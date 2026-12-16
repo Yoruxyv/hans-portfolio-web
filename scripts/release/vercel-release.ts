@@ -137,7 +137,7 @@ function manifest(
   );
   const pageSha256 = object(evidence['pageSha256']);
   const pages = localizedUrls(new URL(productionUrl));
-  const repository = 'https://github.com/Yoruxyv/hans-portfolio-web';
+  const repository = 'https://github.com/Yoruxyv/yoruxyv-portfolio-web';
   assert.equal(
     Object.keys(pageSha256).length,
     pages.length,

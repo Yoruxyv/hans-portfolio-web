@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Hans Valerie (Yoruxyv)
 // SPDX-License-Identifier: AGPL-3.0-only
 // Original implementation only. See docs/licensing.md for exclusions.
+import { byId } from '@/shared/by-id';
 import { listeners } from '@/shared/listen';
 /**
  * Bind backdrop and close-button dismissal until the page signal aborts.
@@ -45,4 +46,17 @@ export function bindDialog(
     dialog.scrollTop = 0;
     close.focus({ preventScroll: true });
   };
+}
+
+/**
+ * Locate the persistent close button before any dialog content is mounted.
+ * @param id - Static dialog ID in the current locale.
+ * @param signal - Lifetime of the page, including cached restores.
+ */
+export function pageDialog(id: string, signal: AbortSignal) {
+  const dialog = byId(id);
+  const close = dialog?.querySelector('button');
+  if (dialog instanceof HTMLDialogElement && close)
+    return { dialog, show: bindDialog(dialog, close, signal) };
+  return undefined;
 }

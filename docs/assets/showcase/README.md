@@ -1,6 +1,6 @@
 # Capturing A Living Starry Night
 
-These silent previews show the English portfolio at [E8.6](https://github.com/Yoruxyv/hans-portfolio-web/tree/b6ad696e9e79af8632e3123cdd6c0a3c64424e1a). They belong to the [repository README](../../../README.md). The website loads its own artwork and scene resources.
+The eight animated previews show the English portfolio at [E8.6](https://github.com/Yoruxyv/hans-portfolio-web/tree/b6ad696e9e79af8632e3123cdd6c0a3c64424e1a). They belong to the [repository README](../../../README.md). The website loads its own artwork and scene resources.
 
 ## The takes
 
@@ -33,7 +33,24 @@ Average FPS divides the encoded frame count by the sum of the WebP frame duratio
 - **What the Wind Kept and The Sea Between Stops.** The bells wait more than 22 ms between draws and the train waits more than 21 ms. Most frames in both takes last 27 or 28 ms. One train frame lasts 55 ms.
 - **Celestial Atlas.** The page turns reach 60 FPS. The cover stays still for 502 ms and the last spread for 965 ms.
 
-The eight animations total **16,296,860 bytes**. The seven village and planet stills add 201,762 bytes. With the existing 198,450-byte hero, the gallery uses **16,697,072 bytes (15.92 MiB)** of its **16 MiB README media budget**. The website’s delivery budgets are unchanged.
+The eight animations total **16,296,860 bytes**. The seven village and planet stills add 201,762 bytes. With the existing 198,450-byte hero, these previews use 16,697,072 bytes.
+
+## Portfolio stills
+
+I captured the English site from a local release build of this Colophon change with Playwright and Chromium 159. The build used the portfolio’s December 15, 2026 GitHub snapshots for the profile, activity and contributions. Counts, the avatar and merged changes reflect that visit. The [project evidence](../../provenance/evidence-and-credits.md) explains the source of the Tachyron measurements.
+
+The viewport was 1000 × 1250 CSS pixels at a device pixel ratio of 1.5 with motion enabled. I scrolled to each section, waited for the page to settle and captured the rendered content as PNG. The last two frames show the bottom of the page before and after clicking Colophon. I cropped to the section edges or the dialog with a small margin. Sharp resized the crops to 496 pixels wide and encoded single-frame WebP at quality 74, effort 6 with smart chroma subsampling.
+
+| View                                | Pixels    | WebP bytes |
+| ----------------------------------- | --------- | ---------: |
+| [Projects](projects.webp)           | 496 × 426 |     15,150 |
+| [Recent activity](activity.webp)    | 496 × 176 |      7,182 |
+| [Contributions](contributions.webp) | 496 × 292 |     14,210 |
+| [About](about.webp)                 | 496 × 293 |     16,184 |
+| [Quote and footer](footer.webp)     | 496 × 322 |      8,192 |
+| [Colophon](colophon.webp)           | 496 × 361 |     18,782 |
+
+The six stills add **79,700 bytes**. Together the gallery uses **16,776,772 of 16,777,216 bytes** in the 16 MiB README media budget. The captures stay under `docs/assets/` and are excluded from the website build.
 
 ## Credits
 

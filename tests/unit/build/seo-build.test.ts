@@ -194,13 +194,20 @@ it.each([
 );
 
 it('offers corresponding source and licensing for the exact build revision', async () => {
-  const footer = nodes(parse(await readOutput('release', 'index.html'))).find(
-    ({ tagName }) => tagName === 'footer',
-  );
-  if (!footer) throw new Error('The rendered footer is missing.');
+  const elements = nodes(parse(await readOutput('release', 'index.html')));
+  const footer = elements.find(({ tagName }) => tagName === 'footer');
+  const header = elements.find((el) => attr(el, 'id') === 'site-header');
+  if (!footer || !header) throw new Error('The rendered page chrome is missing.');
   const links = nodes(footer).filter(({ tagName }) => tagName === 'a');
-  const repo = 'https://github.com/Yoruxyv/hans-portfolio-web';
-  const source = links.find((link) => text(link) === 'Source code');
+  const repo = 'https://github.com/Yoruxyv/yoruxyv-portfolio-web';
+  const source = nodes(header).find(
+    (el) => el.tagName === 'a' && text(el) === 'Source',
+  );
+  const trigger = nodes(footer).find(
+    (el) => el.tagName === 'button' && text(el) === 'Colophon',
+  );
+  expect(trigger && attr(trigger, 'aria-controls')).toBe('colophon');
+  expect(links.map(text)).not.toContain('Source code');
   const license = links.find((link) => text(link) === 'License & attribution');
   expect(source && attr(source, 'href')).toBe(`${repo}/tree/${sourceRevision}`);
   expect(license && attr(license, 'href')).toBe(

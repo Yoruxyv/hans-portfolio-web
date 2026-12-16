@@ -45,9 +45,17 @@ for (const [locale, path, label] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     const source = page.locator('#site-header .github-link');
     await expect(source).toHaveAccessibleName(label);
+    const repository = 'https://github.com/Yoruxyv/yoruxyv-portfolio-web';
+    const revision =
+      process.env.PORTFOLIO_SOURCE_REVISION ?? process.env.VERCEL_GIT_COMMIT_SHA;
+    const pinned = revision && /^[a-f0-9]{40}$/.test(revision);
     await expect(source).toHaveAttribute(
       'href',
-      'https://github.com/Yoruxyv/hans-portfolio-web',
+      pinned ? repository + '/tree/' + revision : repository,
+    );
+    await expect(page.locator('.footer-legal a')).toHaveAttribute(
+      'href',
+      repository + '/blob/' + (pinned ? revision : 'main') + '/docs/licensing.md',
     );
     await expect(source.locator('svg[aria-hidden="true"]')).toBeVisible();
     await expect(

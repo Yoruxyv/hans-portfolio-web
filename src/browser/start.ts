@@ -12,6 +12,7 @@ import { mountArchive } from '@/contributions/archive.browser';
 import { mountContact } from '@/profile/contact.browser';
 import { mountLightbox } from '@/projects/screenshot.browser';
 import { mountEvidence } from '@/evidence/studio.browser';
+import { pageDialog } from './dialogs';
 import { mountNavigation } from './navigation';
 
 function mountOptional<T>(name: string, mount: () => T): T | undefined {
@@ -108,6 +109,16 @@ function mountPage() {
   for (const dialog of document.querySelectorAll('dialog'))
     watchDialogs.observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
+  const credits = byId('credits');
+  const notes = pageDialog('colophon', signal);
+  const status = byId('notes');
+  if (credits && notes && status)
+    on(credits, 'click', () => {
+      notes.show(credits);
+      import('./colophon').catch(() => {
+        status.hidden = false;
+      });
+    });
   mountArchive(signal);
   mountContact(signal);
   mountEvidence(signal);
