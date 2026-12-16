@@ -9,6 +9,7 @@ Start with the [page and renderer overview](architecture/overview.md). Use the [
 - [Edit and synchronize content](engineering/content-and-sync.md)
 - [Experience activation measurements](engineering/experience-activation.md)
 - [Performance engineering and trade-offs](engineering/performance-engineering.md)
+- [Midnight Visitor rendering cost](engineering/visitor-rendering.md)
 
 ## Operations
 

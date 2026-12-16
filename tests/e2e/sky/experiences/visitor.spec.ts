@@ -38,8 +38,12 @@ for (const [path, title, pet] of [
       await expect(dialog.locator(face)).toHaveAttribute('transform', /translate/);
       await expect(dialog.locator(motion)).toBeHidden();
       await expect(dialog.locator('.desk-close')).toBeFocused();
+      const hints = dialog.locator('.visitor-hint span');
+      await expect(hints.first()).toBeVisible();
+      await expect(hints.last()).toBeHidden();
       await page.keyboard.press('Tab');
       await expect(dialog.getByRole('application')).toBeFocused();
+      await expect(hints.first()).toBeHidden();
       await expect(dialog.locator('.visitor-hint span:last-child')).toBeVisible();
       const before = await page.locator('#mv-moth').getAttribute('transform');
       await page.keyboard.press('ArrowLeft');
@@ -237,6 +241,11 @@ test.describe('touch and lifecycle', () => {
     await page.locator(opener).tap();
     const status = page.locator('[data-pet]');
     await expect(status).toContainText('moth hovers');
+    const wings = page.locator('#mv-moth use');
+    const petLine = page.locator('.visitor-tale .pet');
+    await expect(wings).toHaveCount(2);
+    await expect(wings.first()).toHaveCSS('animation-name', 'visitor-flutter');
+    await expect(wings.last()).toHaveCSS('animation-name', 'visitor-flutter');
     const area = await page.locator(field).boundingBox();
     if (!area) throw new Error('Missing mobile scene');
     expect(area.height).toBeGreaterThan(470);
@@ -246,11 +255,16 @@ test.describe('touch and lifecycle', () => {
     await expect(status).toContainText('stretches');
     await page.locator(motion).tap();
     await expect(page.locator(motion)).toHaveAccessibleName('Resume animation');
+    await expect(wings.first()).toHaveCSS('animation-name', 'none');
+    await expect(wings.last()).toHaveCSS('animation-name', 'none');
+    await expect(petLine).toHaveCSS('transition-property', 'none');
     await page
       .locator(field)
       .tap({ position: { x: area.width * 0.88, y: area.height * 0.75 } });
     await expect(status).toContainText('white paw');
     await page.locator(motion).tap();
+    await expect(wings.first()).toHaveCSS('animation-name', 'visitor-flutter');
+    await expect(petLine).toHaveCSS('transition-property', /opacity/);
     const head = page.locator(face);
     const previous = await head.getAttribute('transform');
     await expect(head).not.toHaveAttribute('transform', previous ?? '');

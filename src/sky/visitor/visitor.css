@@ -136,11 +136,13 @@
   grid-area: 1 / 1;
   align-self: center;
 }
-.visitor-hint span:last-child,
-[data-visitor]:has(.visitor-field:focus-visible) .visitor-hint span:first-child {
+/* Target these parts by class. Changes to the moth trail can otherwise
+   invalidate unrelated spans and SVG uses through the :has() rules. */
+.visitor-keys,
+[data-visitor]:has(.visitor-field:focus-visible) .visitor-pointer {
   visibility: hidden;
 }
-[data-visitor]:has(.visitor-field:focus-visible) .visitor-hint span:last-child {
+[data-visitor]:has(.visitor-field:focus-visible) .visitor-keys {
   visibility: visible;
 }
 .visitor-caption {
@@ -158,7 +160,7 @@
   font: italic 22px/1.18 var(--serif);
   color: #ffe3b1;
 }
-.visitor-tale span {
+.visitor-line {
   grid-area: 1/1;
   align-self: center;
   visibility: hidden;
@@ -167,7 +169,7 @@
     opacity 0.15s,
     visibility 0.15s;
 }
-[data-visitor]:not([data-moment]) .visitor-tale span:first-child,
+[data-visitor]:not([data-moment]) .visitor-line:first-child,
 [data-moment='bat'] .visitor-tale .bat,
 [data-moment='pet'] .visitor-tale .pet,
 [data-moment='doze'] .visitor-tale .doze {
@@ -175,7 +177,7 @@
   visibility: visible;
   transition: opacity 0.32s 0.15s;
 }
-.visitor-dialog:is([data-paused], :has([data-still])) .visitor-tale span {
+.visitor-dialog:is([data-paused], :has([data-still])) .visitor-line {
   transition: none;
 }
 .visitor-hint {
@@ -318,7 +320,7 @@
     opacity: 0.28;
   }
 }
-.visitor-dialog[open]:not([data-paused]):not(:has([data-still])) #mv-moth use {
+.visitor-dialog[open]:not([data-paused]):not(:has([data-still])) .visitor-wing {
   animation: visitor-flutter 98ms ease-in-out alternate infinite;
 }
 .visitor-dialog[open]:not([data-paused]):not(:has([data-still])) #mv-specks {

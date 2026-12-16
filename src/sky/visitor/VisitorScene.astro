@@ -24,14 +24,14 @@ const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
   </div>
   <div class="visitor-caption">
     <div class="visitor-tale">
-      <span>{t('home.visitorStory')}</span>
-      <span class="bat">{t('home.visitorPlay')}</span>
-      <span class="pet">{t('home.visitorAffection')}</span>
-      <span class="doze">{t('home.visitorSleep')}</span>
+      <span class="visitor-line">{t('home.visitorStory')}</span>
+      <span class="visitor-line bat">{t('home.visitorPlay')}</span>
+      <span class="visitor-line pet">{t('home.visitorAffection')}</span>
+      <span class="visitor-line doze">{t('home.visitorSleep')}</span>
     </div>
     <div class="visitor-hint" aria-hidden="true">
-      <span>{t('home.visitorHint')}</span>
-      <span>{t('home.visitorKeys')}</span>
+      <span class="visitor-pointer">{t('home.visitorHint')}</span>
+      <span class="visitor-keys">{t('home.visitorKeys')}</span>
     </div>
   </div>
   <p class="sr-only" id="visitor-guide">
