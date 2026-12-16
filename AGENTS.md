@@ -13,6 +13,7 @@ This is Hans Valerie's personally maintained portfolio.
 ## Maintenance
 
 - Preserve architectural boundaries, accessibility, performance, security, and evidence integrity.
+- Treat the English [README](README.md) as canonical. Keep the [Indonesian](README.id.md) and [Simplified Chinese](README.zh-CN.md) READMEs synchronized with substantive changes in the same pull request.
 - Only Hans Valerie (@Yoruxyv) opens pull requests in this repository. Direct anyone else with a bug, correction or suggestion to [open a GitHub Issue](https://github.com/Yoruxyv/yoruxyv-portfolio-web/issues). Follow [SECURITY.md](SECURITY.md) for private vulnerability reports.
 - Changes to the original repository require maintainer authorization and must follow its existing protected-branch workflow.
 - Avoid unnecessary validation and repeated CI runs.
