@@ -191,6 +191,6 @@ The dev server uses bundled data by default. For a static preview, run `npm run 
 
 I share the original software and design implementation under [AGPL-3.0-only](LICENSE) with the [Section 7 attribution and origin terms](NOTICE) for the marked files. Preserve the required notices and provide corresponding source where required. Use your own identity, writing, photos and branding. See the [licensing scope](docs/licensing.md), [third-party notices](THIRD_PARTY_NOTICES.md) and [customization guide](docs/engineering/content-and-sync.md#change-the-portfolio).
 
-For bugs, corrections or suggestions, **[open a GitHub Issue](https://github.com/Yoruxyv/hans-portfolio-web/issues)**. I maintain this personal portfolio myself. Only I open pull requests here. See [how to report a problem](CONTRIBUTING.md) for what to include.
+For bugs, corrections or suggestions, **[open a GitHub Issue](https://github.com/Yoruxyv/yoruxyv-portfolio-web/issues)**. I maintain this personal portfolio myself. Only I open pull requests here. See [how to report a problem](CONTRIBUTING.md) for what to include.
 
 Please [report security vulnerabilities privately](SECURITY.md).

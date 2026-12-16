@@ -82,7 +82,7 @@ jobs:
           npx --no-install tsx scripts/links/rendered-links.ts
       - name: Read the current Pages publishing status
         id: pages
-        if: github.repository == 'Yoruxyv/hans-portfolio-web' && vars.VERCEL_PUBLISH_ENABLED != 'true'
+        if: github.repository == 'Yoruxyv/yoruxyv-portfolio-web' && vars.VERCEL_PUBLISH_ENABLED != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

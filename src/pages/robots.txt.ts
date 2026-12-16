@@ -13,7 +13,7 @@ const guidance = `# Starry Night Portfolio
 # Please acknowledge the original work when adapting it,
 # respect applicable licensing terms, and make your creation your own.
 # Source and licensing:
-# https://github.com/Yoruxyv/hans-portfolio-web`;
+# https://github.com/Yoruxyv/yoruxyv-portfolio-web`;
 
 export const GET: APIRoute = () => {
   const lines = [guidance, '', 'User-agent: *', 'Disallow:'];
