@@ -185,7 +185,7 @@ npm run dev
 
 The dev server uses bundled data by default. For a static preview, run `npm run build` followed by `npm run preview`.
 
-[Documentation index](docs/README.md) · [Subsystem map](docs/architecture/subsystems.md) · [Live data and preview commands](docs/engineering/content-and-sync.md#local-preview-commands) · [Development and tests](docs/engineering/development.md) · [Gallery captures and credits](docs/assets/showcase/README.md)
+[Documentation index](docs/README.md) · [Changelog](CHANGELOG.md) · [Subsystem map](docs/architecture/subsystems.md) · [Live data and preview commands](docs/engineering/content-and-sync.md#local-preview-commands) · [Development and tests](docs/engineering/development.md) · [Gallery captures and credits](docs/assets/showcase/README.md)
 
 ## Reuse and feedback
 
