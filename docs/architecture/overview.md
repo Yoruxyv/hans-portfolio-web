@@ -21,6 +21,8 @@
 
 Section controllers use `.browser.ts`. The [sky runtime and scene build files](boundaries.md) have separate ownership rules. Astro frontmatter stays on the build side.
 
+The [Colophon shell](../../src/components/Colophon.astro) shares the [native dialog controls](../../src/browser/dialogs.ts) with the evidence and screenshot viewers. Activating the footer button opens the shell and imports [the notes](../../src/browser/colophon.ts) with their styles. The browser caches that module for the document. Closing during the import leaves the dialog closed when the notes arrive. A failed import leaves a localized reload message and a working close button. The [browser tests](../../tests/e2e/portfolio/colophon.spec.ts) cover both paths.
+
 Data acquisition writes local snapshots before Astro compiles the site. Astro frontmatter can read the snapshots, load project data and emit HTML. Astro client scripts and browser controllers use rendered data and browser APIs. The dependency checks inspect both ASTs, follow authored dependencies transitively and enforce the permitted directions.
 
 When a checker reports a chain through a shared module, follow that chain back to its first browser entry. Move file access or acquisition into build-time code and pass the minimum rendered data the browser needs. Use `import type` for dependencies intended to disappear from the emitted module, since named-list type specifiers can preserve a module load under this project’s TypeScript settings. [Boundary checker](../../scripts/architecture/check-boundaries.ts) · [Dependency Cruiser configuration](../../dependency-cruiser.config.mjs)

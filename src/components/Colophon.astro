@@ -1,0 +1,19 @@
+---
+// Copyright (c) 2026 Hans Valerie (Yoruxyv)
+// SPDX-License-Identifier: AGPL-3.0-only
+// Original implementation only. See docs/licensing.md for exclusions.
+import { pageLanguage } from '@/i18n/index';
+const { t } = pageLanguage(Astro.url.pathname, import.meta.env.BASE_URL);
+---
+
+<dialog class="studio-dialog" id="colophon" aria-labelledby="credits" data-no-sky>
+  <header class="studio-top">
+    <span aria-hidden="true">…</span>
+    <span id="notes" role="status" hidden>
+      {t('common.notesError')}
+    </span>
+    <button class="desk-close" type="button" aria-label={t('common.close')}>
+      ×
+    </button>
+  </header>
+</dialog>

@@ -1,0 +1,128 @@
+/* Copyright (c) 2026 Hans Valerie (Yoruxyv)
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * Original implementation only. See docs/licensing.md for exclusions.
+ */
+#colophon {
+  --brass: #dcc28e;
+  --rule: #d1b47952;
+  --margin: clamp(22px, 4vw, 42px);
+  width: min(748px, calc(100% - 28px));
+  max-height: calc(100dvh - 36px);
+  border: 1px solid #caa76d80;
+  border-radius: 5px;
+  background: radial-gradient(ellipse at 24% 0%, #24436755, transparent 72%), #0d1930;
+  color: #f8efda;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass) transparent;
+}
+#colophon::backdrop {
+  background: #04091bc4;
+  backdrop-filter: blur(5px);
+}
+#colophon .studio-top {
+  padding: 4px 10px 4px var(--margin);
+  background: #101e36f7;
+  border-color: var(--rule);
+  color: var(--brass);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  font-weight: 600;
+}
+#colophon button {
+  font: 26px/1 var(--serif);
+  color: var(--brass);
+  border-color: var(--rule);
+}
+#colophon .studio-body {
+  padding: 16px var(--margin) 10px;
+}
+#colophon h2 {
+  font: 400 clamp(36px, 5vw, 46px)/1.1 var(--serif);
+  letter-spacing: -0.035em;
+  text-align: center;
+}
+#colophon .intro {
+  margin: 4px auto 0;
+  color: #e0c99d;
+  text-align: center;
+  font: italic 17px/1.4 var(--serif);
+  text-wrap: balance;
+}
+#colophon .intro::after {
+  content: '';
+  display: block;
+  width: 210px;
+  height: 14px;
+  margin: 11px auto 15px;
+  background:
+    radial-gradient(circle, var(--brass) 1px, transparent 2px) center / 40px 100%
+      no-repeat,
+    linear-gradient(
+        90deg,
+        transparent,
+        var(--brass) 43%,
+        transparent 43% 57%,
+        var(--brass) 57%,
+        transparent
+      )
+      center / 100% 1px no-repeat;
+}
+#colophon article {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px 24px;
+}
+#colophon h3 {
+  font: italic 19px/1.28 var(--serif);
+  color: var(--brass);
+}
+#colophon article p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e6e4dc;
+  text-wrap: pretty;
+}
+#colophon em {
+  font: italic 1.14em/1 var(--serif);
+  color: #f7e5bf;
+}
+#colophon .desk-links {
+  justify-content: center;
+  border-color: var(--rule);
+  gap: 0 28px;
+  margin-top: 16px;
+  padding-top: 6px;
+}
+#colophon a {
+  color: var(--brass);
+  font-size: 13px;
+  min-height: 44px;
+  text-decoration-color: var(--rule);
+}
+#colophon a:hover {
+  color: white;
+}
+@media (max-width: 680px) {
+  #colophon article {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  #colophon p + h3 {
+    margin-top: 10px;
+  }
+  #colophon .studio-top {
+    letter-spacing: 0.13em;
+    padding-block: 5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.motion-off) #colophon:not([open]) {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 140ms,
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+}

@@ -1,11 +1,16 @@
 // Copyright (c) 2026 Hans Valerie (Yoruxyv)
 // SPDX-License-Identifier: AGPL-3.0-only
 // Original implementation only. See docs/licensing.md for exclusions.
+import { listeners } from '@/shared/listen';
 import { byId } from '@/shared/by-id';
-import { bindDialog } from '@/browser/dialogs';
+import { pageDialog } from '@/browser/dialogs';
+
+const tabs = (root: Element) => [
+  ...root.querySelectorAll<HTMLElement>('[data-studio-tab]'),
+];
 
 function selectTab(root: Element, id: string, focus = false) {
-  for (const button of root.querySelectorAll<HTMLElement>('[data-studio-tab]')) {
+  for (const button of tabs(root)) {
     const active = button.dataset.studioTab === id;
     button.setAttribute('aria-selected', String(active));
     button.tabIndex = active ? 0 : -1;
@@ -40,141 +45,90 @@ function selectOption(
 }
 
 function bindTabs(content: HTMLElement, signal: AbortSignal) {
-  content.addEventListener(
-    'keydown',
-    (event) => {
-      const key = ['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(event.key);
-      if (key < 0) return;
-      const tabList = content.querySelector('[role="tablist"]');
-      const tabs = [...(tabList?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
-      const position = tabs.findIndex((tab) => tab === document.activeElement);
-      if (position < 0) return;
-      const last = tabs.length - 1;
-      const next =
-        key === 3
-          ? last
-          : key === 2
-            ? 0
-            : (position + tabs.length + (key === 0 ? 1 : -1)) % tabs.length;
-      const id = tabs[next]?.dataset.studioTab;
-      if (id === undefined) return;
-      event.preventDefault();
-      selectTab(content, id, true);
-    },
-    { signal },
-  );
+  listeners(signal)(content, 'keydown', (event) => {
+    const key = ['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(event.key);
+    if (key < 0) return;
+    const items = tabs(content);
+    const position = items.findIndex((tab) => tab === event.target);
+    if (position < 0) return;
+    const size = items.length;
+    const next = [(position + 1) % size, (position + size - 1) % size, 0, size - 1][
+      key
+    ];
+    const id = items[next ?? position]?.dataset.studioTab;
+    if (!id) return;
+    event.preventDefault();
+    selectTab(content, id, true);
+  });
 }
 
-function bindBenchmark(content: HTMLElement) {
+/** Restore the active device and worker count after replacing the dialog body. */
+function bindControls(content: HTMLElement, signal: AbortSignal) {
   let device: string | undefined;
   let workers: string | undefined;
-
-  const currentDevice = () =>
+  const current = () =>
     content.querySelector<HTMLElement>('[data-device-panel]:not([hidden])');
-
+  const observations = () =>
+    current()?.querySelector<HTMLDetailsElement>('.lab-observations');
   const restore = () => {
-    device ??= currentDevice()?.dataset.devicePanel;
+    device ??= current()?.dataset.devicePanel;
     if (!device) return;
     selectOption(content, 'device', 'device-panel', device);
-    const panel = currentDevice();
+    const panel = current();
     if (!panel) return;
     workers ??= panel.querySelector<HTMLElement>('[data-workers][aria-pressed="true"]')
       ?.dataset.workers;
     if (workers) selectOption(panel, 'workers', 'worker-stat', workers);
   };
 
-  return {
-    restore,
-    selectDevice(value: string) {
-      const previous = currentDevice()?.querySelector<HTMLDetailsElement>(
-        'details.lab-observations',
-      );
-      device = value;
+  listeners(signal)(content, 'click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const data = event.target.closest('button')?.dataset;
+    if (!data) return;
+    const tab = data.selectTab ?? data.studioTab;
+    if (tab) selectTab(content, tab, !!data.selectTab);
+    if (data.storyVersion)
+      selectOption(content, 'story-version', 'version-panel', data.storyVersion);
+    if (data.device || data.workers) {
+      const expanded = observations()?.open;
+      device = data.device ?? device;
+      workers = data.workers ?? workers;
       restore();
-      const next = currentDevice()?.querySelector<HTMLDetailsElement>(
-        'details.lab-observations',
-      );
-      if (next) next.open = previous?.open ?? false;
-    },
-    selectWorkers(value: string) {
-      workers = value;
-      restore();
-    },
-  };
-}
-
-function bindControls(content: HTMLElement, signal: AbortSignal) {
-  const benchmark = bindBenchmark(content);
-  content.addEventListener(
-    'click',
-    (event) => {
-      if (!(event.target instanceof Element)) return;
-      const button = event.target.closest('button');
-      if (!button) return;
-      const {
-        selectTab: preferred,
-        studioTab: tab,
-        device,
-        workers,
-        storyVersion,
-      } = button.dataset;
-      if (preferred ?? tab)
-        selectTab(content, preferred ?? tab ?? 'overview', Boolean(preferred));
-      if (device) benchmark.selectDevice(device);
-      if (storyVersion)
-        selectOption(content, 'story-version', 'version-panel', storyVersion);
-      if (workers) benchmark.selectWorkers(workers);
-    },
-    { signal },
-  );
-  return benchmark.restore;
+      const next = observations();
+      if (next) next.open = expanded ?? false;
+    }
+  });
+  return restore;
 }
 
 /** Bind the rendered evidence dialogs for the lifetime of the page signal. */
 export function mountEvidence(signal: AbortSignal) {
-  const dialog = byId('work-dialog');
-  const close = byId('work-close');
+  const viewer = pageDialog('work-dialog', signal);
   const title = byId('work-title');
   const kicker = byId('work-kicker');
   const content = byId('work-content');
-  if (
-    !(dialog instanceof HTMLDialogElement) ||
-    !(close instanceof HTMLElement) ||
-    !title ||
-    !kicker ||
-    !(content instanceof HTMLElement)
-  )
-    return;
+  if (!viewer || !title || !kicker || !content) return;
 
-  const open = bindDialog(dialog, close, signal);
+  const on = listeners(signal);
   const restoreBenchmark = bindControls(content, signal);
   for (const button of document.querySelectorAll<HTMLButtonElement>(
     '[data-open-project], [data-open-story]',
   )) {
     const { openProject, openStory } = button.dataset;
-    const template = byId(
-      `evidence-${openProject ? 'project-' + openProject : 'story-' + (openStory ?? '')}`,
-    );
+    const key = openProject ? `project-${openProject}` : `story-${openStory ?? ''}`;
+    const template = byId('evidence-' + key);
     if (!(template instanceof HTMLTemplateElement)) continue;
-    button.addEventListener(
-      'click',
-      () => {
-        title.textContent = template.dataset.title ?? '';
-        kicker.textContent = template.dataset.kicker ?? '';
-        content.replaceChildren(template.content.cloneNode(true));
-        restoreBenchmark();
-        selectTab(content, button.dataset.openTab ?? 'overview');
-        open(button);
-      },
-      { signal },
-    );
+    on(button, 'click', () => {
+      title.textContent = template.dataset.title ?? '';
+      kicker.textContent = template.dataset.kicker ?? '';
+      content.replaceChildren(template.content.cloneNode(true));
+      restoreBenchmark();
+      selectTab(content, button.dataset.openTab ?? 'overview');
+      viewer.show(button);
+    });
   }
   bindTabs(content, signal);
-  dialog.addEventListener(
-    'close',
-    () => {
-      content.replaceChildren();
-    },
-    { signal },
-  );
+  on(viewer.dialog, 'close', () => {
+    content.replaceChildren();
+  });
 }

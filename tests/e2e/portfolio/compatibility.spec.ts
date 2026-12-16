@@ -50,7 +50,12 @@ for (const viewport of [
           },
         ),
       }));
-    const openers = ['#window-discovery', '[data-inspect]', '[data-open-project]'];
+    const openers = [
+      '#window-discovery',
+      '[data-inspect]',
+      '[data-open-project]',
+      '#credits',
+    ];
     for (const selector of openers) {
       const opener = page.locator(selector).first();
       await opener.evaluate((button) => {

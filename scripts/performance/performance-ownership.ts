@@ -66,6 +66,8 @@ export const modules = new Map<string, string>([
     'night-travel',
     'night-visitors',
   ].map((name) => ['src/sky/night/' + name + '.ts', 'encounters'] as const),
+  ['src/browser/colophon.ts', 'colophon'],
+  ['src/browser/colophon.css', 'colophon'],
   ['src/sky/atlas/atlas.ts', 'atlas'],
   ['src/sky/atlas/binding.ts', 'atlas'],
   ['src/sky/audio/sound.ts', 'sound'],
@@ -163,6 +165,7 @@ export const publicFiles = [
 ];
 
 export const pageAssets = [
+  /^_astro\/footer\.[\w-]{8}\.svg$/,
   /^_astro\/Portfolio\.[\w-]{8}\.css$/,
   /^_astro\/Portfolio\.astro_astro_type_script_index_0_lang\.[\w-]{8}\.js$/,
   /^_astro\/manrope-variable\.[\w-]{8}\.woff2$/,

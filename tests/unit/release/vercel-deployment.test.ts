@@ -490,7 +490,7 @@ function fixture() {
   workspaces.push(workspace);
   const dist = join(workspace, 'dist');
   mkdirSync(join(dist, 'profile'), { recursive: true });
-  const repo = 'https://github.com/Yoruxyv/hans-portfolio-web';
+  const repo = 'https://github.com/Yoruxyv/yoruxyv-portfolio-web';
   const pages = localizedUrls(new URL(productionUrl));
   const alternates = [...pages, { locale: 'x-default', url: productionUrl }]
     .map(

@@ -21,6 +21,34 @@ The browser loads a version of the painting that fits your screen. I use a depth
 
 The lit windows are buttons. You can open them with a keyboard, a mouse or a tap. You can pause the motion, and the site respects your device’s reduced motion setting.
 
+## Inside the portfolio
+
+Below the painting, I keep the work itself. For [Tachyron](https://github.com/Yoruxyv/tachyron), you can see the dashboard and compare what happened when I ran the same image processing job on five computers.
+
+<p align="center">
+  <img src="docs/assets/showcase/projects.webp" alt="Tachyron’s project page with a dashboard screenshot, engineering notes and a link to benchmark results">
+</p>
+
+The activity log shows what I’ve merged lately. A little farther down, I’ve picked out a few changes I made to other people’s projects, from a Ruff autofix to an Indonesian translation.
+
+<p align="center">
+  <img src="docs/assets/showcase/activity.webp" alt="Two recently merged Tachyron changes, with dates and links to their pull requests">
+</p>
+
+<p align="center">
+  <img src="docs/assets/showcase/contributions.webp" alt="Accepted contributions to Ruff, career-ops and open-code-review">
+</p>
+
+There’s a short introduction and a way to get in touch. I left the last words on the page to Nietzsche.
+
+<p align="center">
+  <img src="docs/assets/showcase/about.webp" alt="Hans Valerie’s profile, studies, interests and contact links">
+</p>
+
+<p align="center">
+  <img src="docs/assets/showcase/footer.webp" alt="A quotation from Friedrich Nietzsche above the Colophon, licensing, shooting star and artwork credits">
+</p>
+
 ## The Village After Dark
 
 <p align="center">
@@ -119,6 +147,14 @@ I paired two of the village stories with songs by Yorushika (ヨルシカ). In _
 The listening links in both scenes take you to Yorushika’s original releases. Each invitation credits n-buna for the words and music. The site doesn’t bundle those recordings, lyrics or translations.
 
 I use Web Audio to synthesize the chimes and the rustle of a page turning in the Atlas. The kitten’s trill, rain on glass and the rhythm of the rails come from separately credited CC0 recordings. [Music and effects](docs/provenance/sound-of-the-night.md) · [Wind recordings](docs/provenance/wind-recordings.md) · [Train recordings](docs/provenance/train-recordings.md)
+
+## Colophon
+
+Open the Colophon beside the license in the footer for a few notes on how I gave the painting depth, drew the coast and chose the music.
+
+<p align="center">
+  <img src="docs/assets/showcase/colophon.webp" alt="The open Colophon with notes on the painting, Yorushika, the responsive coast and typography">
+</p>
 
 ## The engineering behind the experience
 

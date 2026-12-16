@@ -238,7 +238,10 @@ function ownership(
   const soundscape = one(paths, /^_astro\/soundscape\.[\w-]{8}\.js$/);
   assign(soundscape, 'soundscape');
   assign(one(paths, /^_astro\/kitten\.[\w-]{8}\.wav$/), 'soundscape');
+  const colophon = one(paths, /^_astro\/colophon\.[\w-]{8}\.js$/);
+  assign(colophon, 'colophon');
   const scripts = new Set([
+    colophon,
     soundscape,
     common,
     encounters,
@@ -448,7 +451,7 @@ export function checkPerformance(
     issues.push('Deferred soundscape exceeds budget');
   if (!sky) throw new Error('Missing lower-sky encounters');
   issues.push(...encounterIssues(sky.total));
-  const activations = experiences.map((name) => {
+  const activations = [...experiences, 'colophon'].map((name) => {
     const owner = distribution.find((item) => item.owner === name);
     if (!owner) throw new Error('Missing ' + name + ' distribution');
     issues.push(...budgetIssues(report.routes, owner));
