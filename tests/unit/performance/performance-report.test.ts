@@ -4,12 +4,13 @@
 import {
   audioIssues,
   budgetIssues,
+  checkFragment,
   encounterIssues,
 } from '../../../scripts/performance/performance-contract';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
 import { performanceReport } from '../../../scripts/performance/performance-report';
 import {
@@ -17,6 +18,35 @@ import {
   requestIssues,
   type Ownership,
 } from '../../../scripts/performance/performance-accounting';
+
+it('accepts local fragment references and rejects active content and external resources', () => {
+  function check(content: string) {
+    checkFragment(
+      '<div data-wind class="wind-field">' + content + '</div>',
+      'wind.txt',
+      'wind',
+    );
+  }
+  expect(() => {
+    check('<use href="#bell" xlink:href="#bell" fill="url(#ink)"/>');
+  }).not.toThrow();
+  for (const content of [
+    '<g onClick="run()"/>',
+    '<foreignObject/>',
+    '<script></script>',
+    '<source srcset="bell.webp"/>',
+    '<use href="/bell.svg"/>',
+    '<use xlink:href="bell.svg#bell"/>',
+    '<path fill="url(bell.svg#ink)"/>',
+  ]) {
+    expect(() => {
+      check(content);
+    }).toThrow('Invalid localized fragment wind.txt');
+  }
+  expect(() => {
+    checkFragment('<div data-wind></div>', 'wind.txt', 'wind');
+  }).toThrow('Invalid localized fragment wind.txt');
+});
 
 function measure(html: string, assets: Record<string, string>) {
   const directory = mkdtempSync(join(tmpdir(), 'portfolio-performance-'));
@@ -148,9 +178,28 @@ it('accounts for the complete package and its per-locale increment separately', 
   expect(issues).toEqual([]);
   const owner = distribution.find((d) => d.owner === 'scene');
   expect(owner?.total.files).toBe(3);
-  expect(owner?.routes[0]?.raw).toBe(
-    assets['scene.js'].length + assets['en.txt'].length,
-  );
+  const script = assets['scene.js'];
+  const js = brotliCompressSync(script).length;
+  const en = brotliCompressSync(assets['en.txt']).length;
+  const id = brotliCompressSync(assets['id.txt']).length;
+  expect(owner?.total.data).toBe(en + id);
+  expect(owner?.routes).toMatchObject([
+    {
+      file: 'index.html',
+      raw: script.length + assets['en.txt'].length,
+      js,
+      data: en,
+      text: js + en,
+    },
+    {
+      file: 'id/index.html',
+      raw: script.length + assets['id.txt'].length,
+      js,
+      data: id,
+      text: js + id,
+    },
+    { file: 'zh/index.html', files: 1, raw: script.length, js, data: 0, text: js },
+  ]);
 });
 
 it('charges binary textures to their scene and rejects references across owners', () => {

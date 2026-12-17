@@ -33,9 +33,18 @@ const nurseryModules = ['nursery-formation', 'nursery-light', 'nursery', 'passag
 );
 export const musicTracks = ['river', 'windows', 'blue'];
 export const recordings = new Map([
-  ['wind-audio', ['grove', 'rain', 'summer', 'festival', 'dry']],
-  ['train-audio', ['rail', 'pane', 'tide', 'surf']],
-  ['environment', ['bird', 'bugs']],
+  [
+    'wind-audio',
+    {
+      directory: 'wind/recordings',
+      names: ['grove', 'rain', 'summer', 'festival', 'dry'],
+    },
+  ],
+  [
+    'train-audio',
+    { directory: 'train/recordings', names: ['rail', 'pane', 'tide', 'surf'] },
+  ],
+  ['environment', { directory: 'audio/environment', names: ['bird', 'bugs'] }],
 ]);
 export const markers = new Map([
   ['atlas', 'class="folio"'],
@@ -98,22 +107,8 @@ export const modules = new Map<string, string>([
   ...['wind-audio', 'wind-recordings'].map(
     (name) => ['src/sky/wind/' + name + '.ts', 'wind-audio'] as const,
   ),
-  ...[...recordings].flatMap(([owner, names]) =>
-    names.map(
-      (name) =>
-        [
-          'src/sky/' +
-            (owner === 'environment'
-              ? 'audio/environment'
-              : owner === 'train-audio'
-                ? 'train/recordings'
-                : 'wind/recordings') +
-            '/' +
-            name +
-            '.mp3',
-          owner,
-        ] as const,
-    ),
+  ...[...recordings].flatMap(([owner, { directory, names }]) =>
+    names.map((name) => ['src/sky/' + directory + '/' + name + '.mp3', owner] as const),
   ),
   ['src/sky/experience/experience.ts', 'experience'],
   ...['moonkeeper', 'moonkeeper-motion', 'moonkeeper-art'].map(

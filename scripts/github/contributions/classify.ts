@@ -117,10 +117,17 @@ function dictionaryKind(diff: Diff | undefined) {
   const lines = substantive([...diff.added, ...diff.removed]);
   const entry =
     /^(?:[\w.-]+|"[^"]+"|'[^']+'):\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'),?$/;
-  const declaration =
-    /^(?:import type \{[\w ,]+\} from ['"][\w./-]+['"];?|(?:export )?(?:const \w+(?:: [\w.,<> ]+)? =|default) \{|export default \w+;?|[{}][;,]?|} as const;?)$/;
+  const declarations = [
+    /^import type \{[\w ,]+\} from ['"][\w./-]+['"];?$/,
+    /^(?:export )?(?:const \w+(?:: [\w.,<> ]+)? =|default) \{$/,
+    /^export default \w+;?$/,
+    /^[{}][;,]?$/,
+    /^} as const;?$/,
+  ];
   if (!lines.some((line) => entry.test(line))) return undefined;
-  return lines.every((line) => entry.test(line) || declaration.test(line))
+  return lines.every(
+    (line) => entry.test(line) || declarations.some((rule) => rule.test(line)),
+  )
     ? 'catalog'
     : 'mixed';
 }
@@ -144,9 +151,11 @@ function engineeringLanguage(
     type === 'programming' || type === 'markup' || engineeringData.has(name);
   if (!candidates.some(codeCandidate)) return false;
   if (candidates.every(codeCandidate)) return true;
-  const source =
-    /^[+ -]\s*(?:(?:import|export|package|class|func|fn|def|const|let|type|return|if|for|while)\s+[^<]|[\w.]+\([^\n]*\);\s*$)/m;
-  return Boolean(patch && source.test(patch));
+  if (!patch) return false;
+  const keyword =
+    /^[+ -]\s*(?:import|export|package|class|func|fn|def|const|let|type|return|if|for|while)\s+[^<]/m;
+  const call = /^[+ -]\s*[\w.]+\([^\n]*\);\s*$/m;
+  return keyword.test(patch) || call.test(patch);
 }
 
 function translationData(
@@ -216,7 +225,7 @@ function registryList(path: string, locales: Set<string>) {
     )
       return undefined;
     return line.replace(
-      /\s*(?:,|\|)\s*['"]([a-z-]+)['"]/gi,
+      /\s*[,|]\s*['"]([a-z-]+)['"]/gi,
       (item: string, value: string) => (locales.has(value.toLowerCase()) ? '' : item),
     );
   };

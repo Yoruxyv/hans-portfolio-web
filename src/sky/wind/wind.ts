@@ -209,17 +209,16 @@ export function mount({ scene, signal, dialog, still, ink, control }: Visit) {
         if (!e.repeat) play(2, 1, true);
         return;
       }
-      const j = [
-        'Home',
-        'End',
-        'ArrowLeft',
-        'ArrowUp',
-        'ArrowRight',
-        'ArrowDown',
-      ].indexOf(e.key);
-      if (j < 0) return;
+      const { key } = e;
+      const count = buttons.length;
+      let next: number;
+      if (key === 'Home') next = 0;
+      else if (key === 'End') next = count - 1;
+      else if (key === 'ArrowLeft' || key === 'ArrowUp') next = (i + count - 1) % count;
+      else if (key === 'ArrowRight' || key === 'ArrowDown') next = (i + 1) % count;
+      else return;
       e.preventDefault();
-      buttons[j < 2 ? 4 * j : (i + (j < 4 ? 4 : 1)) % 5]?.focus();
+      buttons[next]?.focus();
     });
   });
   onAbort(signal, () => {

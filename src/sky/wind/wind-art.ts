@@ -80,13 +80,18 @@ export function windArt(
       ((narrow
         ? [0.286, 0.533, 0.248, 0.533, 0.286]
         : [0.379, 0.269, 0.402, 0.267, 0.357])[i] ?? 0);
-    const s = (b.s = narrow
-      ? min(w * 0.14, h * 0.072)
-      : min(w * 0.078, h * 0.105) * (i === 2 ? 1.14 : i % 2 ? 0.89 : 1));
-    b.len = max(
-      0.54,
-      min(1.1, (((narrow ? (i % 2 ? 0.735 : 0.49) : 0.733) * h - b.y) / s - 1.2) / 1.8),
-    );
+    let s: number;
+    let bottom: number;
+    if (narrow) {
+      s = min(w * 0.14, h * 0.072);
+      bottom = i % 2 ? 0.735 : 0.49;
+    } else {
+      const sideScale = i % 2 ? 0.89 : 1;
+      s = min(w * 0.078, h * 0.105) * (i === 2 ? 1.14 : sideScale);
+      bottom = 0.733;
+    }
+    b.s = s;
+    b.len = max(0.54, min(1.1, ((bottom * h - b.y) / s - 1.2) / 1.8));
     const width = max(44, 2.06 * s);
     Object.assign(b.button.style, {
       left: String(b.x - width / 2) + 'px',

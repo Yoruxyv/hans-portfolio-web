@@ -87,31 +87,34 @@ export function captureClientChunks(): AstroIntegration {
                   const chunks = Object.values(bundle).filter(
                     (item) => item.type === 'chunk',
                   );
-                  for (const leaf of chunks.filter((chunk) => chunk.isDynamicEntry)) {
+                  const entries = new Set(
+                    chunks
+                      .filter((chunk) => chunk.isEntry)
+                      .map((chunk) => chunk.fileName),
+                  );
+                  const inventory: Chunk[] = [];
+                  for (const chunk of chunks) {
                     if (
-                      leaf.viteMetadata?.importedCss.size ||
-                      leaf.imports.some(
-                        (name) =>
-                          !chunks.some(
-                            (entry) => entry.isEntry && entry.fileName === name,
-                          ),
-                      )
+                      chunk.isDynamicEntry &&
+                      (chunk.viteMetadata?.importedCss.size ||
+                        chunk.imports.some((name) => !entries.has(name)))
                     ) {
                       this.error(
                         'Unexpected static dependency on dynamic import: ' +
-                          leaf.fileName,
+                          chunk.fileName,
                       );
                     }
+                    inventory.push({
+                      file: chunk.fileName,
+                      imports: chunk.imports,
+                      dynamic: chunk.dynamicImports,
+                      modules: Object.entries(chunk.modules).map(([id, info]) => ({
+                        id: id.replaceAll('\\', '/').replace(root, ''),
+                        bytes: info.renderedLength,
+                      })),
+                    });
                   }
-                  graph = chunks.map((chunk) => ({
-                    file: chunk.fileName,
-                    imports: chunk.imports,
-                    dynamic: chunk.dynamicImports,
-                    modules: Object.entries(chunk.modules).map(([id, info]) => ({
-                      id: id.replaceAll('\\', '/').replace(root, ''),
-                      bytes: info.renderedLength,
-                    })),
-                  }));
+                  graph = inventory;
                 },
               },
             ],
@@ -312,25 +315,7 @@ function distributionByOwner(report: Report, review: Ownership) {
         const locale = review.files.get(f.path)?.route;
         return !route || !locale || route === locale;
       });
-      const bytes = (pattern: RegExp, key: 'raw' | 'brotli') =>
-        included.reduce(
-          (total, f) => (pattern.test(f.path) ? total + f[key] : total),
-          0,
-        );
-      const text = included.filter((f) => f.compress).reduce((n, f) => n + f.brotli, 0);
-      return {
-        files: included.length,
-        raw: bytes(/./, 'raw'),
-        brotli: bytes(/./, 'brotli'),
-        text,
-        binary: included
-          .filter((f) => !f.compress)
-          .reduce((total, f) => total + f.raw, 0),
-        js: bytes(/\.[cm]?js$/i, 'brotli'),
-        decodedJs: bytes(/\.[cm]?js$/i, 'raw'),
-        css: bytes(/\.css$/i, 'brotli'),
-        data: bytes(/\.(?:txt|json|html|svg)$/i, 'brotli'),
-      };
+      return assetCosts(included);
     };
     return {
       owner,
@@ -338,4 +323,21 @@ function distributionByOwner(report: Report, review: Ownership) {
       routes: report.routes.map(({ file }) => ({ file, ...costs(file) })),
     };
   });
+}
+
+function assetCosts(included: Report['files']) {
+  const bytes = (pattern: RegExp, key: 'raw' | 'brotli') =>
+    included.reduce((total, f) => (pattern.test(f.path) ? total + f[key] : total), 0);
+  const text = included.filter((f) => f.compress).reduce((n, f) => n + f.brotli, 0);
+  return {
+    files: included.length,
+    raw: bytes(/./, 'raw'),
+    brotli: bytes(/./, 'brotli'),
+    text,
+    binary: included.filter((f) => !f.compress).reduce((total, f) => total + f.raw, 0),
+    js: bytes(/\.[cm]?js$/i, 'brotli'),
+    decodedJs: bytes(/\.[cm]?js$/i, 'raw'),
+    css: bytes(/\.css$/i, 'brotli'),
+    data: bytes(/\.(?:txt|json|html|svg)$/i, 'brotli'),
+  };
 }

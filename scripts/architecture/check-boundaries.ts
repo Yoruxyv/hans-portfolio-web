@@ -15,16 +15,30 @@ import {
 } from './imports';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const browser =
-  /^src\/(?:browser\/|sky\/(?!build\/|moonkeeper\/moonkeeper-paths\.ts$)(?!.*\.d\.ts$).+\.ts$|(?:profile|projects|contributions|evidence)\/[^/]+\.browser\.ts$)/;
+function isBrowserModule(path: string) {
+  return (
+    path.startsWith('src/browser/') ||
+    /^src\/sky\/(?!build\/|moonkeeper\/moonkeeper-paths\.ts$)(?!.*\.d\.ts$).+\.ts$/.test(
+      path,
+    ) ||
+    /^src\/(?:profile|projects|contributions|evidence)\/[^/]+\.browser\.ts$/.test(path)
+  );
+}
 const skyMedia =
   /^src\/sky\/(?:audio\/(?:kitten\.wav|music\/[^/]+\.ogg|environment\/[^/]+\.mp3)|(?:train|wind)\/recordings\/[^/]+\.mp3)$/;
 const shared = /^src\/shared\//;
 // CLI entrypoints orchestrate acquisition and can read build-time snapshots.
 const acquisition =
   /^scripts\/github\/(?!(?:activity|contributions|profile)\/sync\.ts$)/;
-const acquisitionForbidden =
-  /^src\/(?:browser|sky|components|pages)\/|^src\/content\/(?!projects\.json$|provenance\.json$)|^src\/evidence\/(?!tachyron\/record\.json$)|^src\/profile\/(?!(?:identity|snapshot)\.ts$)|^src\/projects\/(?!definition\.ts$)|^src\/contributions\/load\.|^src\/activity\/(?!model\.ts$)/;
+const acquisitionForbidden = [
+  /^src\/(?:browser|sky|components|pages)\//,
+  /^src\/content\/(?!projects\.json$|provenance\.json$)/,
+  /^src\/evidence\/(?!tachyron\/record\.json$)/,
+  /^src\/profile\/(?!(?:identity|snapshot)\.ts$)/,
+  /^src\/projects\/(?!definition\.ts$)/,
+  /^src\/contributions\/load\./,
+  /^src\/activity\/(?!model\.ts$)/,
+];
 const portable = new Map<string, Set<string>>([
   ['src/contributions/model.ts', new Set(['zod', 'src/profile/identity.ts'])],
   ['src/profile/identity.ts', new Set()],
@@ -112,7 +126,7 @@ function clientViolation(edge: Edge, from: string) {
     return 'Unapproved browser dependency';
   if (
     edge.authored &&
-    ((!browser.test(edge.to) && !shared.test(edge.to) && !skyMedia.test(edge.to)) ||
+    ((!isBrowserModule(edge.to) && !shared.test(edge.to) && !skyMedia.test(edge.to)) ||
       edge.to.endsWith('.astro'))
   )
     return 'Build-time dependency in browser';
@@ -138,7 +152,7 @@ function checkPolicy(
 }
 
 function clientEntries(file: string, edges: Edge[]) {
-  return browser.test(file) ? edges : edges.filter((edge) => edge.client);
+  return isBrowserModule(file) ? edges : edges.filter((edge) => edge.client);
 }
 
 function frontmatterEntries(file: string, edges: Edge[]) {
@@ -224,10 +238,10 @@ function checkSky(from: string, edges: Edge[], errors: Set<string>) {
 function enforceOwnership(graph: Graph, errors: Set<string>) {
   checkPolicy(graph, errors, clientEntries, clientViolation);
   checkPolicy(graph, errors, frontmatterEntries, (edge) =>
-    browser.test(edge.to) ? 'Browser dependency in Astro frontmatter' : undefined,
+    isBrowserModule(edge.to) ? 'Browser dependency in Astro frontmatter' : undefined,
   );
   checkPolicy(graph, errors, acquisitionEntries, (edge) =>
-    acquisitionForbidden.test(edge.to)
+    acquisitionForbidden.some((rule) => rule.test(edge.to))
       ? 'UI or content dependency in GitHub acquisition'
       : undefined,
   );

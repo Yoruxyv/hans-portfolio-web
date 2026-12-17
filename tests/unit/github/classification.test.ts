@@ -85,6 +85,28 @@ it('preserves all categories when a localization PR also changes functional beha
   ).toEqual(['code', 'documentation', 'localization']);
 });
 
+it('requires complete dictionary declarations even when the line starts like an export', () => {
+  const catalog = [
+    'import type { Messages } from "./types";',
+    'export const fr: Messages = {',
+    '  "home": "Accueil",',
+    '} as const;',
+  ];
+  const categories = (line: string) =>
+    classifyAutomatically([changed('web/i18n/fr.ts', [...catalog, line])]);
+  expect(categories('export default fr;')).toEqual(['localization']);
+  expect(categories('export default fr; start();')).toEqual(['code', 'localization']);
+});
+
+it('requires a source keyword or complete call for ambiguous TypeScript patches', () => {
+  const categories = (line: string) =>
+    classifyAutomatically([changed('src/view.ts', [line])]);
+  expect(categories('const label = "Home";')).toEqual(['code']);
+  expect(categories('view.render();')).toEqual(['code']);
+  expect(categories('view.render(); trailing text')).toEqual([]);
+  expect(categories('return <text>')).toEqual([]);
+});
+
 it('keeps both categories when a source dictionary also changes a function', () => {
   expect(
     classify('mixed-catalog', [
