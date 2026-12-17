@@ -159,16 +159,15 @@ function whale(c: Brush, t: number, x: number, y: number, z: number) {
 }
 function sparrow(
   c: Brush,
-  t: number,
   x: number,
   y: number,
   s: number,
   angle: number,
-  phase: number,
+  wingPhase: number,
   dark: boolean,
 ) {
-  const a = sin(t * 6.7 + phase),
-    b = cos(t * 6.7 + phase);
+  const a = sin(wingPhase),
+    b = cos(wingPhase);
   c.save();
   c.translate(x, y);
   c.rotate(angle);
@@ -250,12 +249,11 @@ export function flock(
     if (!dark) glow(c, x, y, 2.7 * s, '#ffdb74', 0.32);
     sparrow(
       c,
-      t,
       x,
       y,
       s * (0.57 + 0.47 * clamp(life * 2)),
       a * exp(-3 * life) - 0.18,
-      i * 3.6,
+      t * 6.7 + i * 3.6,
       dark,
     );
     c.restore();

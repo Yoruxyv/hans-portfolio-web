@@ -117,7 +117,7 @@ export function makeFlights(
     if (room(where) < 10) return;
     const hover = fine() ? phase(70 - distance(pointer, where), 0, 58) : 0;
     const lit = !!reply?.waiting;
-    if (!reply || !reply.moving) {
+    if (!reply?.moving) {
       glint(where, lit, lit ? 1.38 : 1.15 + hover * 0.22, 0.88 + 0.12 * hover, hover);
       if (lit) glow(a.x, a.y, 18, false, 0.64);
       if (focus) focusMark(where);
@@ -130,24 +130,31 @@ export function makeFlights(
     const arc = curve(a, b, reply.turn * distance(a, b));
     if (distance(a, b) > 455 || runway(arc) < 4) return;
     const returning = reply.kind === 'back' || reply.kind === 'echo';
+    const origin = returning ? b : a;
+    const destination = returning ? a : b;
     const trace = whirl(arc, room(b));
     const u = returning ? (t: number) => trace(1 - t) : trace;
-    const t = reply.moving ? (elapsed - reply.born) / 2.85 : 1;
+    let t = 1;
+    let tail = 0;
+    let body = 0.65;
+    if (reply.moving) {
+      t = (elapsed - reply.born) / 2.85;
+      tail = phase(t, 0.51, 1);
+      body = 1 - phase(t, 0.72, 1);
+    }
     const head = phase(t, 0, 0.73);
-    const tail = phase(t, 0.51, 1);
-    const body = reply.moving ? 1 - phase(t, 0.72, 1) : 0.65;
     const widthHere = Math.min(8.8, Math.max(2.5, reply.r * 0.19));
-    ribbon(u, reply.moving ? tail : 0, head, body, widthHere, returning);
+    ribbon(u, tail, head, body, widthHere, returning);
     const p = u(head);
     glow(p.x, p.y, 26, returning, body);
-    glint(returning ? b : a, returning, 0.93, 1 - phase(t, 0.04, 0.52));
+    glint(origin, returning, 0.93, 1 - phase(t, 0.04, 0.52));
     glint(
-      returning ? a : b,
+      destination,
       !returning,
       0.93 + 0.56 * sin(PI * phase(t, 0.52, 1)),
       phase(t, 0.48, 0.74),
     );
-    if (focus) focusMark(returning ? a : b);
+    if (focus) focusMark(destination);
   }
   function feather(p: Point, angle: number, s: number, alpha: number) {
     layerAt(p.x, p.y, angle, s, alpha, () => {

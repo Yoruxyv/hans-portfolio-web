@@ -382,7 +382,7 @@ function loadInventory(revision: string, production: boolean, required = false) 
     return links;
   } catch (error) {
     const reason =
-      error instanceof Error && /^Rendered inventory/.test(error.message)
+      error instanceof Error && error.message.startsWith('Rendered inventory')
         ? error.message
         : 'Rendered inventory is missing or unreadable.';
     if (required) {

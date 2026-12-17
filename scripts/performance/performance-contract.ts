@@ -167,7 +167,7 @@ function assignAudio(paths: string[], assign: (path: string, owner: string) => v
   assign(one(paths, /^_astro\/music\.[\w-]{8}\.js$/), 'music');
   for (const name of musicTracks)
     assign(one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.ogg$')), 'music');
-  for (const [owner, names] of recordings) {
+  for (const [owner, { names }] of recordings) {
     assign(one(paths, new RegExp('^_astro/' + owner + '\\.[\\w-]{8}\\.js$')), owner);
     for (const name of names)
       assign(one(paths, new RegExp('^_astro/' + name + '\\.[\\w-]{8}\\.mp3$')), owner);
@@ -301,18 +301,31 @@ function checkCss(
   }
 }
 
-function checkFragment(body: string, path: string, owner: string) {
+const forbiddenFragmentContent = [
+  /\son\w+=/i,
+  /<(?:script|iframe|object|img|image|style|link|embed|foreignObject)\b/i,
+  /\s(?:src|srcset)=/i,
+  /\s(?:xlink:)?href\s*=\s*(?!["']#)/i,
+  /url\(\s*(?!#)/i,
+];
+
+/** Require the scene marker and reject active content and external resources. */
+export function checkFragment(body: string, path: string, owner: string) {
   const marker = markers.get(owner);
   if (
     marker &&
     path.endsWith('.txt') &&
     (!body.includes('data-' + owner) ||
       !body.includes(marker) ||
-      /\son\w+=|<(?:script|iframe|object|img|image|style|link|embed|foreignObject)\b|\s(?:src|srcset)=|\s(?:xlink:)?href\s*=\s*(?!["']#)|url\(\s*(?!#)/i.test(
-        body,
-      ))
+      forbiddenFragmentContent.some((pattern) => pattern.test(body)))
   )
     throw new Error('Invalid localized fragment ' + path);
+}
+
+function expectedMediaCount(owner: string) {
+  if (owner === 'music') return musicTracks.length;
+  if (owner === 'soundscape') return 1;
+  return recordings.get(owner)?.names.length ?? 0;
 }
 
 function checkTexture(
@@ -325,12 +338,7 @@ function checkTexture(
   const media = report.modules.find((m) => m.path === path)?.media ?? [];
   if (
     new Set(media).size !== media.length ||
-    media.length !==
-      (owner === 'music'
-        ? musicTracks.length
-        : owner === 'soundscape'
-          ? 1
-          : (recordings.get(owner)?.length ?? 0))
+    media.length !== expectedMediaCount(owner)
   )
     throw new Error('Missing ' + owner + ' media');
   for (const url of media) {

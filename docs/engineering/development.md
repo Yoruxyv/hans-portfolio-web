@@ -18,6 +18,12 @@ For a pure function, put cases beside its owner under [unit](../../tests/unit). 
 
 For a scene, extend its existing [browser spec](../../tests/e2e/sky/experiences). After a release build try `npm run test:e2e -- --project chromium sky/experiences/nursery-loading.spec.ts`. Intercept a specific resource, close during the delay, reopen and release the first response. Assert focus and contents of the second visit and check the request count. Use readiness signals instead of sleeping. Confirm discovery with `npm run test:e2e -- --list`, especially for the explicit compatibility selectors. Keep test titles meaningful for the [distributed report](../architecture/boundaries.md#verification-ownership).
 
+## Check behavior after a refactor
+
+- When splitting a validation pattern, preserve the anchors and flags on each branch. Test both an exact exception and a near match, such as `activity/model.ts` and `activity/model.extra.ts`. The [boundary](../../tests/unit/quality/boundaries.test.ts), [classification](../../tests/unit/github/classification.test.ts) and [fragment](../../tests/unit/performance/performance-report.test.ts) cases cover different decisions.
+- For a drawing change, compare the same viewport, pixel ratio, seed and elapsed time on both revisions. Check stationary and moving frames, including the focus marker on the return path. For Wind, compare bell positions and button rectangles on both sides of the 0.8 width-to-height breakpoint. Run the [keyboard cases](../../tests/e2e/sky/experiences/wind.spec.ts) to check wrapping, Home and End.
+- A deferred module can change the hashed import URLs in the startup bundle. Check compressed bytes even when decoded size is unchanged. Compare the complete owner total with the per-route costs, which include shared assets and only that route's localized data.
+
 ## Media and delivery failures
 
 - Use [media:inspect](content-and-sync.md#preparing-a-screenshot) for a local screenshot with its rights record. For painting regeneration, [generate-artwork.py](../../scripts/media/generate-artwork.py) checks the canonical JPEG, ICC profile and exact Pillow and codec versions in [provenance](../../src/content/provenance.json). Resolve a version mismatch before regenerating. For depth contours follow the [renderer guide](../architecture/overview.md#runtime-and-artwork).

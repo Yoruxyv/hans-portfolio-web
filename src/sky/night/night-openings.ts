@@ -23,14 +23,12 @@ export function openings(view: Frame) {
     scrollAt = 0,
     prevScroll = scrollY,
     ceiling = 0;
-  const sectionOf = (el: Element) =>
-    el.closest('#projects')
-      ? 0
-      : el.closest('#contributions')
-        ? 1
-        : el.closest('#about')
-          ? 2
-          : 3;
+  function sectionOf(el: Element) {
+    if (el.closest('#projects')) return 0;
+    if (el.closest('#contributions')) return 1;
+    if (el.closest('#about')) return 2;
+    return 3;
+  }
   // Horizontal openings are identified by the block below, in page coordinates.
   // Keep the whole gap even at the viewport edges. This makes reverse travel
   // follow the same path, including across the sticky header and hero boundary.

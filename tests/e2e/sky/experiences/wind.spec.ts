@@ -24,6 +24,28 @@ const cues = [
 const entry = (page: Page) => page.locator(opener).press('Enter');
 test.use({ hasTouch: true, reducedMotion: 'reduce' });
 
+test('bell navigation wraps in both directions and supports Home and End', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await entry(page);
+  const bells = page.locator('.wind-field').getByRole('button');
+  await expect(bells).toHaveCount(5);
+  await bells.first().focus();
+  for (const [key, target] of [
+    ['ArrowLeft', 4],
+    ['ArrowRight', 0],
+    ['ArrowUp', 4],
+    ['ArrowDown', 0],
+    ['End', 4],
+    ['Home', 0],
+    ['Control+ArrowRight', 0],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(bells.nth(target)).toBeFocused();
+  }
+});
+
 for (const [path, title, listen] of [
   ['./', 'What the Wind Kept', 'Listen to Yorushika'],
   ['./id/', 'Yang Disimpan Angin', 'Dengarkan Yorushika'],

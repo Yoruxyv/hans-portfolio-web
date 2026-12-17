@@ -276,8 +276,6 @@
   pointer-events: none;
   rotate: var(--angle);
   filter: hue-rotate(var(--tint, 0deg));
-}
-.painted-meteor {
   animation: celestial-flight 2.8s ease-out both;
   --flight-x: min(38vw, 350px);
   --flight-y: min(15vh, 150px);
