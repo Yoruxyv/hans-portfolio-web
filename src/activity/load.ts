@@ -3,7 +3,8 @@
 // Original implementation only. See docs/licensing.md for exclusions.
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { projectSelections } from '@/projects/definition';
+import { githubAccount } from '@/profile/identity';
+import { isUnlistedRepository, projectSelections } from '@/projects/definition';
 import { freshObservation } from '@/shared/freshness';
 import {
   activitySnapshotSchema,
@@ -44,7 +45,14 @@ export async function loadActivity(
 }
 
 function verifyMerge(item: RecentMerge, approved: Set<number>, checkedAt: number) {
-  if (!approved.has(item.repositoryId))
+  const eligible = item.personal
+    ? item.personal.ownerId === githubAccount.id &&
+      isUnlistedRepository(
+        item.repositoryId,
+        githubAccount.login + '/' + item.personal.name,
+      )
+    : approved.has(item.repositoryId);
+  if (!eligible)
     throw new Error('The public activity snapshot contains an unapproved repository.');
   const mergedAt = Date.parse(item.mergedAt);
   if (mergedAt > checkedAt || checkedAt - mergedAt > activityWindowMs)

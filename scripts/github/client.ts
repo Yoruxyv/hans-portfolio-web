@@ -99,11 +99,15 @@ export function createClient(options: Options = {}) {
     response: Response,
     schema: ZodType<T>,
     phase: string,
+    pagination?: { hasNext: boolean },
   ) {
     const value: unknown = await response.json();
     const validated = schema.safeParse(value);
     if (!validated.success)
       throw new GitHubError(`${phase}: unexpected GitHub response fields.`);
+    // Report pagination without handing callers an API-provided request URL.
+    if (pagination)
+      pagination.hasNext = /;\s*rel="next"/i.test(response.headers.get('link') ?? '');
     return validated.data;
   }
 
@@ -111,6 +115,7 @@ export function createClient(options: Options = {}) {
     path: string,
     schema: ZodType<T>,
     phase: string,
+    pagination?: { hasNext: boolean },
   ): Promise<T> {
     const url = new URL(path, origin);
     if (url.origin !== origin || url.username || url.password)
@@ -123,7 +128,8 @@ export function createClient(options: Options = {}) {
           url,
           AbortSignal.timeout(options.timeoutMs ?? 15_000),
         );
-        if (response.ok) return await validatedBody(response, schema, phase);
+        if (response.ok)
+          return await validatedBody(response, schema, phase, pagination);
         const retry = await retryDelay(response, backoff, now());
         await response.body?.cancel();
         if (retry === undefined || !Number.isFinite(retry) || attempt === 2) {

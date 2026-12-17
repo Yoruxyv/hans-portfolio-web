@@ -9,31 +9,30 @@ import {
   newestFirst,
   type RecentMerge,
 } from '@/activity/model';
-import { projectSelections } from '@/projects/definition';
 import { githubAccount } from '@/profile/identity';
-import type { ProfileSnapshot } from '@/profile/snapshot';
-import type { Client } from '../client';
+import { githubSlug, type ProfileSnapshot } from '@/profile/snapshot';
+import { isUnlistedRepository, repositoryOwnerPrefix } from '@/projects/definition';
+import { GitHubError, type Client } from '../client';
+import { recentCandidates, type Candidate } from './events';
 
-const publicEvents = z
-  .array(
-    z.object({
-      type: z.string(),
-      public: z.boolean(),
-      actor: z.object({ id: z.number().int() }),
-      repo: z.object({ id: z.number().int() }),
-      created_at: z.iso.datetime(),
-      payload: z.unknown(),
-    }),
-  )
-  .max(100);
-
-const pullEvent = z.object({ action: z.string(), number: z.number().int().positive() });
+const repository = z.object({
+  id: z.number().int().positive(),
+  full_name: githubSlug,
+  owner: z.object({ id: z.number().int().positive() }),
+  private: z.boolean(),
+  visibility: z.enum(['public', 'private', 'internal']),
+  fork: z.boolean(),
+  archived: z.boolean(),
+  default_branch: z.string().min(1).max(255),
+});
 const pull = z.object({
   number: z.number().int().positive(),
   title: z.string().trim().min(1),
+  merged: z.boolean(),
   merged_at: z.iso.datetime().nullable(),
+  changed_files: z.number().int().nonnegative(),
   user: z.object({ id: z.number().int(), type: z.string() }).nullable(),
-  base: z.object({ ref: z.string(), repo: z.object({ id: z.number().int() }) }),
+  base: z.object({ ref: z.string().min(1), repo: repository }),
   labels: z.array(z.object({ name: z.string() })),
 });
 const files = z.array(z.object({ filename: z.string().min(1) })).max(100);
@@ -49,45 +48,23 @@ const maintenanceTitle =
 const maintenanceFile =
   /^(?:\.github\/|\.codescene\/|\.git(?:ignore|attributes)$|(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|uv\.lock|poetry\.lock|Cargo\.lock)$)/u;
 
-type Event = z.infer<typeof publicEvents>[number];
-type Project = ProfileSnapshot['repositories'][number];
-type Candidate = { project: Project; number: number; at: number };
-
-function eventCandidate(event: Event, byId: Map<number, Project>, oldest: number) {
-  const project = byId.get(event.repo.id);
-  const at = Date.parse(event.created_at);
-  if (!project || !event.public || event.actor.id !== githubAccount.id || at < oldest)
-    return;
-  if (event.type !== 'PullRequestEvent') return;
-  const payload = pullEvent.parse(event.payload);
-  if (payload.action !== 'merged') return undefined;
-  return { project, number: payload.number, at };
-}
-
-function relevantCandidates(events: Event[], projects: Project[], oldest: number) {
-  const byId = new Map(projects.map((project) => [project.id, project]));
-  const key = ({ project, number }: Candidate) => `${project.id}:${number}`;
-  const eligible = events
-    .map((event) => eventCandidate(event, byId, oldest))
-    .filter((candidate) => candidate !== undefined)
-    .sort(
-      (left, right) =>
-        right.at - left.at ||
-        left.project.id - right.project.id ||
-        right.number - left.number,
-    );
-  const unique = new Map(eligible.map((candidate) => [key(candidate), candidate]));
-  return [...unique.values()].slice(0, 10);
-}
-
-function isMaintainerMerge(details: z.infer<typeof pull>, candidate: Candidate) {
-  return (
-    details.number === candidate.number &&
-    details.user?.id === githubAccount.id &&
-    details.user.type === 'User' &&
-    details.base.repo.id === candidate.project.id &&
-    details.base.ref === candidate.project.defaultBranch
-  );
+function eligibleRepository(repo: z.infer<typeof repository>, candidate: Candidate) {
+  if (repo.private || repo.visibility !== 'public' || repo.fork || repo.archived)
+    return false;
+  const personal =
+    repositoryOwnerPrefix(repo.full_name) === githubAccount.login.toLowerCase() + '/';
+  if (personal && repo.owner.id !== githubAccount.id) return false;
+  if (candidate.defaultBranch) {
+    if (
+      repo.full_name.toLowerCase() !== candidate.slug.toLowerCase() ||
+      repo.default_branch !== candidate.defaultBranch
+    )
+      throw new GitHubError(
+        'Recent project metadata disagrees with the verified profile.',
+      );
+    return true;
+  }
+  return personal && isUnlistedRepository(repo.id, repo.full_name);
 }
 
 function isMaintenance(details: z.infer<typeof pull>) {
@@ -97,71 +74,92 @@ function isMaintenance(details: z.infer<typeof pull>) {
   );
 }
 
+async function hasMeaningfulChange(client: Client, url: string, count: number) {
+  const seen = new Set<string>();
+  for (let page = 1; seen.size < count; page++) {
+    if (page > 30)
+      throw new GitHubError('Recent project changes exceed the GitHub files limit.');
+    const changed = await client(
+      url + '/files?per_page=100' + (page === 1 ? '' : `&page=${page}`),
+      files,
+      'Recent project changes',
+    );
+    const expected = Math.min(100, count - seen.size);
+    for (const file of changed) seen.add(file.filename);
+    if (changed.length !== expected || seen.size !== Math.min(count, page * 100))
+      throw new GitHubError(
+        'Recent project files did not reconcile with the pull request.',
+      );
+    if (changed.some((file) => !maintenanceFile.test(file.filename))) return true;
+  }
+  return false;
+}
+
 async function verifyMerge(
   client: Client,
   candidate: Candidate,
   now: number,
 ): Promise<RecentMerge | undefined> {
-  const { project, number } = candidate;
-  const url = `/repos/${project.slug}/pulls/${number}`;
+  const { id, slug, number } = candidate;
+  const url = `/repos/${slug}/pulls/${number}`;
   const details = await client(url, pull, 'Recent project merge');
+  const { repo, ref } = details.base;
   if (
-    !isMaintainerMerge(details, candidate) ||
-    isMaintenance(details) ||
-    !details.merged_at
+    details.number !== number ||
+    repo.id !== id ||
+    details.merged !== (details.merged_at !== null)
+  )
+    throw new GitHubError('Recent project merge evidence is inconsistent.');
+  if (
+    !details.merged_at ||
+    !eligibleRepository(repo, candidate) ||
+    details.user?.id !== githubAccount.id ||
+    details.user.type !== 'User' ||
+    ref !== repo.default_branch ||
+    isMaintenance(details)
   )
     return;
   const mergedAt = Date.parse(details.merged_at);
   if (mergedAt > now || now - mergedAt > activityWindowMs) return;
-  const changed = await client(
-    url + '/files?per_page=100',
-    files,
-    'Recent project changes',
-  );
-  if (!changed.some((file) => !maintenanceFile.test(file.filename))) return;
+  if (!(await hasMeaningfulChange(client, url, details.changed_files))) return;
   return {
-    repositoryId: project.id,
+    repositoryId: id,
+    ...(!candidate.defaultBranch && {
+      personal: {
+        ownerId: repo.owner.id,
+        name: repo.full_name.slice(repo.full_name.indexOf('/') + 1),
+      },
+    }),
     number,
     title: details.title.slice(0, 160),
     mergedAt: details.merged_at,
   };
 }
 
-/**
- * Verify recent public merges through the API client.
- * @param profile - Supplies the account login and observed project identities
- * to intersect with the catalog's recent-work selection.
- * @param clock - Epoch milliseconds sampled once for this observation.
- * @returns A validated feed of up to four items. An empty result is valid.
- */
+/** Verify public PRs against the approved profile and current base repository. */
 export async function observeActivity(
   client: Client,
   profile: ProfileSnapshot,
   clock = Date.now,
 ) {
   const now = clock();
-  const url =
-    '/users/' +
-    encodeURIComponent(profile.profile.login) +
-    '/events/public?per_page=100';
-  const events = await client(url, publicEvents, 'Public project activity');
-  const recentIds = new Set(
-    projectSelections.recent.map(({ repository }) => repository.id),
-  );
-  const verified = [];
-  for (const candidate of relevantCandidates(
-    events,
-    profile.repositories.filter(({ id }) => recentIds.has(id)),
-    now - activityWindowMs,
-  ))
-    verified.push(await verifyMerge(client, candidate, now));
-
+  const candidates = await recentCandidates(client, profile, now - activityWindowMs);
+  const items: RecentMerge[] = [];
+  let cutoff = now - activityWindowMs;
+  for (const candidate of candidates) {
+    if (candidate.at < cutoff) break;
+    const item = await verifyMerge(client, candidate, now);
+    if (!item) continue;
+    items.push(item);
+    items.sort(newestFirst);
+    // Finish the current event timestamp and include delayed events down to the
+    // fourth merge time. Older events cannot represent a more recent merge.
+    const fourth = items[activityLimit - 1];
+    if (fourth) cutoff = Math.min(candidate.at, Date.parse(fourth.mergedAt));
+  }
   return activitySnapshotSchema.parse({
     version: 1,
     observedAt: new Date(now).toISOString(),
-    items: verified
-      .filter((item) => item !== undefined)
-      .sort(newestFirst)
-      .slice(0, activityLimit),
+    items: items.slice(0, activityLimit),
   });
 }

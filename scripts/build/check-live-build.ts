@@ -25,7 +25,9 @@ const projectById = new Map(
   profile.repositories.map((entry) => [entry.id, entry.slug]),
 );
 const expectedActivity = activity.items.map((item) => {
-  const name = projectById.get(item.repositoryId);
+  const name = item.personal
+    ? `${profile.profile.login}/${item.personal.name}`
+    : projectById.get(item.repositoryId);
   assert(name);
   return `https://github.com/${name}/pull/${item.number}`;
 });
@@ -53,14 +55,22 @@ for (const { file, locale } of localizedPages) {
     avatar && attr(avatar, 'src')?.endsWith('/' + avatarPath(profile.avatar.sha256)),
     `${locale}: The build must render the locally synchronized avatar`,
   );
-  const activityLinks = elements
-    .filter((node) => attr(node, 'data-recent-merge') !== undefined)
-    .map((node) => attr(node, 'href'));
+  const activityEntries = elements.filter(
+    (node) => attr(node, 'data-recent-merge') !== undefined,
+  );
+  const activityLinks = activityEntries.map((node) => attr(node, 'href'));
   assert.deepEqual(
     activityLinks,
     expectedActivity,
     `${locale}: Render the observed public merges`,
   );
+  activityEntries.forEach((entry, index) => {
+    const personal = activity.items[index]?.personal;
+    if (!personal) return;
+    const label = nodes(entry).find((node) => node.tagName === 'strong');
+    assert(label);
+    assert.equal(text(label), personal.name);
+  });
   const expected = snapshot.repositories
     .flatMap((repo) =>
       repo.pulls.map((pull) => [
