@@ -552,7 +552,25 @@ test('settled dust keeps a low cadence and respects visibility, motion and teard
   await expect(page.locator('body')).not.toHaveClass(/\bmotion-off\b/);
   await page.clock.runFor(300);
   expect(await paintCount()).toBeGreaterThan(still);
-  await page.keyboard.press('Escape');
+  // Escape clears dialog.open before the native close event aborts the visit.
+  // Playwright's clock controls the fade timer, not delivery of that event.
+  const close = await page.locator('#nursery-dialog').evaluateHandle((dialog) => {
+    const done = Promise.withResolvers<undefined>();
+    dialog.addEventListener(
+      'close',
+      () => {
+        done.resolve(undefined);
+      },
+      { once: true },
+    );
+    return done;
+  });
+  try {
+    await page.keyboard.press('Escape');
+    await close.evaluate(({ promise }) => promise);
+  } finally {
+    await close.dispose();
+  }
   await page.clock.runFor(200);
   expect(
     await mounted.evaluate(
