@@ -5,6 +5,7 @@
 import { recentProjects } from '@/projects/catalog';
 import { loadActivity } from './load';
 import {
+  activityLink,
   formatActivityTitle,
   formatSyncTime,
   activityTypeMessage,
@@ -12,14 +13,11 @@ import {
 
 const snapshot = await loadActivity(process.env.PORTFOLIO_REQUIRE_LIVE === '1');
 const items = snapshot?.items.map((merge) => {
-  const project = recentProjects.get(merge.repositoryId);
-  if (!project) throw new Error('Recent work requires a curated project.');
   return {
     ...merge,
     ...formatActivityTitle(merge.title),
     title: merge.title,
-    project: project.name,
-    href: `${project.repo}/pull/${merge.number}`,
+    ...activityLink(merge, recentProjects),
   };
 });
 import { pageLanguage } from '@/i18n/index';

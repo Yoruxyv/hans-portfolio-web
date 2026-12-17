@@ -3,6 +3,20 @@
 // Original implementation only. See docs/licensing.md for exclusions.
 import type { Locale } from '@/i18n/locales';
 import type { MessageKey } from '@/i18n/types';
+import { githubProfileUrl } from '@/profile/identity';
+import type { RecentMerge } from './model';
+
+/** Resolve a validated merge without adding discovered projects to the card catalog. */
+export function activityLink(
+  merge: RecentMerge,
+  projects: ReadonlyMap<number, { name: string; repo: string }>,
+) {
+  const project = merge.personal
+    ? { name: merge.personal.name, repo: githubProfileUrl + '/' + merge.personal.name }
+    : projects.get(merge.repositoryId);
+  if (!project) throw new Error('Missing recent project identity.');
+  return { project: project.name, href: `${project.repo}/pull/${merge.number}` };
+}
 
 const activityTypes = new Map<string, keyof typeof activityTypeMessage>([
   ['feat', 'Feature'],

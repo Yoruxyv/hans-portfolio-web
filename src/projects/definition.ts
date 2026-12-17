@@ -164,3 +164,11 @@ export function selectProjects(definition: ReturnType<typeof parseProjectCatalog
 
 export const projectDefinition = parseProjectCatalog(authored);
 export const projectSelections = selectProjects(projectDefinition);
+
+/** Catalog decisions, including recentWork: false, take precedence over discovery. */
+export function isUnlistedRepository(id: number, slug: string) {
+  return !projectDefinition.projects.some(
+    ({ repository }) =>
+      repository.id === id || repository.slug.toLowerCase() === slug.toLowerCase(),
+  );
+}

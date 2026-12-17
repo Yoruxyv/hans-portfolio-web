@@ -34,10 +34,10 @@ All byte limits below are inclusive. Measure text per response using Brotli qual
 
 | Cost                        | Combined | JavaScript |    CSS | HTML or data |
 | --------------------------- | -------: | ---------: | -----: | -----------: |
-| Initial text per locale     |   55,296 |     12,288 | 16,384 |       26,624 |
+| Initial text per locale     |   57,344 |     12,288 | 16,384 |       28,672 |
 | First activation per locale |   16,384 |      5,120 |  3,072 |        8,192 |
 
-Initial decoded JS and CSS must fit 34,816 and 81,920 bytes. The default limits for activation are 16,384 decoded JS bytes and 81,920 bytes including binary assets. Wind has a separate total transfer limit. Train has separate script limits. Both retain the 16,384-byte combined text limit. For each window, all three localized fragments, its script and style, and the shared runtime together must fit 32,768 compressed text bytes. Dependencies already charged at startup count once. The 100,000,000-byte Vercel limit includes configuration and all static files.
+The [activity measurements](#activity-content-allowance) account for the same 2,048 extra HTML bytes in both the HTML and combined initial text limits. Initial decoded JS and CSS must fit 34,816 and 81,920 bytes. The default limits for activation are 16,384 decoded JS bytes and 81,920 bytes including binary assets. Wind has a separate total transfer limit. Train has separate script limits. Both retain the 16,384-byte combined text limit. For each window, all three localized fragments, its script and style, and the shared runtime together must fit 32,768 compressed text bytes. Dependencies already charged at startup count once. The 100,000,000-byte Vercel limit includes configuration and all static files.
 
 The page owns discovery buttons, accessible loading controls and integrity metadata. Keep the ordinary meteor independent. On explicit selection the loader starts the shared runtime, scene module, stylesheet and integrity-checked localized scene in parallel. It also starts the verified texture for Moonkeeper or Wind and the shared sound control for Train or Wind when needed. This gives four to six requests on a cold path. Both verified fetches use the same visit signal. The shared visit runtime owns mounting, visibility, resize and teardown. Vite's preload helper is redundant only while the client graph contains independently styled modules with no new static dependencies. Verify this condition and the helper ID on bundler upgrades.
 
@@ -67,6 +67,20 @@ The listening cards contain song metadata, credits and direct links. Lyric quota
 Moonkeeper keeps the verified compressed WebP for the document lifetime. The 576 × 888 texture contains the two mountain skies, corona, discs and koi skins derived from the approved artwork. Each visit decodes a fresh bitmap, draws into a stage capped at 320,000 pixels and uses one detached 576 × 192 reflection canvas. The stars, solar filaments and shoreline are generated at build time. Closing cancels animation and pointer capture, closes the bitmap and shrinks both canvases to one pixel each. The motion model retains the koi’s position, heading, speed and tail phase when an eclipse returns mid-dive.
 
 Run `npx --no-install tsx scripts/performance/performance-report.ts dist` to inspect the inventory with the build's `PORTFOLIO_BASE`. Run `npm run test:e2e -- performance/performance.spec.ts sky/experiences/nursery-loading.spec.ts sky/experiences/visitor.spec.ts sky/experiences/moonkeeper.spec.ts sky/experiences/wind.spec.ts sky/experiences/train.spec.ts` to check actual requests, retries and lifecycle. Expect zero unselected experience requests and zero new responses on same-document reopen. Inspect the module graph for delayed work beyond the observation window. Count paused canvases toward the 4 million mobile and 6 million desktop pixel limits. Measure offscreen surfaces and textures separately. Visible living art continues animating. Hidden and disposed scenes must stop.
+
+### Activity content allowance
+
+On 17 December 2026, release builds at `/` used the same profile, 41 contributions across 30 repositories and activity clock (04:02 UTC). The table gives Brotli quality 11 bytes per complete HTML response. Removing only the timeline section in memory produced identical remaining HTML across variants for each locale. The four short entries approximate the cost of the list structure and required fields. Comparing those with four maximum-length entries isolates variable text growth. Compression depends on the whole document.
+
+| Locale             | Without section | Empty state | Four short | Four live | Four maximum-length | Maximum-length initial text |
+| ------------------ | --------------: | ----------: | ---------: | --------: | ------------------: | --------------------------: |
+| English            |          25,249 |      25,341 |     25,566 |    25,608 |              27,065 |                      55,724 |
+| Indonesian         |          26,282 |      26,425 |     26,628 |    26,616 |              28,169 |                      56,828 |
+| Simplified Chinese |          26,441 |      26,581 |     26,742 |    26,801 |              28,259 |                      56,918 |
+
+The [bounded fixture](../../tests/fixtures/activity-budget.ts) uses four distinct [100-character repository names](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository), 160-character PR titles with multibyte text, scopes and HTML escaping, nine-digit PR numbers and four dates. Its largest page exceeded the previous 26,624-byte HTML cap by 1,635 bytes. Rounding that growth to 2 KiB leaves 413 bytes for variation. The combined cap rises from 55,296 by the same amount because it includes HTML. JS and CSS still have independent caps. The fixture stresses the accepted field lengths without claiming an upper bound on every compressed encoding or future archive size.
+
+To repeat the comparison, use a disposable copy of the build inputs with fresh snapshots. Keep the original observation timestamp and render each `activityFixture(variant, observedAt)` as the copy’s activity snapshot. Run the live release build and asset check for each variant with identical environment settings. Keep synthetic data out of the working snapshots and deployment artifacts.
 
 ### Lower sky
 

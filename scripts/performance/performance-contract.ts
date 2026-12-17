@@ -50,8 +50,9 @@ export function budgetIssues(routes: Route[], owner: Distribution) {
       issues.push(`${label} ${value} / ${limit} bytes`);
   };
   for (const r of routes) {
-    check(r.file + ' initial text', r.text.brotli, 55296);
-    check(r.file + ' HTML', r.html.brotli, 26624);
+    // Initial text includes HTML. Both limits include the same 2 KiB for activity.
+    check(r.file + ' initial text', r.text.brotli, 56 * 1024);
+    check(r.file + ' HTML', r.html.brotli, 28 * 1024);
     check(r.file + ' JS', r.javascript.brotli, 12288);
     check(r.file + ' CSS', r.stylesheets.brotli, 16384);
     check(r.file + ' decoded JS', r.javascript.raw, 34816);

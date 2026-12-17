@@ -319,8 +319,8 @@ it('accepts every exact limit and flags every one-byte overrun independently', (
     const route = routes[1];
     const activation = scene.routes[1];
     if (!route || !activation) throw new Error('Missing second locale');
-    route.text.brotli = 55296 + extra;
-    route.html.brotli = 26624 + extra;
+    route.text.brotli = 57344 + extra;
+    route.html.brotli = 28672 + extra;
     route.javascript.brotli = 12288 + extra;
     route.javascript.raw = 34816 + extra;
     route.stylesheets.brotli = 16384 + extra;
