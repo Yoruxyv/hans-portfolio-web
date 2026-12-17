@@ -251,7 +251,7 @@ it('checks only authorized, recent public project merge events', async () => {
   const events = [
     { ...mergeEvent(1), public: false },
     { ...mergeEvent(2), actor: { id: 99 } },
-    mergeEvent(3, 1487311139),
+    mergeEvent(3, 999),
     { ...mergeEvent(4), created_at: '2026-10-01T10:00:00Z' },
     { ...mergeEvent(5), type: 'PushEvent' },
     { ...mergeEvent(6), payload: { action: 'opened', number: 6 } },
@@ -261,6 +261,31 @@ it('checks only authorized, recent public project merge events', async () => {
   expect(result.items).toEqual([]);
   expect(requested).toEqual(['/users/Yoruxyv/events/public?per_page=100']);
 });
+
+it.each([
+  [1487311139, 'yoruxyv-portfolio-web'],
+  [1045600579, 'Yoruxyv'],
+] as const)(
+  'excludes repository %i (%s) before PR lookup and on reload',
+  async (id, name) => {
+    const event = mergeEvent(1, id);
+    event.repo.name = `Yoruxyv/${name}`;
+    const { client, requested } = mockGitHub([event]);
+    expect((await observeActivity(client, profile, () => now)).items).toEqual([]);
+    expect(requested).toEqual(['/users/Yoruxyv/events/public?per_page=100']);
+    const observedAt = new Date(now).toISOString();
+    const item = {
+      repositoryId: id,
+      personal: { ownerId: githubAccount.id, name },
+      number: 1,
+      title: 'Update docs',
+      mergedAt: observedAt,
+    };
+    const read = () =>
+      Promise.resolve(JSON.stringify({ version: 1, observedAt, items: [item] }));
+    await expect(loadActivity(true, read, now)).rejects.toThrow(/unapproved/);
+  },
+);
 
 it.each([
   ['other author', { user: { id: 99, type: 'User' } }],

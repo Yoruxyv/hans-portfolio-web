@@ -13,6 +13,7 @@ import { clickVillageWindow } from '../sky/village/village-window';
 for (const { id, card } of projectContent.projects.filter(
   ({ highlighted }) => highlighted,
 )) {
+  if (!card) throw new Error(`Missing highlighted card for ${id}`);
   test(`${id} technologies stay in a single plain icon-and-label row`, async ({
     page,
   }) => {

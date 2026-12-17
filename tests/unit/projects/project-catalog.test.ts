@@ -8,7 +8,7 @@ import { parseProjectCatalog, selectProjects } from '@/projects/definition';
 function fixture() {
   const copy = structuredClone(authored);
   const [tachyron, semantix, repoditor, pangankita] = copy.projects;
-  if (!tachyron || !semantix || !repoditor || !pangankita)
+  if (!tachyron?.card || !semantix?.card || !repoditor?.card || !pangankita?.card)
     throw new Error('Expected the baseline project records.');
   return { copy, tachyron, semantix, repoditor, pangankita };
 }
