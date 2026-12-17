@@ -272,6 +272,26 @@
           "@i18n:projects.pangankita.details.5"
         ]
       }
+    },
+    {
+      "id": "portfolio",
+      "name": "Portfolio",
+      "repository": {
+        "id": 1487311139,
+        "slug": "Yoruxyv/yoruxyv-portfolio-web"
+      },
+      "highlighted": false,
+      "recentWork": false
+    },
+    {
+      "id": "github-profile",
+      "name": "GitHub profile",
+      "repository": {
+        "id": 1045600579,
+        "slug": "Yoruxyv/Yoruxyv"
+      },
+      "highlighted": false,
+      "recentWork": false
     }
   ]
 }

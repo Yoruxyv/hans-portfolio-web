@@ -3,15 +3,11 @@
 // Original implementation only. See docs/licensing.md for exclusions.
 import { siDart, siFlutter } from 'simple-icons';
 import { expect, it } from 'vitest';
-import projectContent from '@/content/projects.json';
+import { projectSelections } from '@/projects/definition';
 import { resolveTechnologyIcon } from '@/projects/technology-icon';
 import { approvedTechnologies } from '../../fixtures/approved-technologies';
 
-const curated = new Set(
-  projectContent.projects
-    .filter(({ highlighted }) => highlighted)
-    .flatMap(({ card }) => card.tech),
-);
+const curated = new Set(projectSelections.highlighted.flatMap(({ card }) => card.tech));
 
 it('resolves all seven approved technology marks', () => {
   for (const label of approvedTechnologies) {

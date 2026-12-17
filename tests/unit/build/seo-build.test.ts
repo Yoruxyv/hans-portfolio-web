@@ -12,6 +12,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { nodes } from '../../../scripts/build/check-links';
 import projectContent from '@/content/projects.json';
+import { projectSelections } from '@/projects/definition';
 import { profile } from '@/profile/editorial';
 import { githubProfileUrl } from '@/profile/identity';
 import { canonicalHome, localizedUrls } from '@/seo/site';
@@ -31,9 +32,7 @@ const previewBase = '/previews/seo/';
 const releaseConfig = 'astro.release.config.mjs';
 const sourceRevision = '1234567890abcdef1234567890abcdef12345678';
 const unknownTechnology = 'Future Portfolio Toolkit';
-const projectWithFallback = projectContent.projects.find(
-  ({ highlighted }) => highlighted,
-);
+const projectWithFallback = projectSelections.highlighted[0];
 if (!projectWithFallback)
   throw new Error('A highlighted project is needed for the fallback fixture.');
 let output: string;
@@ -100,7 +99,7 @@ async function compile(
 async function fallbackFixtureConfig() {
   const projectsFile = join(output, 'projects.json');
   const projects = projectContent.projects.map((project) =>
-    project.id === projectWithFallback?.id
+    project.card && project.id === projectWithFallback?.id
       ? {
           ...project,
           card: { ...project.card, tech: [...project.card.tech, unknownTechnology] },
@@ -505,7 +504,7 @@ function expectTechnologyLabels(page: string, id: string, names: string[]) {
   return labels;
 }
 
-it.each(projectContent.projects.filter(({ highlighted }) => highlighted))(
+it.each(projectSelections.highlighted)(
   'ships readable labels and decorative inline technology icons for $name',
   async ({ id, card }) => {
     expectTechnologyLabels(await readOutput('release', 'index.html'), id, card.tech);
