@@ -42,24 +42,22 @@ export function mountDiscovery(
     }, 2400);
   });
 
-  let jump: HTMLElement | null = null;
   for (const link of desk.querySelectorAll<HTMLAnchorElement>('[data-desk-jump]')) {
     on(link, 'click', (event) => {
-      jump = byId(link.hash.slice(1));
-      if (!jump) return;
+      const target = byId(link.hash.slice(1));
+      if (!target) return;
       event.preventDefault();
       desk.close();
+      // Let the page unlock scrolling, unless another modal took focus.
+      queueMicrotask(() => {
+        if (signal.aborted || document.querySelector('dialog[open]')) return;
+        target.scrollIntoView({ block: 'start' });
+        const heading = target.querySelector<HTMLElement>('h2,h3') ?? target;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      });
     });
   }
-  on(desk, 'close', () => {
-    const target = jump;
-    jump = null;
-    if (!target) return;
-    target.scrollIntoView({ block: 'start' });
-    const heading = target.querySelector<HTMLElement>('h2,h3') ?? target;
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-  });
   onAbort(signal, () => {
     clearTimeout(timeout);
     cancelAnimationFrame(frame);

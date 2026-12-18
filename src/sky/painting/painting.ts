@@ -60,25 +60,11 @@ async function loadShader(mask: HTMLImageElement, signal: AbortSignal) {
   }
 }
 
-function afterPosterPaint(
-  image: HTMLImageElement,
-  signal: AbortSignal,
-  launch: () => void,
-) {
-  const afterDecode = () => {
-    if (!signal.aborted)
-      requestAnimationFrame(() => {
-        if (!signal.aborted) requestAnimationFrame(launch);
-      });
-  };
-  void image.decode().then(afterDecode, afterDecode);
-}
-
 /**
  * Owns the painted hero surface until the page controller disposes it.
  * Keep the poster visible until the active renderer presents a frame.
  * @param reduced - Live system motion query shared with page startup.
- * @param syncMotion - Recheck page motion when a frame detects inactivity.
+ * @param syncMotion - Reconcile page controls and scheduling at startup or on a missed motion change.
  * @param launchFromNight - Optional fallback for very short viewports.
  * @returns Controls for the page owner, or undefined without the required markup.
  */
@@ -274,9 +260,16 @@ function createPainting(
   function stopMeteors() {
     for (const remove of shots) remove();
   }
+  function afterPosterPaint() {
+    if (!signal.aborted)
+      requestAnimationFrame(() => {
+        if (!signal.aborted) requestAnimationFrame(startRenderer);
+      });
+  }
   function startRenderer() {
     if (!active()) {
       started = false;
+      if (!signal.aborted) syncMotion();
       return;
     }
     boot().catch(() => {
@@ -314,7 +307,7 @@ function createPainting(
     }
     if (!started) {
       started = true;
-      afterPosterPaint(image, signal, startRenderer);
+      void image.decode().then(afterPosterPaint, afterPosterPaint);
     }
     if (ready && !raf) raf = requestAnimationFrame(tick);
   }
@@ -325,13 +318,14 @@ function createPainting(
     scene.dataset.paintingRenderer = 'static';
     canvas.dataset.motion = 'fallback';
     stopFrames();
+    if (!signal.aborted && reduced.matches) syncMotion();
   }
   function present(renderer: 'webgl' | 'canvas2d') {
     ready = true;
     resize();
     draw();
     scene.dataset.paintingRenderer = renderer;
-    sync();
+    syncMotion();
   }
   function makePatch(
     x: number,

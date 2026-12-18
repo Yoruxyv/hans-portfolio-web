@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Hans Valerie (Yoruxyv)
 // SPDX-License-Identifier: AGPL-3.0-only
 // Original implementation only. See docs/licensing.md for exclusions.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { expectVillageFocus } from '../village/village-window';
 
@@ -165,9 +165,7 @@ test('all seven lights and targets follow the rendered openings through steering
   expect(await page.locator('#village').boundingBox()).toEqual(surface);
 });
 
-test('a painting frame reconciles reduced motion before the change notification', async ({
-  page,
-}) => {
+async function delayMotionNotification(page: Page) {
   await page.addInitScript(() => {
     const match = window.matchMedia.bind(window);
     window.matchMedia = (query) => {
@@ -180,17 +178,90 @@ test('a painting frame reconciles reduced motion before the change notification'
       return media;
     };
   });
+}
+
+async function firstPosterFrame(page: Page) {
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(60_000));
   await page.goto('./');
-  const painting = page.locator('#living-painting');
-  const toggle = page.locator('#motion-toggle');
-  await expect(painting).toHaveAttribute('data-motion', 'running');
+  await expect(page.locator('#living-painting')).toHaveAttribute(
+    'data-motion',
+    'waiting',
+  );
+  await page.locator('.night-painting').evaluate(async (image) => {
+    if (!(image instanceof HTMLImageElement)) throw Error('Missing poster');
+    await image.decode();
+  });
+  await page.clock.runFor(16);
+}
+
+for (const stage of [
+  'between poster frames',
+  'during shader loading',
+  'during animation',
+] as const) {
+  test('reconcile reduced motion before notification ' + stage, async ({ page }) => {
+    await delayMotionNotification(page);
+    const painting = page.locator('#living-painting');
+    const toggle = page.locator('#motion-toggle');
+    const release = Promise.withResolvers<undefined>();
+    if (stage === 'between poster frames') await firstPosterFrame(page);
+    else if (stage === 'during shader loading') {
+      const requested = Promise.withResolvers<undefined>();
+      await page.route('**/painting-shader.glsl', async (route) => {
+        requested.resolve(undefined);
+        await release.promise;
+        await route.continue();
+      });
+      await page.goto('./');
+      await requested.promise;
+    } else {
+      await page.goto('./');
+      await expect(painting).toHaveAttribute('data-motion', 'running');
+    }
+    await expect(toggle).toBeEnabled();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    release.resolve(undefined);
+    if (stage === 'between poster frames') {
+      await page.clock.runFor(16);
+      await page.clock.resume();
+      await expect(page.locator('.painted-scene')).not.toHaveAttribute(
+        'data-painting-renderer',
+        'webgl',
+      );
+    }
+    if (stage === 'during shader loading')
+      await expect(page.locator('.painted-scene')).toHaveAttribute(
+        'data-painting-renderer',
+        'webgl',
+      );
+    await expect(painting).toHaveAttribute('data-motion', 'paused');
+    await expect(page.locator('#top')).toHaveAttribute('data-art-motion', 'paused');
+    await expect(toggle).toBeDisabled();
+    await expect(toggle).toHaveAttribute('data-sky-playing', 'false');
+    await expect(page.locator('#send-star')).toBeDisabled();
+    const surface = await page.locator('.painting-surface').boundingBox();
+    expect(surface).toBeTruthy();
+    expect(await page.locator('#village').boundingBox()).toEqual(surface);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(painting).toHaveAttribute('data-motion', 'running');
+    await expect(toggle).toBeEnabled();
+    await expect(page.locator('#send-star')).toBeEnabled();
+  });
+}
+
+test('a late poster frame cannot restart or update a disposed page', async ({
+  page,
+}) => {
+  await delayMotionNotification(page);
+  await firstPosterFrame(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(painting).toHaveAttribute('data-motion', 'paused');
-  await expect(toggle).toBeDisabled();
-  const surface = await page.locator('.painting-surface').boundingBox();
-  expect(surface).toBeTruthy();
-  expect(await page.locator('#village').boundingBox()).toEqual(surface);
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(painting).toHaveAttribute('data-motion', 'running');
-  await expect(toggle).toBeEnabled();
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  await page.clock.runFor(16);
+  await expect(page.locator('#living-painting')).toHaveCount(0);
+  await expect(page.locator('.painted-scene')).toHaveAttribute(
+    'data-painting-renderer',
+    'static',
+  );
+  await expect(page.locator('#motion-toggle')).toBeEnabled();
 });

@@ -57,6 +57,6 @@ export function mountLightbox(signal: AbortSignal) {
     });
   }
   on(viewer.dialog, 'close', () => {
-    output.removeAttribute('src');
+    if (!viewer.dialog.open) output.removeAttribute('src');
   });
 }
