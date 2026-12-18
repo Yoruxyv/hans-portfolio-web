@@ -207,7 +207,7 @@ export function packageRelease(
   evidence: unknown,
   allowIndexing = false,
 ) {
-  inventory(dist);
+  const source = inventory(dist);
   mkdirSync(directory, { recursive: false });
   const output = join(directory, vercelOutput);
   mkdirSync(output, { recursive: true });
@@ -221,6 +221,11 @@ export function packageRelease(
     JSON.stringify(config(allowIndexing)) + '\n',
   );
   const release = manifest(directory, revision, object(evidence), allowIndexing);
+  assert.deepEqual(
+    release.files.filter(({ path }) => path.startsWith('static/')),
+    source.map((file) => ({ ...file, path: 'static/' + file.path })),
+    'The packaged static inventory differs from the source.',
+  );
   writeFileSync(
     join(directory, 'manifest.json'),
     JSON.stringify(release, null, 2) + '\n',

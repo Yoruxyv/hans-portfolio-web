@@ -56,7 +56,7 @@ function verifyRepositories(observed: ProfileSnapshot['repositories']) {
  * now in epoch milliseconds before returning the validated snapshot.
  * @throws On stale data, wrong identity, repository mismatch or invalid avatar.
  */
-export async function loadProfile(
+export async function loadProfileWithAvatar(
   requireLive: boolean,
   readLive = () => readFile(resolve('src/profile/live.json'), 'utf8'),
   now = Date.now(),
@@ -70,6 +70,10 @@ export async function loadProfile(
   if (snapshot.profile.login.toLowerCase() !== githubAccount.login.toLowerCase())
     throw new Error('The GitHub profile snapshot belongs to an unapproved login.');
   verifyRepositories(snapshot.repositories);
-  avatarBytes(snapshot.avatar);
-  return snapshot;
+  return { snapshot, bytes: avatarBytes(snapshot.avatar) };
+}
+
+/** Return only the snapshot when the caller does not emit the verified bytes. */
+export async function loadProfile(...args: Parameters<typeof loadProfileWithAvatar>) {
+  return (await loadProfileWithAvatar(...args))?.snapshot;
 }

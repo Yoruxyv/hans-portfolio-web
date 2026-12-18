@@ -2,6 +2,8 @@
 
 Start with [setup](../../CONTRIBUTING.md) and the [PowerShell and Bash examples](content-and-sync.md#local-preview-commands). The [package scripts](../../package.json) are authoritative. Run `npm run` in the root to list them. The following names use `npm run NAME`.
 
+The [historical regression register](regression-register.md) maps prior failures to their checks, records coverage limits and explains how to triage failing jobs.
+
 ## Choose the smallest useful loop
 
 | Work                 | Commands and expected evidence                                                                                                                                                                                                                                                              |

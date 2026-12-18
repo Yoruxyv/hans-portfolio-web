@@ -54,6 +54,13 @@ export const projectCatalogSchema = z.strictObject({
 const screenshots = new Map(
   provenance.project_screenshots.map((item) => [item.name, item]),
 );
+if (screenshots.size !== provenance.project_screenshots.length)
+  throw new Error('Project screenshot identities must be unique.');
+
+/** Resolve the same provenance entry for catalog validation and rendering. */
+export function projectScreenshot(name: string) {
+  return screenshots.get(name);
+}
 
 function recordId(input: unknown, index: PropertyKey | undefined) {
   if (typeof index !== 'number' || !input || typeof input !== 'object') return '';
@@ -71,7 +78,7 @@ function checkCard({ repository, highlighted, card }: Project, report: Report) {
     if (highlighted) report('card', 'Provide card content for a highlighted project.');
     return;
   }
-  if (!screenshots.has(card.screenshot))
+  if (!projectScreenshot(card.screenshot))
     report('card.screenshot', 'Choose an image key from src/content/provenance.json.');
   if (
     card.evidence &&

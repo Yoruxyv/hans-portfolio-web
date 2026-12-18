@@ -1,5 +1,7 @@
 # Dependency and ownership guide
 
+Run both `npm run boundaries:check` and `npm run lint`. The dependency graph follows imports in Astro frontmatter and client scripts. ESLint rejects dynamic imports inside template expressions, including attributes and nested JSX. Put a render-time import in frontmatter with a literal module path and use the resulting value in the template. See the [regression register](../engineering/regression-register.md) for the fixtures and upgrade checks.
+
 ## Composition and lifetimes
 
 The locale routes delegate to [Portfolio](../../src/components/Portfolio.astro). Its Astro frontmatter reads snapshots and metadata. Its script loads [browser startup](../../src/browser/start.ts), which owns the page abort signal and coordinates the two renderers. A persisted page suspends its existing controllers. A real teardown releases them.

@@ -78,11 +78,13 @@ export async function discover(client: Client, now: Date) {
 }
 
 function reconcile<T extends { node_id: string }>(items: T[], total: number): T[] {
-  const unique = new Map(items.map((item) => [item.node_id, item]));
-  if (unique.size !== total || items.length !== total) {
+  if (
+    items.length !== total ||
+    new Set(items.map((item) => item.node_id)).size !== total
+  ) {
     throw new GitHubError(
       'Search results did not reconcile with the reported total. Refresh again.',
     );
   }
-  return [...unique.values()];
+  return items;
 }

@@ -45,7 +45,17 @@ export default defineConfig(
         project: './tsconfig.json',
       },
     },
-    rules: typedRules,
+    rules: {
+      ...typedRules,
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'AstroFragment ImportExpression',
+          message:
+            'Move template imports to Astro frontmatter so the dependency graph can check them.',
+        },
+      ],
+    },
   },
   {
     files: ['**/*.{js,mjs,ts,astro}'],
@@ -58,6 +68,10 @@ export default defineConfig(
       'sonarjs/no-redundant-jump': 'error',
       'sonarjs/no-useless-catch': 'error',
     },
+  },
+  {
+    files: ['scripts/**/*.ts'],
+    rules: { 'sonarjs/no-nested-functions': ['error', { threshold: 4 }] },
   },
   {
     files: ['src/browser/**/*.{ts,js}', 'src/sky/**/*.{ts,js}'],

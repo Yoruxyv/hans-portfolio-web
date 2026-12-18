@@ -92,6 +92,23 @@ export function immutableDeploymentUrl(value: string) {
   return url.href;
 }
 
+// Both required directives are bare flags. A quoted extension can itself contain
+// commas or escaped quotes, so only split at commas outside a quoted value.
+function hasCacheFlag(headers: Headers, flag: 'immutable' | 'must-revalidate') {
+  const field = headers.get('cache-control') ?? '';
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i <= field.length; i++) {
+    if (quoted && field[i] === '\\') i++;
+    else if (field[i] === '"') quoted = !quoted;
+    else if (!quoted && (field[i] === ',' || i === field.length)) {
+      if (field.slice(start, i).trim().toLowerCase() === flag) return true;
+      start = i + 1;
+    }
+  }
+  return false;
+}
+
 async function verifyAssetResponse(
   path: string,
   file: Release['files'][number],
@@ -115,7 +132,7 @@ async function verifyAssetResponse(
     );
   if (path.startsWith('_astro/') || path.startsWith('profile/'))
     assert(
-      response.headers.get('cache-control')?.includes('immutable'),
+      hasCacheFlag(response.headers, 'immutable'),
       'Fingerprinted assets must be immutable.',
     );
   if (
@@ -123,7 +140,7 @@ async function verifyAssetResponse(
     ['robots.txt', 'sitemap.xml'].includes(path)
   )
     assert(
-      response.headers.get('cache-control')?.includes('must-revalidate'),
+      hasCacheFlag(response.headers, 'must-revalidate'),
       'Unversioned release files must revalidate.',
     );
 }

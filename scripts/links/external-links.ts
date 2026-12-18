@@ -44,12 +44,11 @@ export function checkedArtifactFiles(directory: string) {
   const files = new Set(
     globSync('**/*', { cwd: directory }).map((path) => path.replaceAll('\\', '/')),
   );
-  return [...artifactNames].filter(
-    (name) =>
-      files.has(name) &&
-      statSync(join(directory, name)).isFile() &&
-      statSync(join(directory, name)).size > 0,
-  );
+  return [...artifactNames].filter((name) => {
+    if (!files.has(name)) return false;
+    const entry = statSync(join(directory, name));
+    return entry.isFile() && entry.size > 0;
+  });
 }
 
 /**

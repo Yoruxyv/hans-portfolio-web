@@ -1,7 +1,14 @@
 // Copyright (c) 2026 Hans Valerie (Yoruxyv)
 // SPDX-License-Identifier: AGPL-3.0-only
 // Original implementation only. See docs/licensing.md for exclusions.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -78,6 +85,41 @@ function verificationFixture(phase: 'staging' | 'production' = 'production') {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   return { avatar, confirmAlias, confirmIdentity, save, respond, verification };
 }
+
+it('accepts whole Cache-Control flags in mixed case and comma lists', async () => {
+  const { respond, verification } = verificationFixture();
+  await verification((url) => {
+    const response = respond(url);
+    const flag = response.headers.get('cache-control')?.toUpperCase();
+    response.headers.set('cache-control', `public, ext="one,two", ${flag}, max-age=0`);
+    return Promise.resolve(response);
+  });
+});
+
+it.each(['immutable', 'must-revalidate'])(
+  'rejects near matches and unrelated values for %s',
+  async (flag) => {
+    const { respond, verification, save } = verificationFixture();
+    for (const value of [
+      `not-${flag}`,
+      `${flag}-later`,
+      `other=${flag}`,
+      `other="one,${flag},two"`,
+      `other="escaped\\",${flag},end"`,
+    ]) {
+      const check = verification((url) => {
+        const response = respond(url);
+        if (response.headers.get('cache-control') === flag)
+          response.headers.set('cache-control', 'public, ' + value);
+        return Promise.resolve(response);
+      });
+      await expect(check, value).rejects.toThrow(
+        flag === 'immutable' ? 'must be immutable' : 'must revalidate',
+      );
+      expect(save.mock.lastCall?.[1].attempts).toBe(1);
+    }
+  },
+);
 
 it('bounds reads and finishes all integrity checks before final alias confirmation', async () => {
   const { confirmAlias, respond, verification } = verificationFixture();
@@ -531,6 +573,32 @@ function fixture() {
     },
   };
 }
+
+it('rejects unexpected source paths before creating the release directory', () => {
+  const { dist, directory, evidence } = fixture();
+  writeFileSync(join(dist, '.hidden'), 'unexpected');
+  expect(() => packageRelease(dist, directory, revision, evidence)).toThrow(
+    'Unexpected release path',
+  );
+  expect(existsSync(directory)).toBe(false);
+});
+
+it('rejects copied asset drift before committing the manifest', () => {
+  const { dist, directory, evidence } = fixture();
+  writeFileSync(join(dist, 'extra.css'), 'body{}');
+  // Evidence is read after the copy. Change a same-size non-HTML asset at that boundary.
+  const changed = {
+    ...evidence,
+    get avatarSha256() {
+      writeFileSync(join(directory, vercelOutput, 'static/extra.css'), 'html{}');
+      return evidence.avatarSha256;
+    },
+  };
+  expect(() => packageRelease(dist, directory, revision, changed)).toThrow(
+    'differs from the source',
+  );
+  expect(existsSync(join(directory, 'manifest.json'))).toBe(false);
+});
 
 it('packages the exact verified files with deterministic digests and detects drift', () => {
   const { dist, directory, second, evidence } = fixture();
