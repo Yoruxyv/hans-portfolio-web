@@ -85,6 +85,27 @@ it('preserves all categories when a localization PR also changes functional beha
   ).toEqual(['code', 'documentation', 'localization']);
 });
 
+it('keeps independent evidence in every order and subset of a mixed contribution', () => {
+  const evidence = [
+    changed('src/loader.ts', ['export function load() { return fetch(url); }']),
+    { filename: 'docs/usage.md' },
+    { filename: 'src/locales/fr.json' },
+  ] as const;
+  const labels = ['code', 'documentation', 'localization'];
+  for (let mask = 1; mask < 8; mask++) {
+    const included = (_: unknown, index: number) => Boolean(mask & (1 << index));
+    const files = evidence.filter(included);
+    for (const first of files) {
+      const rest = files.filter((file) => file !== first);
+      for (const tail of [rest, [...rest].reverse()]) {
+        expect(classifyAutomatically([first, ...tail])).toEqual(
+          labels.filter(included),
+        );
+      }
+    }
+  }
+});
+
 it('requires complete dictionary declarations even when the line starts like an export', () => {
   const catalog = [
     'import type { Messages } from "./types";',

@@ -300,6 +300,40 @@ it('rejects unsolicited, wrong-locale and stale requests even after a long idle 
   ]);
 });
 
+it.each(
+  ['scene', 'other'].flatMap((owner) => [0, 1, 2].map((closed) => ({ owner, closed }))),
+)(
+  'checks resource ownership after selecting $owner and closing generation $closed',
+  ({ owner, closed }) => {
+    const select = { kind: 'select', owner: 'scene', generation: 1 } as const;
+
+    const next = { ...select, owner, generation: 2 };
+
+    const prefix =
+      closed === 0
+        ? [select, next]
+        : [select, next, { kind: 'close' as const, generation: closed }];
+    for (const route of ['index.html', 'id/index.html']) {
+      for (const generation of [1, 2, 3]) {
+        for (const path of ['scene.js', 'id.txt', 'start.js']) {
+          const active = owner === 'scene' && closed !== 2 && generation === 2;
+          const allowed =
+            path === 'start.js' ||
+            (active && (path === 'scene.js' || route === 'id/index.html'));
+          const issues = requestIssues(ownership, route, [
+            ...prefix,
+            { kind: 'request', path, generation },
+          ]);
+          expect(
+            issues.length,
+            JSON.stringify({ prefix, route, path, generation }),
+          ).toBe(allowed ? 0 : 1);
+        }
+      }
+    }
+  },
+);
+
 it('ignores stale closes and rejects reused generations even after closing', () => {
   const first = { kind: 'select', owner: 'scene', generation: 1 } as const;
   const close = { kind: 'close', generation: 1 } as const;

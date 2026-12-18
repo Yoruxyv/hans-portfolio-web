@@ -83,13 +83,18 @@ it('runs the full required workflow on draft changes and title or base edits', a
 
 const repository = { owner: 'owner', repo: 'portfolio' };
 
-function labelerFixture(changedFiles: number) {
+function labelerFixture(
+  changedFiles: number,
+  last: { filename: string; previous_filename?: string } = {
+    filename: '.github/labels.ts',
+  },
+) {
   const listFiles = Object.assign(
     vi.fn(() =>
       Promise.resolve({
         data: [
           ...Array.from({ length: 100 }, (_, index) => ({ filename: `misc/${index}` })),
-          { filename: '.github/labels.ts' },
+          last,
         ],
       }),
     ),
@@ -142,6 +147,33 @@ function labelerFixture(changedFiles: number) {
   };
   return { github, context, listFiles, issues, routes };
 }
+
+it('rejects a repeated current path before any label reads or writes', async () => {
+  const state = labelerFixture(101, { filename: 'misc/0', previous_filename: 'other' });
+  await expect(applyLabels(state)).rejects.toThrow(/complete changed-file/);
+  expect(state.routes).toEqual([state.listFiles]);
+  for (const method of Object.values(state.issues))
+    expect(method).not.toHaveBeenCalled();
+});
+
+it.each(['README.id.md', 'README.zh-CN.md'])(
+  'labels %s on either side of a rename',
+  async (filename) => {
+    for (const last of [
+      { filename, previous_filename: 'misc/0' },
+      { filename: 'misc/new', previous_filename: filename },
+    ]) {
+      const state = labelerFixture(101, last);
+      await applyLabels(state);
+      expect(state.issues.addLabels).toHaveBeenCalledWith(
+        expect.objectContaining({ labels: ['area:documentation'] }),
+      );
+    }
+    expect(labelChanges('', [{ filename: 'README.backup.md' }], new Set()).add).toEqual(
+      [],
+    );
+  },
+);
 
 it('passes both original Octokit endpoints and applies the complete paginated result', async () => {
   const state = labelerFixture(101);

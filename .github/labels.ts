@@ -48,7 +48,7 @@ const paths: [ManagedLabel, RegExp][] = [
   ['area:accessibility', /^src\/browser\/dialogs\.ts$|^tests\/e2e\//],
   ['area:testing', /^(?:tests\/|playwright\.config|vitest\.config)/],
   ['area:ci', /^(?:\.github\/|scripts\/)/],
-  ['area:documentation', /^README\.md$|^docs\//],
+  ['area:documentation', /^README(?:\.(?:id|zh-CN))?\.md$|^docs\//],
 ];
 
 type File = { filename: string; previous_filename?: string };
@@ -174,7 +174,10 @@ export async function applyLabels({
     pull_number: pull.number,
     per_page: 100,
   });
-  if (files.length !== pull.changed_files)
+  if (
+    files.length !== pull.changed_files ||
+    new Set(files.map((file) => file.filename)).size !== pull.changed_files
+  )
     throw new Error('GitHub did not return the complete changed-file list.');
   const current = new Set(
     (

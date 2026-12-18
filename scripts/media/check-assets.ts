@@ -21,6 +21,7 @@ import {
 import { avatarByteLimit, avatarPath } from '@/profile/snapshot';
 import { depthMask } from '@/shared/painting-depth';
 import { localizedPages } from '@/seo/site';
+import { verifyAvatar } from './verify-avatar';
 
 const sha256 = (value: Buffer) => createHash('sha256').update(value).digest('hex');
 const kib = 1024;
@@ -74,6 +75,7 @@ const avatar = profile
   : undefined;
 if (profile && (!avatar || sha256(avatar) !== profile.avatar.sha256))
   throw new Error('Generated avatar integrity failure.');
+if (profile && avatar) await verifyAvatar(avatar, profile.avatar);
 
 const knownFonts = [
   'manrope-variable',
