@@ -154,6 +154,81 @@ test('a late response and a queued close cannot replace the next visit', async (
   await expect(page.locator('[data-passages]')).toHaveCount(0);
 });
 
+test('a timed out scene finishing after retry cannot replace the new creation', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(60_000));
+  await page.goto('./');
+  // Hold already verified bytes past cancellation, without relying on a slow network.
+  const first = await page.evaluateHandle(() => {
+    const gate = Promise.withResolvers<undefined>();
+    const fetch = window.fetch.bind(window);
+    let held = false;
+    window.fetch = async (...args) => {
+      const response = await fetch(...args);
+      if (response.url.endsWith('.txt') && response.url.includes('/nursery.')) {
+        window.fetch = fetch;
+        const read = response.text.bind(response);
+        response.text = async () => {
+          const text = await read();
+          held = true;
+          await gate.promise;
+          return text;
+        };
+      }
+      return response;
+    };
+    return { held: () => held, release: gate.resolve };
+  });
+  try {
+    await page.locator(trigger).press('Enter');
+    await expect.poll(() => first.evaluate((p) => p.held())).toBe(true);
+    await page.clock.fastForward(8000);
+    await expect(page.locator(retry)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(field)).toBeEnabled();
+    await create(page);
+    await first.evaluate((p) => {
+      p.release(undefined);
+    });
+    await page.clock.runFor(200);
+    await expect(page.locator('[data-nursery]')).toHaveAttribute(
+      'data-creation',
+      'comet',
+    );
+    await expect(page.locator('.nursery-release')).toBeFocused();
+    await expect(page.locator(progress)).toBeEmpty();
+    await expect(page.locator(style)).toHaveCount(1);
+  } finally {
+    await first.evaluate((p) => {
+      p.release(undefined);
+    });
+    await first.dispose();
+  }
+});
+
+test('reopening during the exit fade retires only the old scene', async ({ page }) => {
+  await page.clock.install({ time: new Date(0) });
+  await page.clock.pauseAt(new Date(60_000));
+  await page.goto('./');
+  await open(page);
+  await page.locator('#nursery-dialog').evaluate(async (dialog) => {
+    if (!(dialog instanceof HTMLDialogElement)) throw Error('Missing dialog');
+    const closed = new Promise<Event>((done) => {
+      dialog.addEventListener('close', done, { once: true });
+    });
+    dialog.close();
+    await closed;
+  });
+  await expect(page.locator(field)).toHaveCount(1);
+  await open(page);
+  await page.clock.runFor(200);
+  await expect(page.locator('#nursery-dialog')).toHaveClass(/\bnursery-dialog\b/);
+  await expect(page.locator(field)).toHaveCount(1);
+  await create(page);
+});
+
 test('a timed out visit cannot reclaim a closed dialog', async ({ page }) => {
   const held = Promise.withResolvers<undefined>();
   await page.route(

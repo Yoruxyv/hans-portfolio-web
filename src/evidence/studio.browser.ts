@@ -129,6 +129,6 @@ export function mountEvidence(signal: AbortSignal) {
   }
   bindTabs(content, signal);
   on(viewer.dialog, 'close', () => {
-    content.replaceChildren();
+    if (!viewer.dialog.open) content.replaceChildren();
   });
 }

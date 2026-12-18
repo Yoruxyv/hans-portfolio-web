@@ -5,6 +5,123 @@ import { expect, test } from '@playwright/test';
 import profile from '@/content/profile.json' with { type: 'json' };
 import { expectVillageFocus } from '../sky/village/village-window';
 
+for (const [trigger, id] of [
+  ['[data-inspect]', 'project-lightbox'],
+  ['.studio-trigger[data-open-project]', 'work-dialog'],
+] as const) {
+  test(
+    id + ' ignores a queued close after reopening and cleans up on Escape',
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('./');
+      const buttons = page.locator(trigger);
+      const dialog = page.locator('#' + id);
+      await buttons.first().press('Enter');
+      await expect(dialog).toBeVisible();
+      // Keep close and reopen in one task. Wait for the original native event.
+      await buttons.last().evaluate(async (button, id) => {
+        const viewer = document.getElementById(id);
+        if (!(viewer instanceof HTMLDialogElement) || !(button instanceof HTMLElement))
+          throw Error('Missing viewer or trigger');
+        const closed = new Promise<Event>((done) => {
+          viewer.addEventListener('close', done, { once: true });
+        });
+        viewer.close();
+        button.click();
+        const body = viewer.querySelector('#work-content')?.firstElementChild;
+        if (!(await closed).isTrusted) throw Error('Expected native close');
+        if (body && !viewer.contains(body)) throw Error('Reopened content replaced');
+      }, id);
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator('button').first()).toBeFocused();
+      const image = page.locator('#lightbox-image');
+      const content = page.locator('#work-content');
+      if (id === 'project-lightbox') {
+        const src = await buttons.last().locator('img').getAttribute('src');
+        if (!src) throw Error('Missing screenshot');
+        await expect(image).toHaveAttribute('src', new URL(src, page.url()).href);
+        await image.evaluate(async (element) => {
+          if (!(element instanceof HTMLImageElement)) throw Error('Missing image');
+          await element.decode();
+        });
+      } else {
+        await expect(content.locator('[data-studio-panel]:visible')).toHaveCount(1);
+      }
+      await page.keyboard.press('Escape');
+      await expect(buttons.last()).toBeFocused();
+      if (id === 'project-lightbox') await expect(image).not.toHaveAttribute('src');
+      else await expect(content).toBeEmpty();
+    },
+  );
+}
+
+test('a queued desk jump cannot scroll or refocus a reopened dialog', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const button = page.locator('#window-discovery');
+  await button.press('Enter');
+  const heading = page.locator('#projects h2').first();
+  const before = await heading.getAttribute('tabindex');
+  const y = await page.evaluate(() => scrollY);
+  await page.locator('#desk-dialog').evaluate(async (desk) => {
+    const closed = new Promise<Event>((done) => {
+      desk.addEventListener('close', done, { once: true });
+    });
+    desk.querySelector<HTMLElement>('[data-desk-jump]')?.click();
+    document.getElementById('window-discovery')?.click();
+    await closed;
+  });
+  await expect(page.locator('#desk-close')).toBeFocused();
+  expect(await heading.getAttribute('tabindex')).toBe(before);
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+});
+
+test('mixed pointer and keyboard input keeps native modal focus and restores the opener', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  for (const [trigger, close] of [
+    ['[aria-controls="moonkeeper-dialog"]', '.moonkeeper-close'],
+    ['[aria-controls="nursery-dialog"]', '.nursery-close'],
+    ['[data-inspect]', '#lightbox-close'],
+    ['[data-open-project]', '#work-close'],
+  ] as const) {
+    const opener = page.locator(trigger).first();
+    const dismiss = page.locator(close);
+    await opener.click();
+    const village = trigger.startsWith('[aria-controls');
+    if (village) {
+      await expect(page.locator('dialog[open] > [data-loading]')).toBeEmpty();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('dialog[open] :focus-visible')).toHaveCount(1);
+    }
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    if (village) await expectVillageFocus(opener);
+    await opener.click();
+    await expect(dismiss).toBeFocused();
+    // Native focus-visible heuristics can carry keyboard modality across Escape.
+    const visible = await dismiss.evaluate((el) => el.matches(':focus-visible'));
+    await expect(dismiss).toHaveCSS('outline-style', visible ? 'solid' : 'none');
+    await opener.evaluate((el) => {
+      if (el instanceof HTMLElement) el.focus();
+    });
+    await expect(dismiss).toBeFocused();
+    await dismiss.click();
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dismiss).toBeFocused();
+    await expect(dismiss).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+  }
+});
+
 test('Tab follows all seven painted windows without moving their tap targets', async ({
   page,
 }) => {
