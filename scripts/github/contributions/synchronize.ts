@@ -45,18 +45,16 @@ async function filesFor(client: Client, path: string, count: number) {
     );
   const files = [];
   for (let page = 1; page <= Math.ceil(count / 100); page++) {
-    files.push(
-      ...(await client(
-        `${path}/files?per_page=100&page=${page}`,
-        changedFiles,
-        'Read changed files',
-      )),
+    const batch = await client(
+      `${path}/files?per_page=100&page=${page}`,
+      changedFiles,
+      'Read changed files',
     );
+    if (batch.length !== Math.min(100, count - files.length))
+      throw new GitHubError('Changed files did not reconcile with the pull request.');
+    files.push(...batch);
   }
-  if (
-    files.length !== count ||
-    new Set(files.map((file) => file.filename)).size !== count
-  ) {
+  if (new Set(files.map((file) => file.filename)).size !== count) {
     throw new GitHubError('Changed files did not reconcile with the pull request.');
   }
   return files;

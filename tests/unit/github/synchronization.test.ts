@@ -76,6 +76,30 @@ describe('complete search acquisition', () => {
     expect(log.at(-1)).toMatch(/created:20\d\d-\d\d-\d\d\.\.2026-12-07/);
   });
 
+  it.each([99, 100, 101, 199, 200, 201])(
+    'reconciles identities across pages for %i results',
+    async (size) => {
+      const ids = numbers(1, size);
+      for (const change of ['none', 'repeat', 'omit', 'extra']) {
+        const rows = [...ids];
+        if (change === 'repeat') rows[size - 1] = 1;
+        if (change === 'omit') rows.pop();
+        if (change === 'extra' && size % 100 === 0) continue;
+        if (change === 'extra') rows.push(size + 1);
+        const client = createClient({
+          fetch: replyWith((input) => {
+            const start = (Number(url(input).searchParams.get('page')) - 1) * 100;
+            return page(rows.slice(start, start + 100), size);
+          }),
+        });
+        const result = discover(client, now);
+        if (change === 'none')
+          expect((await result).map((item) => item.number)).toEqual(ids);
+        else await expect(result).rejects.toThrow(/reconcile/);
+      }
+    },
+  );
+
   it('fails on an irreducible one-day ceiling', async () => {
     const client = createClient({ fetch: replyWith(() => page([], 1001)) });
     await expect(discover(client, new Date('2008-01-01T03:00:00Z'))).rejects.toThrow(
@@ -288,6 +312,14 @@ function filePage(target: URL, detail: string, fileCount: number) {
     ]);
   }
   const next = target.searchParams.get('page') === '2';
+  if (detail === 'duplicate' && next)
+    return Response.json([{ filename: 'src/file0.ts' }]);
+  if (detail === 'shifted')
+    return Response.json(
+      numbers(next ? 99 : 0, next ? 2 : 99).map((index) => ({
+        filename: `src/file${index}.ts`,
+      })),
+    );
   const files = next
     ? [{ filename: 'docs/readme.id.md', previous_filename: 'docs/readme.en.md' }]
     : numbers(0, Math.min(100, fileCount)).map((index) => ({
@@ -367,6 +399,8 @@ it.each([
   [101, 100, 'wrong-id', 0, /disagreed/],
   [101, 100, 'unmerged', 0, /disagreed/],
   [101, 100, 'missing-files', 4, /did not reconcile/],
+  [101, 100, 'duplicate', 101, /did not reconcile/],
+  [101, 100, 'shifted', 101, /did not reconcile/],
   [101, 100, 'valid', 3001, /ceiling/],
 ] as const)(
   'refuses inconsistent refresh inputs %s %s %s %s',

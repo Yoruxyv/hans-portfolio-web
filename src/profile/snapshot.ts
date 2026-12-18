@@ -36,7 +36,13 @@ export const profileSnapshotSchema = z.strictObject({
   observedAt: z.iso.datetime(),
   profile: publicProfileSchema,
   avatar: avatarSchema,
-  repositories: z.array(publicRepoSchema),
+  repositories: z
+    .array(publicRepoSchema)
+    .refine(
+      (repos) =>
+        new Set(repos.map((repo) => repo.slug.toLowerCase())).size === repos.length,
+      'Duplicate repository slug in the project snapshot.',
+    ),
 });
 
 export type ProfileSnapshot = z.infer<typeof profileSnapshotSchema>;

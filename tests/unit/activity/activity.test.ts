@@ -218,7 +218,7 @@ it('sorts verified merges by authoritative timestamp with stable ties and dedupl
   expect(requested.filter((url) => url === pullPath(tachyron, 9))).toHaveLength(1);
 });
 
-it('looks past maintenance and unmerged closures but stops before older PRs once four qualify', async () => {
+it('checks older leads but stops reading files once four ranked merges qualify', async () => {
   const events = Array.from({ length: 11 }, (_, index) =>
     mergeEvent(index + 1, personal.id, 7),
   );
@@ -240,11 +240,118 @@ it('looks past maintenance and unmerged closures but stops before older PRs once
     });
   }
   events.push(mergeEvent(17, personal.id, 5));
+  details.set(pullPath(personal, 17), mergeDetails(17, personal.id, -1));
   const { client, requested } = mockGitHub(events, details);
   const snapshot = await observeActivity(client, profile, () => now);
   expect(snapshot.items.map((item) => item.number)).toEqual([15, 14, 13, 12]);
-  expect(requested).not.toContain(pullPath(personal, 17));
+  expect(requested).toContain(pullPath(personal, 17));
+  expect(requested).toHaveLength(22);
   expect(requested.filter((route) => route.includes('/files?'))).toHaveLength(4);
+});
+
+it.each([55, 0, -1])(
+  'matches exhaustive merge ranking with time offset %i',
+  async (minute) => {
+    // The only lead for #5 can be its earlier unmerged closure. A reopen and
+    // subsequent merge need not appear in the public event feed.
+
+    for (const status of ['eligible', 'archived', 'automation', 'unmerged']) {
+      for (const seenAgain of [false, true]) {
+        const rows = [1, 2, 3, 4, 5, 6].map((number) => {
+          const repo = number === 6 ? semantix : tachyron;
+          const detail = mergeDetails(number, repo.id, number === 5 ? minute : 0);
+          const event = mergeEvent(number, repo.id, number === 5 ? 4 : 7);
+          if (number === 5) {
+            event.payload.action = 'closed';
+            detail.base.repo.archived = status === 'archived';
+          }
+          const route = pullPath(repo, number);
+          return { number, repo, detail, event, route };
+        });
+        const candidate = rows.find((r) => r.number === 5);
+        if (!candidate) throw Error('Missing late merge');
+        const events = rows.map((r) => r.event);
+        const excluded = mergeEvent(42, 1487311139);
+        excluded.repo.name = 'Yoruxyv/yoruxyv-portfolio-web';
+        events.push(candidate.event, excluded);
+        if (seenAgain) events.unshift(mergeEvent(5, tachyron.id, 7));
+        const details = new Map(
+          rows.map(({ route, detail, number }) => [
+            route,
+            number === 5 && status === 'unmerged'
+              ? { ...detail, merged: false, merged_at: null }
+              : detail,
+          ]),
+        );
+        const files = new Map([
+          [
+            candidate.route + '/files',
+            [status === 'automation' ? '.github/workflows/build.yml' : 'src/new.ts'],
+          ],
+        ]);
+        // Enumerate authoritative facts independently of event ordering,
+        // candidate acquisition, eligibility predicates and the production comparator.
+        const expected = rows
+          .filter((r) => r.number !== 5 || status === 'eligible')
+          .sort(
+            (a, b) =>
+              b.detail.merged_at.localeCompare(a.detail.merged_at) ||
+              a.repo.id - b.repo.id ||
+              b.number - a.number,
+          )
+          .slice(0, 4)
+          .map((r) => [r.repo.id, r.number, r.detail.merged_at]);
+        const { client, requested } = mockGitHub(events, details, files);
+        const { items } = await observeActivity(client, profile, () => now);
+        expect(
+          items.map((i) => [i.repositoryId, i.number, i.mergedAt]),
+          JSON.stringify({ minute, status, seenAgain }),
+        ).toEqual(expected);
+        expect(requested.filter((path) => path.endsWith('/5'))).toEqual([
+          candidate.route,
+        ]);
+        expect(requested.filter((path) => /\/pulls\/\d+$/.test(path))).toHaveLength(6);
+        expect(
+          requested.filter((path) => path.includes('/files?')).length,
+        ).toBeLessThanOrEqual(5);
+      }
+    }
+  },
+);
+
+it('truncates titles on a Unicode boundary within 160 UTF-16 units', async () => {
+  for (const [prefix, suffix, expected] of [
+    ['語'.repeat(159), '🚀 launch', ''],
+    ['中'.repeat(158), '🚀!', '🚀'],
+    ['a'.repeat(159), 'é中', 'é'],
+    ['🌙'.repeat(80), '夜', ''],
+    ['Perbaiki ', '夜空 🌠', '夜空 🌠'],
+  ] as const) {
+    const details = new Map([
+      [pullPath(tachyron, 1), { ...mergeDetails(1), title: prefix + suffix }],
+    ]);
+    const result = await observeActivity(
+      mockGitHub([mergeEvent(1)], details).client,
+      profile,
+      () => now,
+    );
+    expect(result.items[0]?.title).toBe(prefix + expected);
+  }
+});
+
+it('rejects a repeated path on a later page even after seeing a feature', async () => {
+  const route = pullPath(personal, 1);
+  const details = new Map([
+    [route, { ...mergeDetails(1, personal.id), changed_files: 101 }],
+  ]);
+  const files = new Map([
+    [route + '/files', Array.from({ length: 100 }, (_, i) => 'src/' + String(i))],
+    [route + '/files?per_page=100&page=2', ['src/0']],
+  ]);
+  const { client } = mockGitHub([mergeEvent(1, personal.id)], details, files);
+  await expect(observeActivity(client, profile, () => now)).rejects.toThrow(
+    /reconcile/,
+  );
 });
 
 it('checks only authorized, recent public project merge events', async () => {
@@ -391,8 +498,8 @@ it('discovers personal and approved organization merges across short pages witho
     '/users/Yoruxyv/events/public?per_page=100&page=2',
     '/users/Yoruxyv/events/public?per_page=100&page=3',
     pullPath(personal, 7),
-    pullPath(personal, 7) + '/files?per_page=100',
     pullPath(organization, 5),
+    pullPath(personal, 7) + '/files?per_page=100',
     pullPath(organization, 5) + '/files?per_page=100',
   ]);
   const loaded = await loadActivity(
@@ -424,6 +531,34 @@ it('discovers personal and approved organization merges across short pages witho
     'repoditor',
     'pangankita',
   ]);
+});
+
+it('honors exclusions by ID or case-insensitive slug in discovery and stored activity', async () => {
+  for (const { repository } of projectDefinition.projects.filter(
+    (p) => !p.recentWork,
+  )) {
+    for (const [id, slug] of [
+      [repository.id, personal.slug],
+      [personal.id, repository.slug.toUpperCase()],
+    ] as const) {
+      const event = mergeEvent(1, id);
+      event.repo.name = slug;
+      const { client, requested } = mockGitHub([event]);
+      expect((await observeActivity(client, profile, () => now)).items).toEqual([]);
+      expect(requested).toHaveLength(1);
+      const observedAt = new Date(now).toISOString();
+      const item = {
+        repositoryId: id,
+        personal: { ownerId: githubAccount.id, name: slug.split('/')[1] },
+        number: 1,
+        title: 'Update',
+        mergedAt: observedAt,
+      };
+      const read = () =>
+        Promise.resolve(JSON.stringify({ version: 1, observedAt, items: [item] }));
+      await expect(loadActivity(true, read, now)).rejects.toThrow(/unapproved/);
+    }
+  }
 });
 
 it('honors a personal opt-out by ID even after a rename, including on snapshot reload', async () => {

@@ -75,10 +75,11 @@ function isMaintenance(details: z.infer<typeof pull>) {
 }
 
 async function hasMeaningfulChange(client: Client, url: string, count: number) {
+  if (count > 3000)
+    throw new GitHubError('Recent project changes exceed the GitHub files limit.');
   const seen = new Set<string>();
+  let meaningful = false;
   for (let page = 1; seen.size < count; page++) {
-    if (page > 30)
-      throw new GitHubError('Recent project changes exceed the GitHub files limit.');
     const changed = await client(
       url + '/files?per_page=100' + (page === 1 ? '' : `&page=${page}`),
       files,
@@ -90,16 +91,12 @@ async function hasMeaningfulChange(client: Client, url: string, count: number) {
       throw new GitHubError(
         'Recent project files did not reconcile with the pull request.',
       );
-    if (changed.some((file) => !maintenanceFile.test(file.filename))) return true;
+    if (changed.some((file) => !maintenanceFile.test(file.filename))) meaningful = true;
   }
-  return false;
+  return meaningful;
 }
 
-async function verifyMerge(
-  client: Client,
-  candidate: Candidate,
-  now: number,
-): Promise<RecentMerge | undefined> {
+async function verifyMerge(client: Client, candidate: Candidate, now: number) {
   const { id, slug, number } = candidate;
   const url = `/repos/${slug}/pulls/${number}`;
   const details = await client(url, pull, 'Recent project merge');
@@ -121,8 +118,7 @@ async function verifyMerge(
     return;
   const mergedAt = Date.parse(details.merged_at);
   if (mergedAt > now || now - mergedAt > activityWindowMs) return;
-  if (!(await hasMeaningfulChange(client, url, details.changed_files))) return;
-  return {
+  const item: RecentMerge = {
     repositoryId: id,
     ...(!candidate.defaultBranch && {
       personal: {
@@ -131,9 +127,11 @@ async function verifyMerge(
       },
     }),
     number,
-    title: details.title.slice(0, 160),
+    // The limit counts UTF-16 units. Drop only a high surrogate split at the cut.
+    title: details.title.slice(0, 160).replace(/[\uD800-\uDBFF]$/u, ''),
     mergedAt: details.merged_at,
   };
+  return { item, url, count: details.changed_files };
 }
 
 /** Verify public PRs against the approved profile and current base repository. */
@@ -144,22 +142,22 @@ export async function observeActivity(
 ) {
   const now = clock();
   const candidates = await recentCandidates(client, profile, now - activityWindowMs);
-  const items: RecentMerge[] = [];
-  let cutoff = now - activityWindowMs;
+  // A close may precede a reopen and a later merge missing from the event feed.
+  const verified = [];
   for (const candidate of candidates) {
-    if (candidate.at < cutoff) break;
-    const item = await verifyMerge(client, candidate, now);
-    if (!item) continue;
+    const result = await verifyMerge(client, candidate, now);
+    if (result) verified.push(result);
+  }
+  verified.sort((a, b) => newestFirst(a.item, b.item));
+  const items: RecentMerge[] = [];
+  for (const { item, url, count } of verified) {
+    if (!(await hasMeaningfulChange(client, url, count))) continue;
     items.push(item);
-    items.sort(newestFirst);
-    // Finish the current event timestamp and include delayed events down to the
-    // fourth merge time. Older events cannot represent a more recent merge.
-    const fourth = items[activityLimit - 1];
-    if (fourth) cutoff = Math.min(candidate.at, Date.parse(fourth.mergedAt));
+    if (items.length === activityLimit) break;
   }
   return activitySnapshotSchema.parse({
     version: 1,
     observedAt: new Date(now).toISOString(),
-    items: items.slice(0, activityLimit),
+    items,
   });
 }
