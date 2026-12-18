@@ -1,5 +1,9 @@
 # Dependency and ownership guide
 
+Run both `npm run boundaries:check` and `npm run lint`. The dependency graph reads Astro frontmatter and executable client scripts. It reports glob calls there as non-literal references because it cannot enumerate their targets. The graph does not parse template expressions.
+
+ESLint covers that gap for dynamic `import()` and direct `import.meta.glob()` calls in templates, including attributes, spreads and nested JSX. The selector follows the extractor's `glob` prefix for dot calls. It does not resolve aliases or computed properties. Import explicit module paths in frontmatter and render the resulting values. Keep browser imports in client scripts. See the [regression register](../engineering/regression-register.md) for fixtures and upgrade checks.
+
 ## Composition and lifetimes
 
 The locale routes delegate to [Portfolio](../../src/components/Portfolio.astro). Its Astro frontmatter reads snapshots and metadata. Its script loads [browser startup](../../src/browser/start.ts), which owns the page abort signal and coordinates the two renderers. A persisted page suspends its existing controllers. A real teardown releases them.
