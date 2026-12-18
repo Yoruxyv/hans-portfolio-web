@@ -86,18 +86,26 @@ function verificationFixture(phase: 'staging' | 'production' = 'production') {
   return { avatar, confirmAlias, confirmIdentity, save, respond, verification };
 }
 
-it('accepts whole Cache-Control flags in mixed case and comma lists', async () => {
+it('accepts whole Cache-Control flags with mixed case, spaces and horizontal tabs', async () => {
   const { respond, verification } = verificationFixture();
-  await verification((url) => {
-    const response = respond(url);
-    const flag = response.headers.get('cache-control')?.toUpperCase();
-    response.headers.set('cache-control', `public, ext="one,two", ${flag}, max-age=0`);
-    return Promise.resolve(response);
-  });
+  for (const [before, after] of [
+    [' ', ''],
+    [' \t', '\t '],
+  ]) {
+    await verification((url) => {
+      const response = respond(url);
+      const flag = response.headers.get('cache-control')?.toUpperCase();
+      response.headers.set(
+        'cache-control',
+        `public, ext="one,two",${before}${flag}${after}, max-age=0`,
+      );
+      return Promise.resolve(response);
+    });
+  }
 });
 
 it.each(['immutable', 'must-revalidate'])(
-  'rejects near matches and unrelated values for %s',
+  'rejects near matches, quoted values and non-HTTP whitespace for %s',
   async (flag) => {
     const { respond, verification, save } = verificationFixture();
     for (const value of [
@@ -106,6 +114,10 @@ it.each(['immutable', 'must-revalidate'])(
       `other=${flag}`,
       `other="one,${flag},two"`,
       `other="escaped\\",${flag},end"`,
+      `\u00a0${flag}`,
+      `${flag}\u00a0`,
+      `\v${flag}`,
+      `${flag}\f`,
     ]) {
       const check = verification((url) => {
         const response = respond(url);

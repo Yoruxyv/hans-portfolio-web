@@ -1,6 +1,8 @@
 # Dependency and ownership guide
 
-Run both `npm run boundaries:check` and `npm run lint`. The dependency graph follows imports in Astro frontmatter and client scripts. ESLint rejects dynamic imports inside template expressions, including attributes and nested JSX. Put a render-time import in frontmatter with a literal module path and use the resulting value in the template. See the [regression register](../engineering/regression-register.md) for the fixtures and upgrade checks.
+Run both `npm run boundaries:check` and `npm run lint`. The dependency graph reads Astro frontmatter and executable client scripts. It reports glob calls there as non-literal references because it cannot enumerate their targets. The graph does not parse template expressions.
+
+ESLint covers that gap for dynamic `import()` and direct `import.meta.glob()` calls in templates, including attributes, spreads and nested JSX. The selector follows the extractor's `glob` prefix for dot calls. It does not resolve aliases or computed properties. Import explicit module paths in frontmatter and render the resulting values. Keep browser imports in client scripts. See the [regression register](../engineering/regression-register.md) for fixtures and upgrade checks.
 
 ## Composition and lifetimes
 

@@ -54,6 +54,11 @@ export default defineConfig(
           message:
             'Move template imports to Astro frontmatter so the dependency graph can check them.',
         },
+        {
+          selector:
+            'AstroFragment CallExpression[callee.object.meta.name="import"][callee.computed=false][callee.property.name=/^glob/]',
+          message: 'Replace template globs with explicit imports in Astro frontmatter.',
+        },
       ],
     },
   },

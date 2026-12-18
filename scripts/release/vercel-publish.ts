@@ -96,13 +96,15 @@ export function immutableDeploymentUrl(value: string) {
 // commas or escaped quotes, so only split at commas outside a quoted value.
 function hasCacheFlag(headers: Headers, flag: 'immutable' | 'must-revalidate') {
   const field = headers.get('cache-control') ?? '';
+  // RFC 9110 §5.6.3 permits only space and horizontal tab around a directive.
+  const required = new RegExp(`^[ \t]*${flag}[ \t]*$`, 'i');
   let start = 0;
   let quoted = false;
   for (let i = 0; i <= field.length; i++) {
     if (quoted && field[i] === '\\') i++;
     else if (field[i] === '"') quoted = !quoted;
     else if (!quoted && (field[i] === ',' || i === field.length)) {
-      if (field.slice(start, i).trim().toLowerCase() === flag) return true;
+      if (required.test(field.slice(start, i))) return true;
       start = i + 1;
     }
   }
