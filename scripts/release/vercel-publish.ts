@@ -17,6 +17,7 @@ import {
 
 const receiptPath = '.quality/vercel-deployment.json';
 const deploymentId = /^dpl_[a-z0-9]+$/i;
+const immutableHost = /^[a-z0-9-]+\.vercel\.app$/;
 const apexHost = new URL(productionUrl).hostname;
 const wwwHost = 'www.' + apexHost;
 const verificationDeadline = 45_000;
@@ -24,16 +25,27 @@ const retryDelays = [0, 2_000, 5_000, 10_000];
 const fingerprintedAsset =
   /^\/(?:_astro\/[\w.-]+\.[\w-]{8}\.[a-z\d]+|profile\/[a-f\d]{64}\.webp)$/;
 
+type PreviousPage = 'matched' | 'different' | 'invalid-identity' | 'unavailable';
 type AssetDiagnostics = {
   path: string;
   status: number | null;
   timestamp: string;
   vercelId: string | null;
   vercelCache: string | null;
+  mismatch?: {
+    expectedBytes: number;
+    actualBytes: number;
+    expectedSha256: string;
+    actualSha256: string;
+    previousPage?: PreviousPage;
+  };
 };
 
 function canRetryAsset(asset?: AssetDiagnostics) {
-  return asset?.status === 404 && fingerprintedAsset.test(asset.path);
+  return (
+    (asset?.status === 404 && fingerprintedAsset.test(asset.path)) ||
+    asset?.mismatch?.previousPage === 'matched'
+  );
 }
 
 class AssetVerificationError extends Error {
@@ -47,6 +59,12 @@ class AssetVerificationError extends Error {
 
 type DeploymentRequest = (url: URL, options: RequestInit) => Promise<Response>;
 type Release = ReturnType<typeof verifyRelease>;
+type PreviousProduction = {
+  id: string;
+  project: string;
+  lookup: (signal: AbortSignal) => Promise<Record<string, unknown>>;
+  bypass?: string | undefined;
+};
 
 type VerificationFailure = {
   attempt: number;
@@ -86,7 +104,7 @@ export function immutableDeploymentUrl(value: string) {
       url.pathname === '/' &&
       !url.search &&
       !url.hash &&
-      /^[a-z0-9-]+\.vercel\.app$/.test(url.hostname),
+      immutableHost.test(url.hostname),
     'Invalid immutable deployment URL.',
   );
   return url.href;
@@ -124,9 +142,24 @@ async function verifyAssetResponse(
     expectedNoindex,
     `The deployment returned an unexpected indexing policy for /${path}.`,
   );
+  if (
+    localizedPages.some(({ file, image }) => file === path || image === path) ||
+    ['robots.txt', 'sitemap.xml'].includes(path)
+  )
+    assert(
+      hasCacheFlag(response.headers, 'must-revalidate'),
+      'Unversioned release files must revalidate.',
+    );
   const bytes = new Uint8Array(await response.arrayBuffer());
-  assert.equal(bytes.length, file.bytes, `Deployed size differs for /${path}.`);
-  assert.equal(sha256(bytes), file.sha256, `Deployed bytes differ for /${path}.`);
+  const digest = sha256(bytes);
+  if (bytes.length !== file.bytes || digest !== file.sha256) {
+    return {
+      expectedBytes: file.bytes,
+      actualBytes: bytes.length,
+      expectedSha256: file.sha256,
+      actualSha256: digest,
+    };
+  }
   if (localizedPages.some(({ image }) => image === path))
     assert(
       response.headers.get('content-type')?.startsWith('image/jpeg'),
@@ -137,20 +170,13 @@ async function verifyAssetResponse(
       hasCacheFlag(response.headers, 'immutable'),
       'Fingerprinted assets must be immutable.',
     );
-  if (
-    localizedPages.some(({ file, image }) => file === path || image === path) ||
-    ['robots.txt', 'sitemap.xml'].includes(path)
-  )
-    assert(
-      hasCacheFlag(response.headers, 'must-revalidate'),
-      'Unversioned release files must revalidate.',
-    );
+  return undefined;
 }
 
-async function assetFailure(error: unknown, path: string, response?: Response) {
+function assetDiagnostics(path: string, response?: Response): AssetDiagnostics {
   const vercelId = response?.headers.get('x-vercel-id') ?? '';
   const vercelCache = response?.headers.get('x-vercel-cache') ?? '';
-  const diagnostics = {
+  return {
     path,
     status: response?.status ?? null,
     timestamp: new Date().toISOString(),
@@ -159,14 +185,104 @@ async function assetFailure(error: unknown, path: string, response?: Response) {
       ? vercelCache
       : null,
   };
-  if (response && !response.bodyUsed)
-    await response.body?.cancel().catch(() => undefined);
-  return new AssetVerificationError(
-    error instanceof assert.AssertionError
-      ? error.message
-      : `Unable to verify ${path}.`,
-    diagnostics,
+}
+
+// An alias can already point to the new ID while one edge still serves the
+// previous page. Resolve only the recorded rollback ID, never a response header.
+async function comparePreviousPage(
+  previous: PreviousProduction,
+  release: Release,
+  path: string,
+  mismatch: NonNullable<AssetDiagnostics['mismatch']>,
+  request: DeploymentRequest,
+  signal: AbortSignal,
+): Promise<PreviousPage> {
+  signal.throwIfAborted();
+  const deployment = await previous.lookup(signal);
+  const meta = object(deployment['meta']);
+  const revision = meta['sourceRevision'];
+  const manifest = meta['releaseManifestSha256'];
+  const host = deployment['url'];
+  if (
+    deployment['id'] !== previous.id ||
+    deployment['projectId'] !== previous.project ||
+    deployment['readyState'] !== 'READY' ||
+    deployment['target'] !== 'production' ||
+    typeof revision !== 'string' ||
+    !/^[a-f0-9]{40}$/.test(revision) ||
+    typeof manifest !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(manifest) ||
+    manifest === release.manifestSha256 ||
+    typeof host !== 'string' ||
+    !immutableHost.test(host)
+  )
+    return 'invalid-identity';
+  signal.throwIfAborted();
+  const headers = new Headers();
+  if (previous.bypass) headers.set('x-vercel-protection-bypass', previous.bypass);
+  const response = await request(new URL(path, 'https://' + host), {
+    headers,
+    redirect: 'error',
+    signal: requestSignal(15_000, signal),
+  });
+  if (
+    response.status !== 200 ||
+    !hasCacheFlag(response.headers, 'must-revalidate') ||
+    !/\bnoindex\b/i.test(response.headers.get('x-robots-tag') ?? '')
+  ) {
+    await response.body?.cancel();
+    return 'unavailable';
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (
+    !bytes.includes(
+      `href="https://github.com/Yoruxyv/yoruxyv-portfolio-web/tree/${revision}"`,
+    )
+  )
+    return 'invalid-identity';
+  return bytes.length === mismatch.actualBytes &&
+    sha256(bytes) === mismatch.actualSha256
+    ? 'matched'
+    : 'different';
+}
+
+// Drain the batch first. A known terminal failure takes precedence over any
+// propagation evidence, even when a different response arrives earlier.
+async function checkBatchFailures(
+  failures: AssetVerificationError[],
+  previous: PreviousProduction | undefined,
+  release: Release,
+  request: DeploymentRequest,
+  deadline?: AbortSignal,
+) {
+  const first = failures[0];
+  if (!first) return;
+  const errors = failures.filter(({ diagnostics }) => !canRetryAsset(diagnostics));
+  const failure = errors[0] ?? first;
+  if (!previous || !deadline || !errors.length) throw failure;
+  const terminal = errors.find(
+    ({ diagnostics: asset }) =>
+      !asset.mismatch ||
+      asset.vercelCache !== 'HIT' ||
+      !localizedPages.some(({ path }) => '/' + path === asset.path),
   );
+  if (terminal) throw terminal;
+  for (const error of errors) {
+    const { path, mismatch } = error.diagnostics;
+    if (!mismatch) throw error;
+    // A failed comparison preserves the original integrity failure. Provider
+    // errors, protected URLs and response bodies must stay out of diagnostics.
+    mismatch.previousPage = await comparePreviousPage(
+      previous,
+      release,
+      path,
+      mismatch,
+      request,
+      deadline,
+    ).catch(() => 'unavailable' as const);
+    if (mismatch.previousPage !== 'matched') throw error;
+  }
+  throw failure;
 }
 
 /**
@@ -175,6 +291,7 @@ async function assetFailure(error: unknown, path: string, response?: Response) {
  * @param bypass - Optional preview credential omitted on production requests.
  * @param request - Transport for checking responses without following redirects.
  * @param deadline - Phase cancellation signal shared across requests.
+ * @param previous - Recorded rollback target for post-promotion comparisons only.
  * @throws On transport, content or indexing policy failure. Retry belongs to the phase.
  */
 export async function smokeDeployment(
@@ -183,6 +300,7 @@ export async function smokeDeployment(
   bypass?: string,
   request: DeploymentRequest = globalThis.fetch,
   deadline?: AbortSignal,
+  previous?: PreviousProduction,
 ) {
   const origin = url === productionUrl ? productionUrl : immutableDeploymentUrl(url);
   const expectedNoindex = origin !== productionUrl || !release.allowIndexing;
@@ -202,11 +320,26 @@ export async function smokeDeployment(
         redirect: 'error',
         signal: requestSignal(15_000, deadline),
       });
-      await verifyAssetResponse(path, file, response, expectedNoindex);
+      const mismatch = await verifyAssetResponse(path, file, response, expectedNoindex);
+      if (!mismatch) return undefined;
+      const diagnostics = assetDiagnostics(target.pathname, response);
+      diagnostics.mismatch = mismatch;
+      const difference =
+        mismatch.actualBytes === file.bytes ? 'bytes differ' : 'size differs';
+      return new AssetVerificationError(
+        `Deployed ${difference} for /${path}.`,
+        diagnostics,
+      );
     } catch (error) {
-      return assetFailure(error, target.pathname, response);
+      if (response && !response.bodyUsed)
+        await response.body?.cancel().catch(() => undefined);
+      return new AssetVerificationError(
+        error instanceof assert.AssertionError
+          ? error.message
+          : `Unable to verify ${target.pathname}.`,
+        assetDiagnostics(target.pathname, response),
+      );
     }
-    return undefined;
   };
 
   // Fail closed on the first access check, then drain at most four reads at a
@@ -216,10 +349,13 @@ export async function smokeDeployment(
     const failures = (await Promise.all(batch.map(verify))).filter(
       (failure) => failure !== undefined,
     );
-    // A transient 404 must never mask a simultaneous integrity failure.
-    const failure =
-      failures.find((error) => !canRetryAsset(error.diagnostics)) ?? failures[0];
-    if (failure) throw failure;
+    await checkBatchFailures(
+      failures,
+      origin === productionUrl ? previous : undefined,
+      release,
+      request,
+      deadline,
+    );
     start += batch.length;
   }
 }
@@ -229,7 +365,7 @@ export async function smokeDeployment(
  * The optional identity callback runs before each pass. Alias checks bracket
  * the asset requests. All checks must respect the shared cancellation signal.
  * The save callback records pending retries and the terminal outcome.
- * @throws After an ineligible failure, exhausted fingerprinted-asset 404 retries
+ * @throws After an ineligible failure, exhausted propagation retries
  * or expiry. Callers must stop promotion when verification rejects.
  */
 export async function verifyDeployment({
@@ -240,6 +376,7 @@ export async function verifyDeployment({
   confirmAlias,
   save,
   request,
+  previous,
 }: {
   url: string;
   release: Release;
@@ -248,6 +385,7 @@ export async function verifyDeployment({
   confirmAlias: DeploymentCheck;
   save: (state: VerificationState, verification: Verification) => void;
   request?: DeploymentRequest | undefined;
+  previous?: PreviousProduction | undefined;
 }) {
   const production = url === productionUrl;
   const name = production ? 'Production' : 'Staging';
@@ -295,7 +433,7 @@ export async function verifyDeployment({
         await confirmAlias(signal);
         checkDeadline();
         phase = 'assets';
-        await smokeDeployment(url, release, bypass, request, signal);
+        await smokeDeployment(url, release, bypass, request, signal, previous);
         checkDeadline();
         phase = 'alias';
         await confirmAlias(signal);
@@ -558,6 +696,12 @@ async function publish() {
   await verifyDeployment({
     url: productionUrl,
     release,
+    previous: {
+      id: previous,
+      project,
+      lookup: (signal) => vercel('/v13/deployments/' + previous, signal),
+      bypass: process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+    },
     confirmAlias: async (signal) => {
       assert.equal(
         servingDeployment(await vercel(productionAlias, signal), project),
