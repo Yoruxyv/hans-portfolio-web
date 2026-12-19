@@ -80,6 +80,7 @@ Each row records a disposition, the property at risk and the check that exercise
 | d40af0f                        | Indexing at the edge must agree with host, opt-in and sitemap policy.                              | Keep. Unit seo-build and vercel-deployment check preview and production cases.                                                                                                                                                   | Read production headers only after authorized deployment.             |
 | 4930740, #41, #81 (E11-02)     | Reject changed bytes, routing, indexing or incorrect cache directives before accepting deployment. | Extend. Vercel-deployment checks both flags, HTTP whitespace, case, near matches, quoted commas, escaped quotes and copied asset drift. Hosted packaging verifies static paths and digests.                                      | Checks required bare flags only. Verify delivery on main.             |
 | dc0e72d, #46                   | Retry only eligible staging failures while alias and deployment identity stay fixed.               | Keep. Vercel-deployment uses controlled timers, drift, 404 and concurrent integrity failures.                                                                                                                                    | Live provider timing is variable.                                     |
+| 50246127828, 50470759488       | Only an exact previous page can explain a cached HTML mismatch after promotion.                    | Extend. Vercel-deployment simulates both lengths, same-size digest drift, recovery, persistent stale pages, unknown bytes, identity drift, mixed failures and deadline expiry.                                                   | The second incident lacks an observed digest.                         |
 | 8270716, #77                   | Native close delivery must precede assertions about timed teardown.                                | Extend. Village awaits close before advancing the fade clock. Nursery-loading separately checks retry, late response, fade interruption and artwork transfer. Unit experience checks exactly-once release during async mounting. | Synthetic clocks control application timers only.                     |
 | E11-C                          | Each deferred request needs the selected owner, generation and matching route.                     | Extend. Performance-report varies switch, close, locale, generation and path. Browser performance checks emitted traffic.                                                                                                        | Authorization depends on an accurate independent ownership inventory. |
 
@@ -96,6 +97,15 @@ The E11 review found 90 failed workflow summaries across Quality (49), PR labels
 | External service          | Job 152037844361 reported zero confirmed broken URLs and a transient 429. Job 149711853737 observed an unexpected 404 during deployment.            | Keep inconclusive reports distinct. Retain narrow, identity-checked staging retries. Never automatically repeat a deployment. |
 
 Run the smallest implicated suite first using [development recipes](development.md). Check the failing job and the prior successful revision before attributing a new failure. A successful rerun alone does not explain it. No additional blanket retry or pipeline change was justified by this review.
+
+### Cached pages after promotion
+
+Both jobs passed staging and the initial production alias check. Each then saw HTTP 200 and a cache HIT from `pdx1` on the first pass.
+
+- [Run 50246127828](https://github.com/Yoruxyv/yoruxyv-portfolio-web/actions/runs/50246127828/job/154974554332) saw 205,825 bytes at `/id/`. Its logged SHA-256 matched [the previous verified release](https://github.com/Yoruxyv/yoruxyv-portfolio-web/actions/runs/50243104709) exactly (`fd711b92…`). The promoted page had the same size and a different digest (`b24d2cb0…`).
+- [Run 50470759488](https://github.com/Yoruxyv/yoruxyv-portfolio-web/actions/runs/50470759488/job/155733698944) saw 202,883 bytes at `/` instead of 205,250. [The previous scheduled release](https://github.com/Yoruxyv/yoruxyv-portfolio-web/actions/runs/50270390710) had that length and the same source revision. The size assertion stopped before hashing, so attribution remains unconfirmed. [The later attempt](https://github.com/Yoruxyv/yoruxyv-portfolio-web/actions/runs/50470759488/job/155736785143) verified the same artifact under a different deployment ID.
+
+Follow [release recovery](../operations/verification-and-release.md#recovery) before considering another publication.
 
 ### Maintaining the controls
 

@@ -42,8 +42,11 @@ afterEach(() => {
 
 type VerificationOptions = Parameters<typeof verifyDeployment>[0];
 
-function verificationFixture(phase: 'staging' | 'production' = 'production') {
-  const { dist, directory, evidence } = fixture();
+function verificationFixture(
+  phase: 'staging' | 'production' = 'production',
+  sizes?: Record<string, number>,
+) {
+  const { dist, directory, evidence } = fixture(sizes);
   if (phase === 'staging') {
     mkdirSync(join(dist, '_astro'));
     writeFileSync(join(dist, stylesheet.slice(1)), 'a{color:navy}');
@@ -72,7 +75,10 @@ function verificationFixture(phase: 'staging' | 'production' = 'production') {
       },
     });
   };
-  const verification = (request: VerificationOptions['request']) =>
+  const verification = (
+    request: VerificationOptions['request'],
+    previous?: VerificationOptions['previous'],
+  ) =>
     verifyDeployment({
       url: phase === 'staging' ? stagingUrl : productionUrl,
       release,
@@ -81,9 +87,18 @@ function verificationFixture(phase: 'staging' | 'production' = 'production') {
       confirmAlias,
       save,
       request,
+      previous,
     });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  return { avatar, confirmAlias, confirmIdentity, save, respond, verification };
+  return {
+    avatar,
+    confirmAlias,
+    confirmIdentity,
+    save,
+    respond,
+    verification,
+    release,
+  };
 }
 
 it('accepts whole Cache-Control flags with mixed case, spaces and horizontal tabs', async () => {
@@ -164,6 +179,295 @@ it('a concurrent integrity failure prevents retry of an immutable 404', async ()
   expect(save.mock.lastCall?.[1]).toMatchObject({
     attempts: 1,
     failures: [{ path: '/robots.txt' }],
+  });
+});
+
+const previousHost = 'portfolio-previous.vercel.app';
+const previousId = 'dpl_previous';
+const project = 'prj_portfolio';
+
+// Synthetic pages reproduce the incident lengths. The scheduled refresh changed
+// the manifest on the same revision, while the earlier push changed the revision.
+function propagationFixture(path = '/id/', oldSize = 900, newSize = 900) {
+  const checks = verificationFixture('production', { [path]: newSize });
+  const sourceRevision = path === '/' ? revision : 'b'.repeat(40);
+  const oldPage = Buffer.from(
+    `<a href="https://github.com/Yoruxyv/yoruxyv-portfolio-web/tree/${sourceRevision}">Previous</a>`.padEnd(
+      oldSize,
+    ),
+  );
+  const deployment = {
+    id: previousId,
+    projectId: project,
+    url: previousHost,
+    readyState: 'READY',
+    target: 'production',
+    meta: { sourceRevision, releaseManifestSha256: 'c'.repeat(64) },
+  };
+  const lookup = vi
+    .fn<NonNullable<VerificationOptions['previous']>['lookup']>()
+    .mockResolvedValue(deployment);
+  const previous = { id: previousId, project, lookup, bypass: 'fixture-secret' };
+  const cached = (body = oldPage) =>
+    new Response(body, {
+      headers: {
+        'cache-control': 'public, max-age=0, must-revalidate',
+        'x-vercel-cache': 'HIT',
+        'x-robots-tag': 'noindex',
+      },
+    });
+  const request = vi.fn<NonNullable<VerificationOptions['request']>>((url) =>
+    Promise.resolve(url.pathname === path ? cached() : checks.respond(url)),
+  );
+  const run = () => checks.verification(request, previous);
+  return { ...checks, run, cached, oldPage, deployment, lookup, request, previous };
+}
+
+it.each([
+  ['50246127828', '/id/', 205_825, 205_825],
+  ['50470759488', '/', 202_883, 205_250],
+] as const)(
+  'rechecks the full apex after a proven previous page in run %s',
+  async (_, path, oldSize, newSize) => {
+    vi.useFakeTimers({ now: 0 });
+    const { run, release, respond, oldPage, request, save, confirmAlias, lookup } =
+      propagationFixture(path, oldSize, newSize);
+    const done = run();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(confirmAlias).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledOnce();
+    expect(save.mock.lastCall?.[0]).toBe('promoted');
+    const firstPass = request.mock.calls.length;
+    request.mockImplementation((url) => Promise.resolve(respond(url)));
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(confirmAlias).toHaveBeenCalledTimes(3);
+    expect(request.mock.calls.slice(firstPass).map(([url]) => url.pathname)).toEqual([
+      '/id/',
+      '/',
+      `/profile/${release.avatarSha256}.webp`,
+      '/robots.txt',
+      '/sitemap.xml',
+      '/social-card-id.jpg',
+      '/social-card-zh.jpg',
+      '/social-card.jpg',
+      '/zh/',
+    ]);
+    expect(
+      request.mock.calls
+        .filter(([url]) => url.hostname === previousHost)
+        .map(([url]) => url.href),
+    ).toEqual([`https://${previousHost}${path}`]);
+    for (const [url, init] of request.mock.calls) {
+      expect(init.redirect).toBe('error');
+      expect(new Headers(init.headers).get('x-vercel-protection-bypass')).toBe(
+        url.hostname === previousHost ? 'fixture-secret' : null,
+      );
+    }
+    expect(save.mock.lastCall?.[0]).toBe('production-verified');
+    expect(save.mock.lastCall?.[1]).toMatchObject({
+      attempts: 2,
+      deadlineExceeded: false,
+      failures: [
+        {
+          path,
+          status: 200,
+          vercelCache: 'HIT',
+          mismatch: {
+            actualBytes: oldSize,
+            expectedBytes: newSize,
+            actualSha256: sha256(oldPage),
+            expectedSha256: sha256(
+              new Uint8Array(await respond(new URL(path, productionUrl)).arrayBuffer()),
+            ),
+            previousPage: 'matched',
+          },
+        },
+      ],
+    });
+    expect(JSON.stringify(save.mock.calls)).not.toMatch(/fixture-secret|<a href/);
+  },
+);
+
+it('never accepts a persistent previous page, including on the last pass', async () => {
+  vi.useFakeTimers({ now: 0 });
+  const { run, save, lookup, confirmAlias } = propagationFixture();
+  const failure = expect(run()).rejects.toThrow('Deployed bytes differ');
+  await vi.advanceTimersByTimeAsync(17_000);
+  await failure;
+  expect(lookup).toHaveBeenCalledTimes(4);
+  expect(confirmAlias).toHaveBeenCalledTimes(4);
+  expect(save.mock.calls.map(([state]) => state)).toEqual([
+    'promoted',
+    'promoted',
+    'promoted',
+    'production-verification-failed',
+  ]);
+  expect(
+    save.mock.lastCall?.[1].failures.map(({ timestamp }) => Date.parse(timestamp)),
+  ).toEqual([0, 2_000, 7_000, 17_000]);
+});
+
+it('rejects a cache HIT with the previous length but an unknown digest immediately', async () => {
+  const { run, oldPage, cached, request, save } = propagationFixture('/id/', 850, 900);
+  const corrupt = Buffer.from(oldPage);
+  corrupt[0] = 0;
+  request.mockResolvedValueOnce(cached(corrupt));
+  await expect(run()).rejects.toThrow('Deployed size differs');
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(save.mock.lastCall?.[1]).toMatchObject({
+    attempts: 1,
+    failures: [
+      { mismatch: { actualSha256: sha256(corrupt), previousPage: 'different' } },
+    ],
+  });
+});
+
+it.each([
+  ['x-vercel-cache', 'MISS', 'Deployed bytes differ'],
+  ['cache-control', 'not-must-revalidate', 'must revalidate'],
+  ['x-robots-tag', 'index', 'unexpected indexing policy'],
+])('does not investigate a page with unexpected %s', async (key, value, message) => {
+  const { run, cached, request, lookup } = propagationFixture();
+  const response = cached();
+  response.headers.set(key, value);
+  request.mockResolvedValueOnce(response);
+  await expect(run()).rejects.toThrow(message);
+  expect(request).toHaveBeenCalledOnce();
+  expect(lookup).not.toHaveBeenCalled();
+});
+
+it('keeps cached HTML mismatches terminal on staging', async () => {
+  const { verification, respond } = verificationFixture('staging');
+  const { previous, cached, lookup } = propagationFixture();
+  await expect(
+    verification(
+      (url) => Promise.resolve(url.pathname === '/id/' ? cached() : respond(url)),
+      previous,
+    ),
+  ).rejects.toThrow('Deployed size differs');
+  expect(lookup).not.toHaveBeenCalled();
+});
+
+it('prioritizes a simultaneous corrupt file over a cached page and a 404', async () => {
+  const { run, request, lookup, avatar, cached, respond, save } =
+    propagationFixture('/');
+  request.mockImplementation((url) => {
+    if (url.pathname === '/') return Promise.resolve(cached());
+    if (url.pathname === avatar)
+      return Promise.resolve(new Response(null, { status: 404 }));
+    if (url.pathname === '/robots.txt') return Promise.resolve(cached());
+    return Promise.resolve(respond(url));
+  });
+  await expect(run()).rejects.toThrow('Deployed size differs for /robots.txt');
+  expect(lookup).not.toHaveBeenCalled();
+  expect(save.mock.lastCall?.[1].attempts).toBe(1);
+});
+
+it('keeps evidence lookup errors private and the original mismatch terminal', async () => {
+  const { run, lookup, save } = propagationFixture();
+  lookup.mockRejectedValueOnce(new Error('provider-secret'));
+  await expect(run()).rejects.toThrow('Deployed bytes differ');
+  expect(save).toHaveBeenCalledOnce();
+  expect(save.mock.lastCall?.[1].failures[0]?.mismatch?.previousPage).toBe(
+    'unavailable',
+  );
+  expect(JSON.stringify(save.mock.calls)).not.toContain('provider-secret');
+  expect(console.warn).toHaveBeenCalledOnce();
+  expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toContain(
+    'provider-secret',
+  );
+});
+
+it('cancels the protected response body when previous content cannot be verified', async () => {
+  const { run, request, cached } = propagationFixture();
+  const cancel = vi.fn();
+  request
+    .mockResolvedValueOnce(cached())
+    .mockResolvedValueOnce(
+      new Response(new ReadableStream({ cancel }), { status: 401 }),
+    );
+  await expect(run()).rejects.toThrow('Deployed bytes differ');
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  { id: 'dpl_wrong' },
+  { projectId: 'prj_other' },
+  { target: 'preview' },
+  { readyState: 'ERROR' },
+  { url: 'evil.vercel.app.example' },
+  { url: 'wrong@evil.vercel.app' },
+  { meta: {} },
+])(
+  'stops before sending credentials for invalid previous identity %j',
+  async (override) => {
+    const { run, deployment, lookup, request, save } = propagationFixture();
+    lookup.mockResolvedValue({ ...deployment, ...override });
+    await expect(run()).rejects.toThrow('Deployed bytes differ');
+    expect(request).toHaveBeenCalledOnce();
+    expect(save.mock.lastCall?.[0]).toBe('production-verification-failed');
+    expect(save.mock.lastCall?.[1].failures[0]?.mismatch?.previousPage).toBe(
+      'invalid-identity',
+    );
+  },
+);
+
+it('requires the previous page to identify the recorded source revision', async () => {
+  const { run, lookup, deployment, save } = propagationFixture();
+  lookup.mockResolvedValue({
+    ...deployment,
+    meta: { ...deployment.meta, sourceRevision: revision },
+  });
+  await expect(run()).rejects.toThrow('Deployed bytes differ');
+  expect(save.mock.lastCall?.[1].failures[0]?.mismatch?.previousPage).toBe(
+    'invalid-identity',
+  );
+});
+
+it('cannot attribute a mismatch to another deployment of the same manifest', async () => {
+  const { run, lookup, deployment, release, request } = propagationFixture('/');
+  lookup.mockResolvedValue({
+    ...deployment,
+    meta: { ...deployment.meta, releaseManifestSha256: release.manifestSha256 },
+  });
+  await expect(run()).rejects.toThrow('Deployed bytes differ');
+  expect(request.mock.calls.every(([url]) => url.hostname !== previousHost)).toBe(true);
+});
+
+it('rejects alias drift before any recovery reads on the next pass', async () => {
+  vi.useFakeTimers();
+  const { run, confirmAlias, request, save } = propagationFixture();
+  confirmAlias
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('Alias changed.'));
+  const failure = expect(run()).rejects.toThrow('Alias changed');
+  await vi.advanceTimersByTimeAsync(2_000);
+  await failure;
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(save.mock.lastCall?.[1].failures.at(-1)).toMatchObject({
+    attempt: 2,
+    phase: 'alias',
+  });
+});
+
+it('bounds previous deployment evidence by the production deadline and ignores late results', async () => {
+  vi.useFakeTimers();
+  const { run, lookup, deployment, request, save } = propagationFixture();
+  const pending = Promise.withResolvers<typeof deployment>();
+  lookup.mockReturnValueOnce(pending.promise);
+  const failure = expect(run()).rejects.toThrow('45 seconds');
+  await vi.advanceTimersByTimeAsync(45_000);
+  await failure;
+  expect(lookup.mock.calls[0]?.[0].aborted).toBe(true);
+  pending.resolve(deployment);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(request).toHaveBeenCalledOnce();
+  expect(save).toHaveBeenCalledOnce();
+  expect(save.mock.lastCall?.[1]).toMatchObject({
+    attempts: 1,
+    deadlineExceeded: true,
   });
 });
 
@@ -539,7 +843,7 @@ it.each([
   expect(save.mock.lastCall?.[1].attempts).toBe(1);
 });
 
-function fixture() {
+function fixture(sizes: Record<string, number> = {}) {
   const workspace = mkdtempSync(join(tmpdir(), 'portfolio-vercel-'));
   workspaces.push(workspace);
   const dist = join(workspace, 'dist');
@@ -553,10 +857,10 @@ function fixture() {
     .join('');
   const pageSha256 = Object.fromEntries(
     pages.map(({ file, locale, path, url, image }) => {
-      const html = Buffer.from(
+      const source =
         `<html lang="${locale}"><link rel="canonical" href="${url}">${alternates}<meta property="og:image" content="${productionUrl}${image}?v=2">` +
-          `<a href="${repo}/tree/${revision}">Source code</a><a href="${repo}/blob/${revision}/docs/licensing.md">License &amp; attribution</a>`,
-      );
+        `<a href="${repo}/tree/${revision}">Source code</a><a href="${repo}/blob/${revision}/docs/licensing.md">License &amp; attribution</a>`;
+      const html = Buffer.from(source.padEnd(sizes['/' + path] ?? source.length));
       if (path) mkdirSync(join(dist, path));
       writeFileSync(join(dist, file), html);
       writeFileSync(join(dist, image), image);
